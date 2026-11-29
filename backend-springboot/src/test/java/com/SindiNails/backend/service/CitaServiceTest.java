@@ -583,6 +583,92 @@ class CitaServiceTest {
         }
     }
 
+    /**
+     * Rejilla de 42 días desde el lunes de la semana del día 1. Febrero de 2030 empieza en viernes: la rejilla
+     * va del lunes 28/01/2030 al domingo 10/03/2030, todo en el futuro respecto a HOY.
+     */
+    @Nested
+    class DiasNoDisponibles {
+
+        private final LocalDate primeroDeLaRejilla = LocalDate.of(2030, 1, 28);
+        private final LocalDate ultimoDeLaRejilla = LocalDate.of(2030, 3, 10);
+
+        @Test
+        void un_dia_esta_disponible_si_le_queda_algun_hueco_para_el_servicio() {
+            LocalDate libre = LocalDate.of(2030, 2, 4);
+            LocalDate conCita = libre.plusDays(1);
+            LocalDate conAusencia = libre.plusDays(2);
+            LocalDate conBloqueoGlobal = libre.plusDays(3);
+            LocalDate conCitaCancelada = libre.plusDays(4);
+            LocalDate conTurnoCorto = libre.plusDays(5);
+            for (LocalDate dia : List.of(libre, conCita, conAusencia, conBloqueoGlobal, conCitaCancelada)) {
+                datos.turno(sindi, dia, "10:00", "11:00");
+            }
+            datos.turno(sindi, conTurnoCorto, "10:00", "10:45");
+            datos.cita(laura, sindi, manicura60, conCita.atTime(10, 0), EstadoCita.CONFIRMADA);
+            datos.ausencia(sindi, conAusencia.atTime(10, 30), conAusencia.atTime(11, 0));
+            datos.bloqueoGlobal(conBloqueoGlobal.atTime(9, 0), conBloqueoGlobal.atTime(10, 15));
+            datos.cita(laura, sindi, manicura60, conCitaCancelada.atTime(10, 0), EstadoCita.CANCELADA);
+
+            assertThat(diasDisponibles(sindi, 2030, 2)).containsExactly(libre, conCitaCancelada);
+        }
+
+        @Test
+        void cuenta_lo_que_cae_en_el_primer_y_el_ultimo_dia_de_la_rejilla() {
+            datos.turno(sindi, primeroDeLaRejilla, "10:00", "11:00");
+            datos.turno(sindi, primeroDeLaRejilla.plusDays(2), "10:00", "11:00");
+            datos.turno(sindi, ultimoDeLaRejilla.minusDays(1), "10:00", "11:00");
+            datos.turno(sindi, ultimoDeLaRejilla, "10:00", "11:00");
+            // Una ausencia de varios días que empieza antes de la rejilla y una cita el último día.
+            datos.ausencia(sindi, primeroDeLaRejilla.minusDays(3).atTime(0, 0), primeroDeLaRejilla.plusDays(1).atTime(12, 0));
+            datos.cita(laura, sindi, manicura60, ultimoDeLaRejilla.atTime(10, 0), EstadoCita.CONFIRMADA);
+
+            assertThat(diasDisponibles(sindi, 2030, 2))
+                    .containsExactly(primeroDeLaRejilla.plusDays(2), ultimoDeLaRejilla.minusDays(1));
+        }
+
+        @Test
+        void los_dias_pasados_no_estan_disponibles_y_hoy_solo_si_quedan_huecos() {
+            datos.turno(sindi, HOY.minusDays(1), "10:00", "12:00");
+            datos.turno(sindi, HOY, "08:00", "10:30");
+            datos.turno(sindi, HOY.plusDays(1), "08:00", "10:30");
+
+            List<LocalDate> noDisponibles = citaService.getDiasNoDisponibles(sindi.getId(), manicura60.getId(), 2030, 1);
+
+            assertThat(noDisponibles).hasSize(41).isSorted().doesNotContain(HOY.plusDays(1));
+        }
+
+        @Test
+        void una_trabajadora_inactiva_no_tiene_ningun_dia_disponible() {
+            Trabajador deBaja = datos.trabajadoraInactiva("Ana");
+            datos.turno(deBaja, LocalDate.of(2030, 2, 4), "10:00", "12:00");
+
+            assertThat(citaService.getDiasNoDisponibles(deBaja.getId(), manicura60.getId(), 2030, 2)).hasSize(42);
+        }
+
+        @Test
+        void con_una_trabajadora_que_no_existe_responde_404() {
+            assertThatThrownBy(() -> citaService.getDiasNoDisponibles(999_999L, manicura60.getId(), 2030, 2))
+                    .isExactlyInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage("Trabajador no encontrado con id: 999999");
+        }
+
+        /** Comportamiento actual, poco lógico: en un mes ya pasado no se comprueba la trabajadora (ver PLAN 4.4b). */
+        @Test
+        void en_un_mes_pasado_no_comprueba_si_la_trabajadora_existe() {
+            assertThat(citaService.getDiasNoDisponibles(999_999L, manicura60.getId(), 2029, 10)).hasSize(42);
+        }
+
+        private List<LocalDate> diasDisponibles(Trabajador trabajadora, int anio, int mes) {
+            List<LocalDate> noDisponibles = citaService.getDiasNoDisponibles(
+                    trabajadora.getId(), manicura60.getId(), anio, mes);
+            assertThat(noDisponibles).isSorted();
+            return primeroDeLaRejilla.datesUntil(ultimoDeLaRejilla.plusDays(1))
+                    .filter(dia -> !noDisponibles.contains(dia))
+                    .toList();
+        }
+    }
+
     @Nested
     class ResumenSemanal {
 
