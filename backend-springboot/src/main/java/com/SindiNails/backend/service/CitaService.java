@@ -42,6 +42,8 @@ public class CitaService {
     private final RepositorioTurno turnoRepository;
     private final Clock clock;
 
+    private static final int DIAS_DE_LA_REJILLA = 42;
+
     @Transactional
     public CitaDto createCita(CreateCitaDto createCitaDto, Usuario cliente) {
         Trabajador trabajador = bloquearTrabajadora(createCitaDto.getIdTrabajador());
@@ -252,21 +254,45 @@ public class CitaService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Los días de la rejilla del calendario (42 días desde el lunes de la semana del día 1) sin ningún hueco para
+     * el servicio: los pasados y los que no tienen hueco libre. Carga todo el rango de una vez (4 consultas) y
+     * comprueba cada día con su {@link AgendaDelDia}.
+     */
     public List<LocalDate> getDiasNoDisponibles(Long trabajadorId, Long servicioId, int anio, int mes) {
         if (mes < 1 || mes > 12) {
             throw new PeticionNoValidaException("El mes debe estar entre 1 y 12.");
         }
-        LocalDate primerDiaDelMes = LocalDate.of(anio, mes, 1);
-        LocalDate fechaInicioRango = primerDiaDelMes.with(DayOfWeek.MONDAY);
+        LocalDate primerDia = LocalDate.of(anio, mes, 1).with(DayOfWeek.MONDAY);
+        LocalDate finDeLaRejilla = primerDia.plusDays(DIAS_DE_LA_REJILLA); // exclusivo
+        LocalDate hoy = LocalDate.now(clock);
+        LocalDate primerDiaPorMirar = primerDia.isBefore(hoy) ? hoy : primerDia;
+        if (!primerDiaPorMirar.isBefore(finDeLaRejilla)) {
+            // Toda la rejilla ya ha pasado: no se consulta nada (ni siquiera si la trabajadora existe).
+            return primerDia.datesUntil(finDeLaRejilla).toList();
+        }
+        List<LocalDate> diasNoDisponibles = new ArrayList<>(primerDia.datesUntil(primerDiaPorMirar).toList());
 
-        List<LocalDate> diasNoDisponibles = new ArrayList<>();
+        Trabajador trabajador = repositorioTrabajador.findById(trabajadorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId));
+        ServicioLocal servicio = repositorioServicios.findById(servicioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Servicio no encontrado con id: " + servicioId));
+        LocalDateTime desde = primerDiaPorMirar.atStartOfDay();
+        LocalDateTime hasta = finDeLaRejilla.atStartOfDay();
+        Map<LocalDate, List<Turno>> turnosPorDia = turnoRepository
+                .findByTrabajadorIdAndFechaBetweenOrderByFechaAscHoraInicioAsc(trabajadorId, primerDiaPorMirar,
+                        finDeLaRejilla.minusDays(1))
+                .stream()
+                .collect(Collectors.groupingBy(Turno::getFecha));
+        List<Cita> citas = citasSinCancelar(trabajadorId, desde, hasta);
+        List<PeriodoNoDisponible> bloqueos = bloqueos(trabajadorId, desde, hasta);
+        LocalDateTime ahora = LocalDateTime.now(clock);
 
-        for (int i = 0; i < 42; i++) {
-            LocalDate fechaActual = fechaInicioRango.plusDays(i);
-            if (fechaActual.isBefore(LocalDate.now(clock))) {
-                diasNoDisponibles.add(fechaActual);
-            } else if (getHorariosDisponibles(trabajadorId, servicioId, fechaActual).isEmpty()) {
-                diasNoDisponibles.add(fechaActual);
+        for (LocalDate dia = primerDiaPorMirar; dia.isBefore(finDeLaRejilla); dia = dia.plusDays(1)) {
+            AgendaDelDia agenda = new AgendaDelDia(dia, trabajador.isActivo(),
+                    turnosPorDia.getOrDefault(dia, List.of()), citas, bloqueos, ahora);
+            if (agenda.huecos(servicio.getDuracionEnMinutos()).isEmpty()) {
+                diasNoDisponibles.add(dia);
             }
         }
         return diasNoDisponibles;

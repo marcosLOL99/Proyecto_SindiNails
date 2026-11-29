@@ -28,7 +28,9 @@ Lo que todavía no tiene test permanente sigue en `CitaServiceCharacterisationTe
 
 La regla "el hueco cabe" (pasado → trabajadora inactiva → fuera de turno → bloqueado → se solapa con una cita, gana el primero) está en un solo sitio, `AgendaDelDia` (sin base de datos): la usan tanto los huecos que se ofrecen como las reservas y cambios que se aceptan, así que no pueden separarse. `CitaService` carga la agenda y traduce cada rechazo a su mensaje.
 
-Notas de diseño pendientes para el refactor: `getDiasNoDisponibles` llama a `getHorariosDisponibles` 42 veces, con varias consultas en cada llamada; `createCita` y `updateCita` repiten la carga de servicio y trabajadora y el cálculo del fin.
+Los días no disponibles cargan todo el rango de una vez (turnos, citas, ausencias y bloqueos globales: 4 consultas) y comprueban cada día con su `AgendaDelDia`; fijados en `CitaServiceTest`.
+
+Notas de diseño pendientes para el refactor: `createCita` y `updateCita` repiten la carga de servicio y trabajadora y el cálculo del fin.
 
 ## Testing — JUnit 5 + Spring Boot Test + Testcontainers (MySQL 8)
 
