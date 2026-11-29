@@ -26,7 +26,9 @@ En los tests HTTP la base de datos es compartida entre clases: un bloqueo global
 
 Lo que todavía no tiene test permanente sigue en `CitaServiceCharacterisationTest` (huecos con citas y bloqueos, días no disponibles, borrar, listados): se sustituirá al refactorizar `CitaService`.
 
-Notas de diseño para el refactor: la regla "el hueco cabe en un turno y no pisa ausencias, bloqueos ni citas" está escrita dos veces, en `validarHorarioReservable` (al reservar) y en `getHorariosDisponibles` + `isOverlapping` (al ofrecer huecos); conviene una sola comprobación para que lo que se ofrece y lo que se acepta no se separen; `getDiasNoDisponibles` llama a `getHorariosDisponibles` 42 veces, con varias consultas en cada llamada; `createCita` y `updateCita` repiten la carga de servicio y trabajadora y el cálculo del fin.
+La regla "el hueco cabe" (pasado → trabajadora inactiva → fuera de turno → bloqueado → se solapa con una cita, gana el primero) está en un solo sitio, `AgendaDelDia` (sin base de datos): la usan tanto los huecos que se ofrecen como las reservas y cambios que se aceptan, así que no pueden separarse. `CitaService` carga la agenda y traduce cada rechazo a su mensaje.
+
+Notas de diseño pendientes para el refactor: `getDiasNoDisponibles` llama a `getHorariosDisponibles` 42 veces, con varias consultas en cada llamada; `createCita` y `updateCita` repiten la carga de servicio y trabajadora y el cálculo del fin.
 
 ## Testing — JUnit 5 + Spring Boot Test + Testcontainers (MySQL 8)
 

@@ -21,7 +21,6 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -56,13 +55,11 @@ public class CitaService {
 
         LocalDateTime fechaHoraInicio = createCitaDto.getFechaHoraInicio();
         LocalDateTime fechaHoraFin = fechaHoraInicio.plusMinutes(servicio.getDuracionEnMinutos());
-        validarHorarioReservable(trabajador, fechaHoraInicio, fechaHoraFin);
-
-        List<Cita> citasSolapadas = repositorioCita.findCitasSolapadas(trabajador.getId(), fechaHoraInicio,
-                fechaHoraFin);
-        if (!citasSolapadas.isEmpty()) {
-            throw new ReglaDeNegocioException("El trabajador no está disponible en el horario seleccionado.");
-        }
+        agendaDe(trabajador, fechaHoraInicio, fechaHoraFin, null).rechazo(fechaHoraInicio, fechaHoraFin)
+                .ifPresent(rechazo -> {
+                    throw new ReglaDeNegocioException(mensaje(rechazo,
+                            "El trabajador no está disponible en el horario seleccionado."));
+                });
 
         Cita nuevaCita = Cita.builder()
                 .cliente(cliente)
@@ -114,15 +111,16 @@ public class CitaService {
         // El solape con otras citas se comprueba siempre.
         boolean correccionDeCitaPasada = fechaHoraInicio.equals(citaExistente.getFechaHoraInicio())
                 && citaExistente.getFechaHoraInicio().isBefore(LocalDateTime.now(clock));
-        if (!correccionDeCitaPasada) {
-            validarHorarioReservable(trabajador, fechaHoraInicio, fechaHoraFin);
-        }
-
-        // Validar disponibilidad excluyendo la propia cita que se está actualizando
-        List<Cita> citasSolapadas = repositorioCita.findCitasSolapadasExcluyendoCita(trabajador.getId(),
-                fechaHoraInicio, fechaHoraFin, citaId);
-        if (!citasSolapadas.isEmpty()) {
-            throw new ReglaDeNegocioException("El trabajador no está disponible en el nuevo horario seleccionado.");
+        String citaSolapada = "El trabajador no está disponible en el nuevo horario seleccionado.";
+        AgendaDelDia agenda = agendaDe(trabajador, fechaHoraInicio, fechaHoraFin, citaId);
+        if (correccionDeCitaPasada) {
+            if (agenda.solapaConUnaCita(fechaHoraInicio, fechaHoraFin)) {
+                throw new ReglaDeNegocioException(citaSolapada);
+            }
+        } else {
+            agenda.rechazo(fechaHoraInicio, fechaHoraFin).ifPresent(rechazo -> {
+                throw new ReglaDeNegocioException(mensaje(rechazo, citaSolapada));
+            });
         }
 
         citaExistente.setTrabajador(trabajador);
@@ -146,34 +144,45 @@ public class CitaService {
     }
 
     /**
-     * Reglas comunes para reservar o mover una cita: no en el pasado, con una trabajadora activa,
-     * dentro de uno de sus turnos de ese día y sin pisar ausencias ni bloqueos globales.
-     * Los solapes con otras citas se comprueban aparte (create y update usan consultas distintas).
+     * La agenda del día en que empieza la cita, con todo lo que puede pisarla. Si la cita acaba otro día (solo
+     * puede pasar al corregir una cita pasada), también se cargan las citas hasta su fin.
+     *
+     * @param citaQueSeMueve la cita que se está moviendo (no se solapa consigo misma), o null al reservar
      */
-    private void validarHorarioReservable(Trabajador trabajador, LocalDateTime inicio, LocalDateTime fin) {
-        if (inicio.isBefore(LocalDateTime.now(clock))) {
-            throw new ReglaDeNegocioException("No se puede reservar una cita en el pasado.");
-        }
-        if (!trabajador.isActivo()) {
-            throw new ReglaDeNegocioException("La trabajadora seleccionada no está activa.");
-        }
+    private AgendaDelDia agendaDe(Trabajador trabajador, LocalDateTime inicio, LocalDateTime fin, Long citaQueSeMueve) {
+        LocalDate fecha = inicio.toLocalDate();
+        LocalDateTime finDelDia = fecha.plusDays(1).atStartOfDay();
+        LocalDateTime hasta = fin.isAfter(finDelDia) ? fin : finDelDia;
+        List<Cita> citas = citasSinCancelar(trabajador.getId(), fecha.atStartOfDay(), hasta).stream()
+                .filter(cita -> !cita.getId().equals(citaQueSeMueve))
+                .toList();
+        return new AgendaDelDia(fecha, trabajador.isActivo(),
+                turnoRepository.findByTrabajadorIdAndFechaOrderByHoraInicioAsc(trabajador.getId(), fecha),
+                citas, bloqueos(trabajador.getId(), fecha.atStartOfDay(), hasta), LocalDateTime.now(clock));
+    }
 
-        boolean dentroDeUnTurno = inicio.toLocalDate().equals(fin.toLocalDate())
-                && turnoRepository.findByTrabajadorIdAndFechaOrderByHoraInicioAsc(trabajador.getId(), inicio.toLocalDate())
-                        .stream()
-                        .anyMatch(turno -> !inicio.toLocalTime().isBefore(turno.getHoraInicio())
-                                && !fin.toLocalTime().isAfter(turno.getHoraFin()));
-        if (!dentroDeUnTurno) {
-            throw new ReglaDeNegocioException("La trabajadora no trabaja en el horario seleccionado.");
-        }
+    private List<Cita> citasSinCancelar(Long trabajadorId, LocalDateTime desde, LocalDateTime hasta) {
+        return repositorioCita.findCitasSolapadas(trabajadorId, desde, hasta);
+    }
 
-        boolean bloqueado = !periodoNoDisponibleRepository
-                .findByTipoAndFechaHoraInicioBeforeAndFechaHoraFinAfter(TipoBloqueo.GLOBAL, fin, inicio).isEmpty()
-                || !periodoNoDisponibleRepository
-                .findByTrabajadorIdAndFechaHoraInicioBeforeAndFechaHoraFinAfter(trabajador.getId(), fin, inicio).isEmpty();
-        if (bloqueado) {
-            throw new ReglaDeNegocioException("El horario seleccionado está bloqueado.");
-        }
+    /** Las ausencias de la trabajadora y los bloqueos globales que pisan el periodo. */
+    private List<PeriodoNoDisponible> bloqueos(Long trabajadorId, LocalDateTime desde, LocalDateTime hasta) {
+        List<PeriodoNoDisponible> bloqueos = new ArrayList<>(periodoNoDisponibleRepository
+                .findByTipoAndFechaHoraInicioBeforeAndFechaHoraFinAfter(TipoBloqueo.GLOBAL, hasta, desde));
+        bloqueos.addAll(periodoNoDisponibleRepository
+                .findByTrabajadorIdAndFechaHoraInicioBeforeAndFechaHoraFinAfter(trabajadorId, hasta, desde));
+        return bloqueos;
+    }
+
+    /** El mensaje de error de cada rechazo; el del solape cambia entre reservar y mover. */
+    private static String mensaje(AgendaDelDia.Rechazo rechazo, String citaSolapada) {
+        return switch (rechazo) {
+            case EN_EL_PASADO -> "No se puede reservar una cita en el pasado.";
+            case TRABAJADORA_INACTIVA -> "La trabajadora seleccionada no está activa.";
+            case FUERA_DE_TURNO -> "La trabajadora no trabaja en el horario seleccionado.";
+            case BLOQUEADO -> "El horario seleccionado está bloqueado.";
+            case SOLAPA_CON_UNA_CITA -> citaSolapada;
+        };
     }
 
     public void deleteCita(Long citaId) {
@@ -232,69 +241,15 @@ public class CitaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId));
         ServicioLocal servicio = repositorioServicios.findById(servicioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Servicio no encontrado con id: " + servicioId));
-        if (!trabajador.isActivo()) {
-            return new ArrayList<>();
-        }
-
-        final int DURACION_SERVICIO = servicio.getDuracionEnMinutos();
-        final int INTERVALO_MINUTOS = 15;
-
-        List<LocalTime[]> workingIntervals = getWorkingIntervalsForDay(trabajadorId, fecha);
-        if (workingIntervals.isEmpty()) {
-            return new ArrayList<>();
-        }
-
         LocalDateTime inicioDelDia = fecha.atStartOfDay();
-        LocalDateTime finDelDia = fecha.atTime(LocalTime.MAX);
-        List<Cita> citasDelDia = repositorioCita.findCitasSolapadas(trabajadorId, inicioDelDia, finDelDia);
-        List<PeriodoNoDisponible> bloqueosDelDia = new ArrayList<>();
-        bloqueosDelDia.addAll(periodoNoDisponibleRepository.findByTipoAndFechaHoraInicioBeforeAndFechaHoraFinAfter(TipoBloqueo.GLOBAL, finDelDia, inicioDelDia));
-        bloqueosDelDia.addAll(periodoNoDisponibleRepository.findByTrabajadorIdAndFechaHoraInicioBeforeAndFechaHoraFinAfter(trabajadorId, finDelDia, inicioDelDia));
-
-        LocalDateTime ahora = LocalDateTime.now(clock);
-        List<String> horariosDisponibles = new ArrayList<>();
-        for (LocalTime[] interval : workingIntervals) {
-            // Se recorre con fecha y hora completas: con LocalTime, pasar de las 23:59 daría la vuelta a las 00:00.
-            LocalDateTime posibleInicio = fecha.atTime(interval[0]);
-            LocalDateTime finIntervalo = fecha.atTime(interval[1]);
-
-            while (!posibleInicio.plusMinutes(DURACION_SERVICIO).isAfter(finIntervalo)) {
-                LocalDateTime posibleFin = posibleInicio.plusMinutes(DURACION_SERVICIO);
-
-                boolean estaSolapado = isOverlapping(posibleInicio, posibleFin, citasDelDia, bloqueosDelDia);
-                boolean yaHaPasado = posibleInicio.isBefore(ahora);
-
-                if (!estaSolapado && !yaHaPasado) {
-                    horariosDisponibles.add(posibleInicio.format(DateTimeFormatter.ofPattern("HH:mm")));
-                }
-
-                posibleInicio = posibleInicio.plusMinutes(INTERVALO_MINUTOS);
-            }
-        }
-        return horariosDisponibles;
-    }
-
-    private List<LocalTime[]> getWorkingIntervalsForDay(Long trabajadorId, LocalDate fecha) {
-        // La lógica correcta es simplemente devolver los turnos asignados al trabajador para esa fecha.
-        // El cálculo de intersección con el horario del negocio era incorrecto y la causa del error.
-        List<Turno> turnos = turnoRepository.findByTrabajadorIdAndFechaOrderByHoraInicioAsc(trabajadorId, fecha);
-        return turnos.stream()
-                .map(t -> new LocalTime[]{t.getHoraInicio(), t.getHoraFin()})
+        LocalDateTime finDelDia = fecha.plusDays(1).atStartOfDay();
+        AgendaDelDia agenda = new AgendaDelDia(fecha, trabajador.isActivo(),
+                turnoRepository.findByTrabajadorIdAndFechaOrderByHoraInicioAsc(trabajadorId, fecha),
+                citasSinCancelar(trabajadorId, inicioDelDia, finDelDia),
+                bloqueos(trabajadorId, inicioDelDia, finDelDia), LocalDateTime.now(clock));
+        return agenda.huecos(servicio.getDuracionEnMinutos()).stream()
+                .map(hora -> hora.format(DateTimeFormatter.ofPattern("HH:mm")))
                 .collect(Collectors.toList());
-    }
-
-    private boolean isOverlapping(LocalDateTime start, LocalDateTime end, List<Cita> citas, List<PeriodoNoDisponible> bloqueos) {
-        for (Cita cita : citas) {
-            if (start.isBefore(cita.getFechaHoraFin()) && end.isAfter(cita.getFechaHoraInicio())) {
-                return true;
-            }
-        }
-        for (PeriodoNoDisponible bloqueo : bloqueos) {
-            if (start.isBefore(bloqueo.getFechaHoraFin()) && end.isAfter(bloqueo.getFechaHoraInicio())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public List<LocalDate> getDiasNoDisponibles(Long trabajadorId, Long servicioId, int anio, int mes) {
