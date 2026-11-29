@@ -23,7 +23,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 1 | Caracterización y reglas de `CitaService` | `refactor/fase-1-caracterizacion-backend` | ✅ Fusionada |
 | 2 | API y seguridad | `refactor/fase-2-api-seguridad` | ✅ Fusionada |
 | 3 | Resto del backend: caracterizar y corregir pendientes | `refactor/fase-3-backend-pendientes` | ✅ Fusionada |
-| **4** | **Refactor del backend y base de datos con Flyway** | `refactor/fase-4-refactor-backend-bd` | 🔄 **Siguiente** |
+| **4** | **Refactor del backend y base de datos con Flyway** | `refactor/fase-4-refactor-backend-bd` | 🔄 **En curso** |
 | 5 | Frontend: lógica y tests (antes del rediseño) | `refactor/fase-5-frontend-logica` | ⏳ Pendiente |
 | 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ⏳ Pendiente |
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ⏳ Pendiente |
@@ -48,7 +48,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 **Objetivo:** reestructurar el backend sin cambiar el comportamiento (con la red de tests de la Fase 3) y tener un esquema de base de datos versionado. Antes de editar se hace la evaluación `Critical/High/Nice/Skip → Decision` de la skill `refactoring`.
 
-- [ ] 4.1 `CitaService`: diseñar su interfaz con `codebase-design`. Incluir que un bloqueo global no deje colarse una reserva cruzada (hoy no bloquea a ninguna trabajadora; ver peligro 7b). Una sola comprobación de "el hueco cabe" para lo que se ofrece y lo que se acepta. `getDiasNoDisponibles` sin 42 llamadas con varias consultas cada una. Quitar lo repetido entre `createCita` y `updateCita`.
+- [x] 4.1 `CitaService`: diseñar su interfaz con `codebase-design`. Incluir que un bloqueo global no deje colarse una reserva cruzada (hoy no bloquea a ninguna trabajadora; ver peligro 7b). Una sola comprobación de "el hueco cabe" para lo que se ofrece y lo que se acepta. `getDiasNoDisponibles` sin 42 llamadas con varias consultas cada una. Quitar lo repetido entre `createCita` y `updateCita`.
 - [ ] 4.2 Sustituir `CitaServiceCharacterisationTest` por tests de comportamiento permanentes y borrarlo. Lo mismo con el resto de `*CharacterisationTest` que ya estén cubiertos.
 - [ ] 4.3 Revisar los controladores: `AdminController` (184 líneas, todos los recursos) ¿se divide por recurso? Controladores solo HTTP.
 - [ ] 4.4 Erratas y nombres: `RopositorioPeriodoNoDisp` → `RepositorioPeriodoNoDisponible`. Unificar el estilo de los mensajes de 404 ("No se encontró el turno con ID: X" frente a "Trabajador no encontrado con id: X"). Quitar lo que quedó inalcanzable tras los bloqueos de la Fase 3 (los "trabajadora no encontrada" después de bloquearla en `TurnoService`) y el `deleteAll` redundante del lote (ya lo hace `orphanRemoval`).

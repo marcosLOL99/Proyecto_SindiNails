@@ -51,13 +51,8 @@ public class CitaService {
     }
 
     private CitaDto crearCita(CreateCitaDto createCitaDto, Usuario cliente, Trabajador trabajador) {
-        ServicioLocal servicio = repositorioServicios.findById(createCitaDto.getIdServicio())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Servicio no encontrado con id: " + createCitaDto.getIdServicio()));
-
-        LocalDateTime fechaHoraInicio = createCitaDto.getFechaHoraInicio();
-        LocalDateTime fechaHoraFin = fechaHoraInicio.plusMinutes(servicio.getDuracionEnMinutos());
-        agendaDe(trabajador, fechaHoraInicio, fechaHoraFin, null).rechazo(fechaHoraInicio, fechaHoraFin)
+        Reserva reserva = prepararReserva(createCitaDto);
+        agendaDe(trabajador, reserva.inicio(), reserva.fin(), null).rechazo(reserva.inicio(), reserva.fin())
                 .ifPresent(rechazo -> {
                     throw new ReglaDeNegocioException(mensaje(rechazo,
                             "El trabajador no está disponible en el horario seleccionado."));
@@ -66,9 +61,9 @@ public class CitaService {
         Cita nuevaCita = Cita.builder()
                 .cliente(cliente)
                 .trabajador(trabajador)
-                .servicio(servicio)
-                .fechaHoraInicio(fechaHoraInicio)
-                .fechaHoraFin(fechaHoraFin)
+                .servicio(reserva.servicio())
+                .fechaHoraInicio(reserva.inicio())
+                .fechaHoraFin(reserva.fin())
                 .estado(EstadoCita.CONFIRMADA)
                 .build();
 
@@ -101,37 +96,43 @@ public class CitaService {
             throw new ReglaDeNegocioException("No se puede modificar una cita cancelada.");
         }
 
-        ServicioLocal servicio = repositorioServicios.findById(updateCitaDto.getIdServicio())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Servicio no encontrado con id: " + updateCitaDto.getIdServicio()));
-
-        LocalDateTime fechaHoraInicio = updateCitaDto.getFechaHoraInicio();
-        LocalDateTime fechaHoraFin = fechaHoraInicio.plusMinutes(servicio.getDuracionEnMinutos());
+        Reserva reserva = prepararReserva(updateCitaDto);
         // Corregir una cita que ya ha empezado (servicio, trabajadora) sin cambiar su hora se permite aunque la
         // trabajadora ya no esté activa o no tenga turno. Una cita futura cumple siempre las reglas de horario,
         // también si mantiene la hora: si no, podría quedar fuera de turno o dentro de una ausencia.
         // El solape con otras citas se comprueba siempre.
-        boolean correccionDeCitaPasada = fechaHoraInicio.equals(citaExistente.getFechaHoraInicio())
+        boolean correccionDeCitaPasada = reserva.inicio().equals(citaExistente.getFechaHoraInicio())
                 && citaExistente.getFechaHoraInicio().isBefore(LocalDateTime.now(clock));
         String citaSolapada = "El trabajador no está disponible en el nuevo horario seleccionado.";
-        AgendaDelDia agenda = agendaDe(trabajador, fechaHoraInicio, fechaHoraFin, citaId);
+        AgendaDelDia agenda = agendaDe(trabajador, reserva.inicio(), reserva.fin(), citaId);
         if (correccionDeCitaPasada) {
-            if (agenda.solapaConUnaCita(fechaHoraInicio, fechaHoraFin)) {
+            if (agenda.solapaConUnaCita(reserva.inicio(), reserva.fin())) {
                 throw new ReglaDeNegocioException(citaSolapada);
             }
         } else {
-            agenda.rechazo(fechaHoraInicio, fechaHoraFin).ifPresent(rechazo -> {
+            agenda.rechazo(reserva.inicio(), reserva.fin()).ifPresent(rechazo -> {
                 throw new ReglaDeNegocioException(mensaje(rechazo, citaSolapada));
             });
         }
 
         citaExistente.setTrabajador(trabajador);
-        citaExistente.setServicio(servicio);
-        citaExistente.setFechaHoraInicio(fechaHoraInicio);
-        citaExistente.setFechaHoraFin(fechaHoraFin);
+        citaExistente.setServicio(reserva.servicio());
+        citaExistente.setFechaHoraInicio(reserva.inicio());
+        citaExistente.setFechaHoraFin(reserva.fin());
 
         Cita citaActualizada = repositorioCita.save(citaExistente);
         return convertToDto(citaActualizada);
+    }
+
+    /** El servicio pedido y la franja que ocupa la cita: empieza a la hora pedida y dura lo que el servicio. */
+    private record Reserva(ServicioLocal servicio, LocalDateTime inicio, LocalDateTime fin) {
+    }
+
+    private Reserva prepararReserva(CreateCitaDto dto) {
+        ServicioLocal servicio = repositorioServicios.findById(dto.getIdServicio())
+                .orElseThrow(() -> new ResourceNotFoundException("Servicio no encontrado con id: " + dto.getIdServicio()));
+        LocalDateTime inicio = dto.getFechaHoraInicio();
+        return new Reserva(servicio, inicio, inicio.plusMinutes(servicio.getDuracionEnMinutos()));
     }
 
     /**

@@ -30,8 +30,6 @@ La regla "el hueco cabe" (pasado → trabajadora inactiva → fuera de turno →
 
 Los días no disponibles cargan todo el rango de una vez (turnos, citas, ausencias y bloqueos globales: 4 consultas) y comprueban cada día con su `AgendaDelDia`; fijados en `CitaServiceTest`.
 
-Notas de diseño pendientes para el refactor: `createCita` y `updateCita` repiten la carga de servicio y trabajadora y el cálculo del fin.
-
 ## Testing — JUnit 5 + Spring Boot Test + Testcontainers (MySQL 8)
 
 - Todo test de Spring lleva `@ActiveProfiles("test")` + `@Import(TestcontainersConfiguration.class)`. Así usa un MySQL 8 desechable (`@ServiceConnection`) y los valores fijos de `src/test/resources/application-test.properties` (incluido un secreto JWT solo para tests). No depende del `.env`.
