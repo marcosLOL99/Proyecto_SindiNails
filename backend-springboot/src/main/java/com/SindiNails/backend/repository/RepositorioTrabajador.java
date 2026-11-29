@@ -19,5 +19,14 @@ public interface RepositorioTrabajador extends JpaRepository<Trabajador, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Trabajador t WHERE t.id = :id")
     Optional<Trabajador> findByIdBloqueando(@Param("id") Long id);
+
+    /**
+     * Bloquea las filas de todas las trabajadoras, en orden de id (el mismo orden que el resto de bloqueos, para
+     * que dos transacciones no se esperen en cruz), hasta que acabe la transacción. Lo usa un bloqueo global.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Trabajador t ORDER BY t.id")
+    List<Trabajador> findAllBloqueando();
+
     List<Trabajador> findAllByActivoTrue();
 }

@@ -30,8 +30,8 @@ public class PeriodoNoDisponibleService {
     private final Clock clock;
 
     /**
-     * Una ausencia bloquea antes la fila de su trabajadora (como las reservas, ver CitaService), así una
-     * reserva que se cruce con ella no puede colarse dentro. Los bloqueos globales todavía no bloquean nada.
+     * Una ausencia bloquea antes la fila de su trabajadora (como las reservas, ver CitaService), y un bloqueo
+     * global las de todas: así una reserva que se cruce con ellos no puede colarse dentro.
      */
     @Transactional
     public BloqueoDto crearBloqueo(BloqueoDto bloqueoDto) {
@@ -51,6 +51,8 @@ public class PeriodoNoDisponibleService {
             Trabajador trabajador = trabajadorRepository.findByIdBloqueando(bloqueoDto.getTrabajadorId())
                     .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + bloqueoDto.getTrabajadorId()));
             periodo.setTrabajador(trabajador);
+        } else {
+            trabajadorRepository.findAllBloqueando();
         }
 
         validarSinCitasDentro(periodo);

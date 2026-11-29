@@ -17,7 +17,9 @@ import org.springframework.test.context.ActiveProfiles;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * confirmada fuera de turno o dentro de una ausencia.
  *
  * Una carrera no se da en todos los intentos, así que cada test la repite en varias rondas, cada una con su
- * trabajadora. Servidor real (RANDOM_PORT). Días de febrero de 2030 propios de este test.
+ * trabajadora. Servidor real (RANDOM_PORT). Días de febrero de 2030 propios de este test, y de septiembre de 2031
+ * para los bloqueos globales (un bloqueo global choca con las citas que otros tests dejan en 2030).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -36,6 +39,8 @@ class ReservasCruzadasTest {
 
     private static final int RONDAS = 20;
     private static final LocalDate LUNES = LocalDate.of(2030, 2, 18);
+    /** Un día por ronda: cada bloqueo global de una ronda no debe chocar con las citas de las demás. */
+    private static final LocalDate PRIMER_DIA_GLOBALES = LocalDate.of(2031, 9, 1);
 
     @Autowired TestRestTemplate http;
     @Autowired DatosDePrueba datos;
@@ -70,6 +75,17 @@ class ReservasCruzadasTest {
                     {"fechaHoraInicio":"%sT10:00:00","fechaHoraFin":"%sT12:00:00","motivo":"Médico",
                      "tipo":"TRABAJADOR","trabajadorId":%d}
                     """.formatted(LUNES, LUNES, sindi.getId()));
+        })).doesNotContain("las dos");
+    }
+
+    @Test
+    void una_reserva_y_un_bloqueo_global_en_esa_hora_a_la_vez_no_salen_bien_las_dos() throws Exception {
+        assertThat(rondas(PRIMER_DIA_GLOBALES::plusDays, (sindi, dia) -> {
+            datos.turno(sindi, dia, "10:00", "14:00");
+            return () -> admin(HttpMethod.POST, "/api/admin/bloqueos", """
+                    {"fechaHoraInicio":"%sT10:00:00","fechaHoraFin":"%sT12:00:00","motivo":"Festivo",
+                     "tipo":"GLOBAL"}
+                    """.formatted(dia, dia));
         })).doesNotContain("las dos");
     }
 
@@ -190,6 +206,13 @@ class ReservasCruzadasTest {
      * Devuelve el resultado de cada ronda: "reserva", "cambio" o "las dos" (las dos acabaron bien).
      */
     private List<String> rondas(Function<Trabajador, Callable<ResponseEntity<String>>> prepararCambio) throws Exception {
+        return rondas(ronda -> LUNES, (sindi, dia) -> prepararCambio.apply(sindi));
+    }
+
+    /** Como {@link #rondas(Function)}, pero cada ronda reserva el día que le toca (diaDeLaRonda). */
+    private List<String> rondas(IntFunction<LocalDate> diaDeLaRonda,
+                                BiFunction<Trabajador, LocalDate, Callable<ResponseEntity<String>>> prepararCambio)
+            throws Exception {
         admin = usuarios.save(Usuario.builder().nombre("Admin").apellidos("Salón")
                 .email("admin-" + UUID.randomUUID().toString().substring(0, 8) + "@test.com")
                 .telefono("600000000").password("x").role(Role.ADMIN).build());
@@ -200,11 +223,12 @@ class ReservasCruzadasTest {
             for (int i = 0; i < RONDAS; i++) {
                 Trabajador sindi = datos.trabajadora("Sindi" + i);
                 Usuario clienta = datos.clienta("Laura");
-                Callable<ResponseEntity<String>> cambio = prepararCambio.apply(sindi);
+                LocalDate dia = diaDeLaRonda.apply(i);
+                Callable<ResponseEntity<String>> cambio = prepararCambio.apply(sindi, dia);
                 CountDownLatch salida = new CountDownLatch(1);
                 Future<ResponseEntity<String>> reserva = hilos.submit(() -> {
                     salida.await();
-                    return reservar(clienta, sindi);
+                    return reservar(clienta, sindi, dia);
                 });
                 Future<ResponseEntity<String>> delAdmin = hilos.submit(() -> {
                     salida.await();
@@ -221,13 +245,13 @@ class ReservasCruzadasTest {
         return resultados;
     }
 
-    private ResponseEntity<String> reservar(Usuario clienta, Trabajador t) {
+    private ResponseEntity<String> reservar(Usuario clienta, Trabajador t, LocalDate dia) {
         HttpHeaders h = new HttpHeaders();
         h.setContentType(MediaType.APPLICATION_JSON);
         h.setBearerAuth(jwtService.generateToken(clienta));
         return http.exchange("/api/citas", HttpMethod.POST, new HttpEntity<>("""
                 {"idServicio":%d,"idTrabajador":%d,"fechaHoraInicio":"%sT10:00:00"}
-                """.formatted(servicio.getId(), t.getId(), LUNES), h), String.class);
+                """.formatted(servicio.getId(), t.getId(), dia), h), String.class);
     }
 
     private ResponseEntity<String> admin(HttpMethod metodo, String url, String cuerpo) {
