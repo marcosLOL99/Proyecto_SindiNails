@@ -101,6 +101,85 @@ class CitaServiceTest {
 
             assertThat(citaService.getHorariosDisponibles(sindi.getId(), manicura60.getId(), ayer)).isEmpty();
         }
+
+        private final LocalDate manana = HOY.plusDays(1);
+
+        @Test
+        void sin_turno_ese_dia_no_hay_huecos() {
+            assertThat(huecos(manicura60)).isEmpty();
+        }
+
+        @Test
+        void el_ultimo_hueco_es_el_que_acaba_justo_al_final_del_turno() {
+            datos.turno(sindi, manana, "10:00", "12:00");
+
+            assertThat(huecos(manicura60)).containsExactly("10:00", "10:15", "10:30", "10:45", "11:00");
+            assertThat(huecos(datos.servicio("Retirada", 45)))
+                    .containsExactly("10:00", "10:15", "10:30", "10:45", "11:00", "11:15");
+        }
+
+        @Test
+        void una_cita_sin_cancelar_ocupa_los_huecos_que_pisa() {
+            datos.turno(sindi, manana, "10:00", "13:00");
+            datos.cita(laura, sindi, manicura60, manana.atTime(10, 30), EstadoCita.CONFIRMADA);
+
+            assertThat(huecos(manicura60)).containsExactly("11:30", "11:45", "12:00");
+        }
+
+        @Test
+        void una_cita_cancelada_o_de_otra_trabajadora_no_ocupa_huecos() {
+            datos.turno(sindi, manana, "10:00", "12:00");
+            datos.cita(laura, sindi, manicura60, manana.atTime(10, 0), EstadoCita.CANCELADA);
+            datos.cita(laura, datos.trabajadora("Ana"), manicura60, manana.atTime(10, 0), EstadoCita.CONFIRMADA);
+
+            assertThat(huecos(manicura60)).containsExactly("10:00", "10:15", "10:30", "10:45", "11:00");
+        }
+
+        @Test
+        void una_ausencia_de_la_trabajadora_ocupa_los_huecos_que_pisa() {
+            datos.turno(sindi, manana, "10:00", "13:00");
+            datos.ausencia(sindi, manana.atTime(11, 0), manana.atTime(12, 0));
+
+            assertThat(huecos(manicura60)).containsExactly("10:00", "12:00");
+        }
+
+        @Test
+        void una_ausencia_de_otra_trabajadora_no_ocupa_huecos() {
+            datos.turno(sindi, manana, "10:00", "12:00");
+            datos.ausencia(datos.trabajadora("Ana"), manana.atTime(10, 0), manana.atTime(12, 0));
+
+            assertThat(huecos(manicura60)).containsExactly("10:00", "10:15", "10:30", "10:45", "11:00");
+        }
+
+        @Test
+        void una_ausencia_de_varios_dias_deja_sin_huecos_los_dias_que_cubre() {
+            datos.turno(sindi, manana, "10:00", "12:00");
+            datos.ausencia(sindi, HOY.atStartOfDay(), manana.plusDays(1).atStartOfDay());
+
+            assertThat(huecos(manicura60)).isEmpty();
+        }
+
+        @Test
+        void un_bloqueo_global_ocupa_los_huecos_que_pisa() {
+            datos.turno(sindi, manana, "10:00", "13:00");
+            datos.bloqueoGlobal(manana.atTime(10, 0), manana.atTime(11, 0));
+
+            assertThat(huecos(manicura60)).containsExactly("11:00", "11:15", "11:30", "11:45", "12:00");
+        }
+
+        @Test
+        void con_una_trabajadora_o_un_servicio_que_no_existen_responde_404() {
+            assertThatThrownBy(() -> citaService.getHorariosDisponibles(999_999L, manicura60.getId(), manana))
+                    .isExactlyInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage("Trabajador no encontrado con id: 999999");
+            assertThatThrownBy(() -> citaService.getHorariosDisponibles(sindi.getId(), 999_999L, manana))
+                    .isExactlyInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage("Servicio no encontrado con id: 999999");
+        }
+
+        private List<String> huecos(ServicioLocal servicio) {
+            return citaService.getHorariosDisponibles(sindi.getId(), servicio.getId(), manana);
+        }
     }
 
     /**
@@ -647,6 +726,13 @@ class CitaServiceTest {
         }
 
         @Test
+        void con_un_servicio_que_no_existe_responde_404() {
+            assertThatThrownBy(() -> citaService.getDiasNoDisponibles(sindi.getId(), 999_999L, 2030, 2))
+                    .isExactlyInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage("Servicio no encontrado con id: 999999");
+        }
+
+        @Test
         void con_una_trabajadora_que_no_existe_responde_404() {
             assertThatThrownBy(() -> citaService.getDiasNoDisponibles(999_999L, manicura60.getId(), 2030, 2))
                     .isExactlyInstanceOf(ResourceNotFoundException.class)
@@ -666,6 +752,65 @@ class CitaServiceTest {
             return primeroDeLaRejilla.datesUntil(ultimoDeLaRejilla.plusDays(1))
                     .filter(dia -> !noDisponibles.contains(dia))
                     .toList();
+        }
+    }
+
+    @Nested
+    class Borrar {
+
+        @Test
+        void borra_la_cita() {
+            Cita cita = datos.cita(laura, sindi, manicura60, HOY.plusDays(1).atTime(10, 0), EstadoCita.CONFIRMADA);
+
+            citaService.deleteCita(cita.getId());
+
+            assertThat(repositorioCita.existsById(cita.getId())).isFalse();
+        }
+
+        @Test
+        void una_cita_que_no_existe_responde_404() {
+            assertThatThrownBy(() -> citaService.deleteCita(999_999L))
+                    .isExactlyInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage("Cita no encontrada con id: 999999");
+        }
+    }
+
+    @Nested
+    class Listados {
+
+        @Test
+        void mis_citas_son_solo_las_de_la_clienta_con_cualquier_estado_de_la_mas_reciente_a_la_mas_antigua() {
+            Trabajador ana = datos.trabajadora("Ana");
+            Usuario marta = datos.clienta("Marta");
+            datos.cita(laura, sindi, manicura60, HOY.plusDays(1).atTime(10, 0), EstadoCita.CONFIRMADA);
+            datos.cita(laura, sindi, manicura60, HOY.plusDays(4).atTime(9, 0), EstadoCita.CANCELADA);
+            datos.cita(laura, ana, manicura60, HOY.minusDays(4).atTime(17, 0), EstadoCita.COMPLETADA);
+            datos.cita(marta, sindi, manicura60, HOY.plusDays(1).atTime(12, 0), EstadoCita.CONFIRMADA);
+
+            assertThat(citaService.getMisCitas(laura))
+                    .extracting(CitaDto::getFechaHoraInicio, CitaDto::getEstado, c -> c.getTrabajador().getNombre())
+                    .containsExactly(
+                            tuple(HOY.plusDays(4).atTime(9, 0), EstadoCita.CANCELADA, "Sindi"),
+                            tuple(HOY.plusDays(1).atTime(10, 0), EstadoCita.CONFIRMADA, "Sindi"),
+                            tuple(HOY.minusDays(4).atTime(17, 0), EstadoCita.COMPLETADA, "Ana"));
+        }
+
+        /** La base de datos es compartida con otros tests: solo se miran las citas de las clientas de este test. */
+        @Test
+        void todas_las_citas_incluyen_las_de_todas_las_clientas_de_la_mas_reciente_a_la_mas_antigua() {
+            Usuario marta = datos.clienta("Marta");
+            datos.cita(laura, sindi, manicura60, HOY.plusDays(1).atTime(10, 0), EstadoCita.CONFIRMADA);
+            datos.cita(marta, datos.trabajadora("Ana"), manicura60, HOY.plusDays(2).atTime(9, 0), EstadoCita.CANCELADA);
+            datos.cita(marta, sindi, manicura60, HOY.atTime(18, 0), EstadoCita.PENDIENTE);
+            List<Long> deEsteTest = List.of(laura.getId(), marta.getId());
+
+            assertThat(citaService.getAllCitas())
+                    .filteredOn(c -> deEsteTest.contains(c.getCliente().getId()))
+                    .extracting(CitaDto::getFechaHoraInicio, CitaDto::getEstado, c -> c.getCliente().getNombre())
+                    .containsExactly(
+                            tuple(HOY.plusDays(2).atTime(9, 0), EstadoCita.CANCELADA, "Marta"),
+                            tuple(HOY.plusDays(1).atTime(10, 0), EstadoCita.CONFIRMADA, "Laura"),
+                            tuple(HOY.atTime(18, 0), EstadoCita.PENDIENTE, "Marta"));
         }
     }
 
