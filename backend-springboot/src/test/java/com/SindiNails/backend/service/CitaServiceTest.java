@@ -594,6 +594,22 @@ class CitaServiceTest {
     }
 
     @Nested
+    class CorregirUnaCitaQueCruzaLaMedianoche {
+
+        /** Ayer a las 23:30 (60 min, acaba hoy a las 00:30) y otra hoy a las 00:00: corregirla sigue viendo el solape. */
+        @Test
+        void el_solape_con_una_cita_del_dia_siguiente_se_sigue_comprobando() {
+            Cita deAnoche = datos.cita(laura, sindi, manicura60, HOY.minusDays(1).atTime(23, 30), EstadoCita.CONFIRMADA);
+            datos.cita(datos.clienta("Marta"), sindi, manicura60, HOY.atTime(0, 0), EstadoCita.CONFIRMADA);
+
+            assertThatThrownBy(() -> citaService.updateCita(deAnoche.getId(),
+                    reserva(manicura60, sindi, HOY.minusDays(1).atTime(23, 30))))
+                    .isExactlyInstanceOf(ReglaDeNegocioException.class)
+                    .hasMessage("El trabajador no está disponible en el nuevo horario seleccionado.");
+        }
+    }
+
+    @Nested
     class Cancelar {
 
         private static final LocalDateTime AHORA = RelojFijo.AHORA;

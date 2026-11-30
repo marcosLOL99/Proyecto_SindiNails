@@ -146,7 +146,7 @@ class ClientasAdminApiTest {
     }
 
     @Test
-    void editar_una_clienta_con_datos_validos_guarda_los_cambios() {
+    void editar_una_clienta_con_datos_validos_guarda_los_cambios_y_los_devuelve() throws Exception {
         String nuevoEmail = "anabel-" + UUID.randomUUID().toString().substring(0, 8) + "@test.com";
 
         var r = editar(ana, """
@@ -154,6 +154,12 @@ class ClientasAdminApiTest {
                 """.formatted(nuevoEmail));
 
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var devuelta = json.readTree(r.getBody());
+        assertThat(devuelta.path("id").asLong()).isEqualTo(ana.getId());
+        assertThat(devuelta.path("nombre").asText()).isEqualTo("Anabel");
+        assertThat(devuelta.path("email").asText()).isEqualTo(nuevoEmail);
+        assertThat(devuelta.path("telefono").asText()).isEqualTo("611111111");
+        assertThat(devuelta.path("role").asText()).isEqualTo("USER");
         Usuario guardada = usuarios.findById(ana.getId()).orElseThrow();
         assertThat(guardada.getNombre()).isEqualTo("Anabel");
         assertThat(guardada.getApellidos()).isEqualTo("Ruiz");

@@ -91,6 +91,53 @@ class CitasApiTest {
     // ---------------------------------------------------------------- todas las citas (administración)
 
     @Nested
+    class GestionDesdeLaAdministracion {
+
+        @Test
+        void crear_una_cita_para_una_clienta_responde_201_con_la_cita() throws Exception {
+            datos.turno(sindi, LUNES, "10:00", "14:00");
+
+            var r = conCuerpo(HttpMethod.POST, "/api/admin/citas", admin, """
+                    {"idCliente":%d,"idServicio":%d,"idTrabajador":%d,"fechaHoraInicio":"%sT10:00:00"}
+                    """.formatted(laura.getId(), servicio.getId(), sindi.getId(), LUNES));
+
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            JsonNode cita = json.readTree(r.getBody());
+            assertThat(cita.path("fechaHoraInicio").asText()).isEqualTo("2030-02-04T10:00:00");
+            assertThat(cita.path("fechaHoraFin").asText()).isEqualTo("2030-02-04T11:00:00");
+            assertThat(cita.path("estado").asText()).isEqualTo("CONFIRMADA");
+            assertThat(cita.at("/cliente/nombre").asText()).isEqualTo("Laura");
+            assertThat(cita.at("/trabajador/nombre").asText()).isEqualTo("Sindi");
+        }
+
+        @Test
+        void mover_una_cita_responde_200_con_la_cita_movida() throws Exception {
+            datos.turno(sindi, LUNES, "10:00", "14:00");
+            var cita = datos.cita(laura, sindi, servicio, LUNES.atTime(10, 0), EstadoCita.CONFIRMADA);
+
+            var r = conCuerpo(HttpMethod.PUT, "/api/admin/citas/" + cita.getId(), admin, """
+                    {"idServicio":%d,"idTrabajador":%d,"fechaHoraInicio":"%sT12:00:00"}
+                    """.formatted(servicio.getId(), sindi.getId(), LUNES));
+
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+            JsonNode movida = json.readTree(r.getBody());
+            assertThat(movida.path("id").asLong()).isEqualTo(cita.getId());
+            assertThat(movida.path("fechaHoraInicio").asText()).isEqualTo("2030-02-04T12:00:00");
+            assertThat(movida.path("fechaHoraFin").asText()).isEqualTo("2030-02-04T13:00:00");
+        }
+
+        @Test
+        void borrar_una_cita_responde_204_y_la_quita_del_listado() throws Exception {
+            var cita = datos.cita(laura, sindi, servicio, LUNES.atTime(10, 0), EstadoCita.CONFIRMADA);
+
+            var r = peticion(HttpMethod.DELETE, "/api/admin/citas/" + cita.getId(), admin);
+
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(deSindi(peticion(HttpMethod.GET, "/api/admin/citas", admin))).isEqualTo("[]");
+        }
+    }
+
+    @Nested
     class TodasLasCitas {
 
         @Test
@@ -195,6 +242,13 @@ class CitasApiTest {
                 .filter(n -> n.path("trabajador").path("id").asLong() == sindi.getId())
                 .map(n -> enmascarar(n.toString()))
                 .collect(Collectors.joining(",", "[", "]"));
+    }
+
+    private ResponseEntity<String> conCuerpo(HttpMethod metodo, String url, Usuario usuario, String cuerpo) {
+        HttpHeaders h = new HttpHeaders();
+        h.setContentType(MediaType.APPLICATION_JSON);
+        h.setBearerAuth(jwtService.generateToken(usuario));
+        return http.exchange(url, metodo, new HttpEntity<>(cuerpo, h), String.class);
     }
 
     private ResponseEntity<String> peticion(HttpMethod metodo, String url, Usuario usuario) {
