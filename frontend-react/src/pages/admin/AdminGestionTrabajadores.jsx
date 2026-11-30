@@ -43,6 +43,8 @@ const AdminGestionTrabajadores = () => {
   const [ausencias, setAusencias] = useState([]);
   const [isFestivoFormOpen, setIsFestivoFormOpen] = useState(false);
   const [festivosGlobales, setFestivosGlobales] = useState([]);
+  // Ausencia o festivo pendiente de confirmar antes de borrarlo.
+  const [borrandoAusencia, setBorrandoAusencia] = useState(null);
 
   const fetchData = async () => {
     try {
@@ -219,7 +221,7 @@ const AdminGestionTrabajadores = () => {
                       <p className="text-sm text-gray-600">
                         {new Date(festivo.fechaHoraInicio).toLocaleDateString('es-ES')} - {new Date(festivo.fechaHoraFin).toLocaleDateString('es-ES')}
                       </p>
-                      <Button onClick={() => handleDeleteAusencia(festivo.id)} aria-label={`Eliminar festivo ${festivo.motivo}`} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
+                      <Button onClick={() => setBorrandoAusencia(festivo)} aria-label={`Eliminar festivo ${festivo.motivo}`} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
                     </li>
                   ))}
                 </ul>
@@ -246,7 +248,7 @@ const AdminGestionTrabajadores = () => {
                         <p className="text-sm text-gray-600">
                           Hasta: {new Date(ausencia.fechaHoraFin).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
                         </p>
-                        <Button onClick={() => handleDeleteAusencia(ausencia.id)} aria-label={`Eliminar ausencia ${ausencia.motivo}`} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
+                        <Button onClick={() => setBorrandoAusencia(ausencia)} aria-label={`Eliminar ausencia ${ausencia.motivo}`} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
                       </li>
                     ))}
                   </ul>
@@ -298,6 +300,18 @@ const AdminGestionTrabajadores = () => {
             <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Desactivar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent></AlertDialog>
+      <AlertDialog open={!!borrandoAusencia} onOpenChange={() => setBorrandoAusencia(null)}>
+        <AlertDialogContent className="bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+            <AlertDialogDescription>Se eliminará «{borrandoAusencia?.motivo}».</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => handleDeleteAusencia(borrandoAusencia.id)} className="bg-red-600 hover:bg-red-700">Eliminar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

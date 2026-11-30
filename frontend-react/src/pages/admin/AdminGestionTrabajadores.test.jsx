@@ -328,14 +328,17 @@ describe("Panel: trabajadoras", () => {
     });
   });
 
-  // CARACTERIZACIÓN: borrar una ausencia o un festivo no pide confirmación.
-  it("caracteriza: borra una ausencia sin pedir confirmación", async () => {
+  it("borra una ausencia tras confirmarlo", async () => {
     const usuaria = userEvent.setup();
     abrirPanelAdmin("/admin/trabajadores");
     await usuaria.click(await screen.findByText("Sindi García"));
     await screen.findByText("Vacaciones");
 
     await usuaria.click(screen.getByRole("button", { name: "Eliminar ausencia Vacaciones" }));
+    const confirmacion = await screen.findByRole("alertdialog", { name: "¿Estás seguro?" });
+    expect(within(confirmacion).getByText("Se eliminará «Vacaciones».")).toBeInTheDocument();
+    expect(borrados).toEqual([]);
+    await usuaria.click(within(confirmacion).getByRole("button", { name: "Eliminar" }));
 
     expect(await screen.findByText("El periodo de ausencia ha sido eliminado.")).toBeInTheDocument();
     expect(borrados).toEqual(["bloqueo 70"]);
@@ -344,13 +347,28 @@ describe("Panel: trabajadoras", () => {
     ).toBeInTheDocument();
   });
 
-  it("borra un festivo", async () => {
+  it("borra un festivo tras confirmarlo", async () => {
     const usuaria = userEvent.setup();
     abrirPanelAdmin("/admin/trabajadores");
 
     await usuaria.click(await screen.findByRole("button", { name: "Eliminar festivo Reyes" }));
+    const confirmacion = await screen.findByRole("alertdialog", { name: "¿Estás seguro?" });
+    expect(within(confirmacion).getByText("Se eliminará «Reyes».")).toBeInTheDocument();
+    await usuaria.click(within(confirmacion).getByRole("button", { name: "Eliminar" }));
 
     expect(await screen.findByText("No hay festivos globales registrados.")).toBeInTheDocument();
     expect(borrados).toEqual(["bloqueo 80"]);
+  });
+
+  it("si se cancela la confirmación, no borra la ausencia", async () => {
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/trabajadores");
+
+    await usuaria.click(await screen.findByRole("button", { name: "Eliminar festivo Reyes" }));
+    await usuaria.click(await screen.findByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(borrados).toEqual([]);
+    expect(screen.getByText("Reyes")).toBeInTheDocument();
   });
 });
