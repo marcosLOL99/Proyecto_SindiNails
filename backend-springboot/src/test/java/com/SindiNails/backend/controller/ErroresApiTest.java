@@ -201,4 +201,27 @@ class ErroresApiTest {
             assertThat(r.getStatusCode()).as("mes " + mes).isEqualTo(HttpStatus.OK);
         }
     }
+
+    @Test
+    void un_anio_fuera_de_rango_responde_400_con_el_mensaje() throws Exception {
+        for (int anio : new int[]{-5, 0, 9_999, 1_000_000_000}) {
+            var r = peticion(HttpMethod.GET,
+                    "/api/citas/dias-no-disponibles?trabajadorId=1&servicioId=1&mes=2&anio=" + anio, null, null);
+
+            assertThat(r.getStatusCode()).as("año " + anio).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(mensaje(r)).isEqualTo("El año debe estar entre 1 y 9998.");
+        }
+    }
+
+    @Test
+    void los_anios_1_y_9998_son_validos() {
+        var sindi = datos.trabajadora("Sindi");
+        var servicio = datos.servicio("Semipermanente", 60);
+        for (String anioYMes : new String[]{"anio=1&mes=1", "anio=9998&mes=12"}) {
+            var r = peticion(HttpMethod.GET, "/api/citas/dias-no-disponibles?trabajadorId=" + sindi.getId()
+                    + "&servicioId=" + servicio.getId() + "&" + anioYMes, null, null);
+
+            assertThat(r.getStatusCode()).as(anioYMes).isEqualTo(HttpStatus.OK);
+        }
+    }
 }

@@ -264,6 +264,10 @@ public class CitaService {
         if (mes < 1 || mes > 12) {
             throw new PeticionNoValidaException("El mes debe estar entre 1 y 12.");
         }
+        // Hasta 9998: la rejilla de diciembre de 9999 llega a 10000, que MySQL no puede guardar ni consultar.
+        if (anio < 1 || anio > 9998) {
+            throw new PeticionNoValidaException("El año debe estar entre 1 y 9998.");
+        }
         LocalDate primerDia = LocalDate.of(anio, mes, 1).with(DayOfWeek.MONDAY);
         LocalDate finDeLaRejilla = primerDia.plusDays(DIAS_DE_LA_REJILLA); // exclusivo
         LocalDate hoy = LocalDate.now(clock);
