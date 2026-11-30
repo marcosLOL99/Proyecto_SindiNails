@@ -25,15 +25,10 @@ import java.util.stream.StreamSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * CHARACTERISATION TESTS -- documentan el JSON ACTUAL de los listados de citas y de la disponibilidad
- * (/api/citas/mis-citas, /api/admin/citas, /api/admin/stats/citas-semanales, /api/citas/disponibilidad,
- * /api/citas/dias-no-disponibles), NO lo que debería devolver.
- *
- * Fijan la forma de las respuestas (campos, formato de fechas, orden, quién ve qué, errores de los parámetros)
- * para refactorizar CitaService con seguridad. Las reglas de los huecos ya están en CitaServiceTest.
- * Los casos marcados como SUSPICIOUS parecen bugs: se documentan tal cual y se deciden con el usuario.
- *
- * Son temporales: se sustituirán por tests de comportamiento al refactorizar. Ver la skill characterisation-tests.
+ * Contrato JSON de los listados de citas y de la disponibilidad (/api/citas/mis-citas, /api/admin/citas,
+ * /api/admin/stats/citas-semanales, /api/citas/disponibilidad, /api/citas/dias-no-disponibles): campos, formato
+ * de fechas, orden, quién ve qué y errores. El frontend depende de esta forma, por eso se compara el JSON entero.
+ * Las reglas de los huecos y de los días no disponibles están en CitaServiceTest.
  *
  * Servidor real (RANDOM_PORT). No son @Transactional: cada test crea su trabajadora y sus clientas, y los
  * listados compartidos se filtran por la trabajadora del test. Fechas en febrero de 2030, que ningún bloqueo
@@ -42,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @Import({TestcontainersConfiguration.class, DatosDePrueba.class})
-class CitasListadosCharacterisationTest {
+class CitasApiTest {
 
     private static final LocalDate LUNES = LocalDate.of(2030, 2, 4);
 
@@ -75,7 +70,7 @@ class CitasListadosCharacterisationTest {
     class MisCitas {
 
         @Test
-        void characterises_mis_citas() {
+        void mis_citas_son_solo_las_de_la_clienta_de_la_mas_reciente_a_la_mas_antigua() {
             datos.cita(laura, sindi, servicio, LUNES.atTime(10, 0), EstadoCita.CONFIRMADA);
             datos.cita(laura, sindi, servicio, LUNES.plusDays(1).atTime(11, 0), EstadoCita.CANCELADA);
             datos.cita(marta, sindi, servicio, LUNES.atTime(12, 0), EstadoCita.CONFIRMADA);
@@ -83,12 +78,12 @@ class CitasListadosCharacterisationTest {
         }
 
         @Test
-        void characterises_mis_citas_sin_citas() {
+        void mis_citas_sin_citas_es_una_lista_vacia() {
             assertThat(resumen(peticion(HttpMethod.GET, "/api/citas/mis-citas", laura))).isEqualTo("200 []");
         }
 
         @Test
-        void characterises_mis_citas_siendo_administradora() {
+        void una_administradora_no_tiene_citas_propias() {
             assertThat(resumen(peticion(HttpMethod.GET, "/api/citas/mis-citas", admin))).isEqualTo("200 []");
         }
     }
@@ -99,7 +94,7 @@ class CitasListadosCharacterisationTest {
     class TodasLasCitas {
 
         @Test
-        void characterises_listado_de_la_administracion() throws Exception {
+        void la_administracion_ve_las_citas_de_todas_las_clientas_de_la_mas_reciente_a_la_mas_antigua() throws Exception {
             datos.cita(laura, sindi, servicio, LUNES.atTime(10, 0), EstadoCita.CONFIRMADA);
             datos.cita(marta, sindi, servicio, LUNES.plusDays(1).atTime(11, 0), EstadoCita.CANCELADA);
             datos.cita(laura, sindi, servicio, LUNES.minusDays(1).atTime(9, 0), EstadoCita.COMPLETADA);
@@ -115,7 +110,7 @@ class CitasListadosCharacterisationTest {
     class ResumenSemanal {
 
         @Test
-        void characterises_forma_del_resumen_semanal() {
+        void el_resumen_semanal_tiene_siete_dias_con_nombre_y_numero_de_citas() {
             var r = peticion(HttpMethod.GET, "/api/admin/stats/citas-semanales", admin);
             String forma = String.valueOf(r.getBody())
                     .replaceAll("\"name\":\"[^\"]+\"", "\"name\":D")
@@ -124,7 +119,7 @@ class CitasListadosCharacterisationTest {
         }
 
         @Test
-        void characterises_nombres_de_los_dias() throws Exception {
+        void los_dias_del_resumen_se_llaman_por_su_abreviatura_en_espanol() throws Exception {
             var r = peticion(HttpMethod.GET, "/api/admin/stats/citas-semanales", admin);
             String nombres = StreamSupport.stream(json.readTree(r.getBody()).spliterator(), false)
                     .map(n -> n.path("name").asText())
@@ -140,7 +135,7 @@ class CitasListadosCharacterisationTest {
     class Disponibilidad {
 
         @Test
-        void characterises_huecos_de_un_dia() {
+        void la_disponibilidad_de_un_dia_son_las_horas_libres_en_formato_hh_mm() {
             datos.turno(sindi, LUNES, "10:00", "13:00");
             datos.cita(laura, sindi, servicio, LUNES.atTime(10, 30), EstadoCita.CONFIRMADA);
             assertThat(resumen(disponibilidad("trabajadorId=" + sindi.getId() + "&servicioId=" + servicio.getId()
@@ -148,19 +143,19 @@ class CitasListadosCharacterisationTest {
         }
 
         @Test
-        void characterises_huecos_sin_turno() {
+        void sin_turno_la_disponibilidad_es_una_lista_vacia() {
             assertThat(resumen(disponibilidad("trabajadorId=" + sindi.getId() + "&servicioId=" + servicio.getId()
                     + "&fecha=" + LUNES))).isEqualTo("200 []");
         }
 
         @Test
-        void characterises_huecos_de_una_trabajadora_que_no_existe() {
+        void la_disponibilidad_de_una_trabajadora_que_no_existe_responde_404() {
             assertThat(resumen(disponibilidad("trabajadorId=99999999&servicioId=" + servicio.getId()
                     + "&fecha=" + LUNES))).isEqualTo("404 {\"message\":\"Trabajador no encontrado con id: 99999999\"}");
         }
 
         @Test
-        void characterises_huecos_de_un_servicio_que_no_existe() {
+        void la_disponibilidad_de_un_servicio_que_no_existe_responde_404() {
             assertThat(resumen(disponibilidad("trabajadorId=" + sindi.getId() + "&servicioId=99999999&fecha=" + LUNES)))
                     .isEqualTo("404 {\"message\":\"Servicio no encontrado con id: 99999999\"}");
         }
@@ -172,7 +167,7 @@ class CitasListadosCharacterisationTest {
     class DiasNoDisponibles {
 
         @Test
-        void characterises_dias_no_disponibles_de_un_mes() {
+        void los_dias_no_disponibles_son_fechas_de_las_42_casillas_del_calendario() {
             datos.turno(sindi, LUNES, "10:00", "12:00");
             datos.turno(sindi, LUNES.plusDays(1), "10:00", "12:00");
             datos.cita(laura, sindi, servicio, LUNES.plusDays(1).atTime(10, 0), EstadoCita.CONFIRMADA);
