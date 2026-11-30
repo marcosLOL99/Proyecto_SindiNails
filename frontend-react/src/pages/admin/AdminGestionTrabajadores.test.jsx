@@ -113,6 +113,11 @@ describe("Panel: trabajadoras", () => {
     expect(filaCon("Marta López")).toBeInTheDocument();
     expect(screen.queryByRole("row", { name: /Sindi García/ })).not.toBeInTheDocument();
 
+    await usuaria.clear(screen.getByPlaceholderText("Filtrar por nombre o apellidos..."));
+    await usuaria.type(screen.getByPlaceholderText("Filtrar por nombre o apellidos..."), "sindi");
+    expect(filaCon("Sindi García")).toBeInTheDocument();
+    expect(screen.queryByRole("row", { name: /Marta López/ })).not.toBeInTheDocument();
+
     await usuaria.type(screen.getByPlaceholderText("Filtrar por nombre o apellidos..."), "zzz");
     expect(screen.getByText("No se encontraron trabajadores.")).toBeInTheDocument();
   });

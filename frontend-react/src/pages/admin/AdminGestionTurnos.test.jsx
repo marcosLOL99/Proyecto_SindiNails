@@ -187,6 +187,55 @@ describe("Panel: turnos", () => {
     expect(diaDeLaSemana("martes")).toBeChecked();
   });
 
+  it("las horas de otro día que no es el lunes no se copian a los demás", async () => {
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/turnos");
+    await screen.findByRole("heading", { name: "Semana del 14 de enero" });
+
+    await usuaria.click(screen.getByRole("button", { name: /Añadir\/Editar Turnos de una Semana/ }));
+    const dialogo = await screen.findByRole("dialog", { name: "Gestionar Turnos para la Semana" });
+    await usuaria.click(diaDeLaSemana("martes"));
+    await usuaria.click(diaDeLaSemana("miércoles"));
+    await usuaria.type(within(dialogo).getAllByLabelText("Inicio")[1], "11:00");
+
+    expect(within(dialogo).getAllByLabelText("Inicio")[1]).toHaveValue("11:00");
+    expect(within(dialogo).getAllByLabelText("Inicio")[2]).toHaveValue("");
+  });
+
+  it("al volver a abrir el formulario de la semana, empieza vacío", async () => {
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/turnos");
+    await screen.findByRole("heading", { name: "Semana del 14 de enero" });
+    const abrir = () =>
+      usuaria.click(screen.getByRole("button", { name: /Añadir\/Editar Turnos de una Semana/ }));
+
+    await abrir();
+    await screen.findByRole("dialog", { name: "Gestionar Turnos para la Semana" });
+    await usuaria.click(diaDeLaSemana("lunes"));
+    await usuaria.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await abrir();
+    await screen.findByRole("dialog", { name: "Gestionar Turnos para la Semana" });
+    expect(diaDeLaSemana("lunes")).not.toBeChecked();
+  });
+
+  it("sin trabajadoras, la página no avisa de ningún error", async () => {
+    let pedidas = false;
+    server.use(
+      http.get("*/api/admin/trabajadores", () => {
+        pedidas = true;
+        return HttpResponse.json([]);
+      }),
+    );
+    abrirPanelAdmin("/admin/turnos");
+
+    await waitFor(() => expect(pedidas).toBe(true));
+    await new Promise((resolver) => setTimeout(resolver, 100));
+    expect(screen.queryByText("No se pudieron cargar las trabajadoras.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Añadir\/Editar Turnos de una Semana/ })).toBeDisabled();
+  });
+
   describe("errores (antes solo se escribían en la consola)", () => {
     const guardarLunesDe10a18 = async (usuaria) => {
       await usuaria.click(screen.getByRole("button", { name: /Añadir\/Editar Turnos de una Semana/ }));

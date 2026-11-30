@@ -18,7 +18,7 @@ const ana = {
   id: 2,
   nombre: "Ana",
   apellidos: "Ruiz",
-  email: "ana@correo.es",
+  email: "aruiz@correo.es",
   telefono: "",
   role: "USER",
 };
@@ -78,7 +78,7 @@ describe("Panel: clientas", () => {
     expect(await screen.findByText("Clientes (3)")).toBeInTheDocument();
     const nombres = clientasDeLaLista().map((item) => item.textContent);
     expect(nombres).toEqual([
-      "ARAna Ruizana@correo.es",
+      "ARAna Ruizaruiz@correo.es",
       "BMBea Martínbea@example.com",
       "LPLaura Pérezlaura@example.com",
     ]);
@@ -96,9 +96,14 @@ describe("Panel: clientas", () => {
     ]);
 
     await usuaria.clear(filtro);
+    await usuaria.type(filtro, "ana");
+    expect(clientasDeLaLista()).toHaveLength(1);
+    expect(clientasDeLaLista()[0]).toHaveTextContent("Ana Ruiz");
+
+    await usuaria.clear(filtro);
     await usuaria.type(filtro, "correo.es");
     expect(clientasDeLaLista().map((item) => item.textContent)).toEqual([
-      "ARAna Ruizana@correo.es",
+      "ARAna Ruizaruiz@correo.es",
     ]);
 
     await usuaria.clear(filtro);

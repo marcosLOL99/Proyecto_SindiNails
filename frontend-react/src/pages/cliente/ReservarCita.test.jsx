@@ -166,6 +166,19 @@ describe("ReservarCita", () => {
     expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
   });
 
+  it("al cambiar de día, hay que volver a elegir la hora", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+    await usuaria.click(dia("jueves, 17 de enero de 2030"));
+
+    await waitFor(() => expect(consultasDeHuecos).toHaveLength(2));
+    expect(await screen.findByRole("button", { name: "10:15" })).toBeInTheDocument();
+    expect(screen.queryByText("10:15 - 11:00")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
+  });
+
   it("si el hueco ya no está libre (409), avisa con el mensaje del backend y se queda en la reserva", async () => {
     server.use(
       http.post("*/api/citas", () =>
