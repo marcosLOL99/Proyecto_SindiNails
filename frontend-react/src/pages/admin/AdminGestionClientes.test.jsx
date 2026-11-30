@@ -205,8 +205,7 @@ describe("Panel: clientas", () => {
     expect(screen.getByText("Clientes (3)")).toBeInTheDocument();
   });
 
-  // CARACTERIZACIÓN: el texto habla de desactivar, pero el backend borra la clienta.
-  it("caracteriza: borrar una clienta (el diálogo dice que se desactiva)", async () => {
+  it("borra una clienta tras confirmarlo (el diálogo avisa de que es permanente)", async () => {
     const usuaria = userEvent.setup();
     abrirPanelAdmin("/admin/clientes");
     await elegirClienta(usuaria, "Bea Martín");
@@ -214,20 +213,17 @@ describe("Panel: clientas", () => {
     await usuaria.click(screen.getByRole("button", { name: "Eliminar Bea Martín" }));
     const confirmacion = await screen.findByRole("alertdialog", { name: "¿Estás seguro?" });
     expect(
-      within(confirmacion).getByText(
-        "Esta acción marcará al cliente como inactivo. No se eliminará permanentemente.",
-      ),
+      within(confirmacion).getByText("Esta acción eliminará permanentemente al cliente."),
     ).toBeInTheDocument();
-    await usuaria.click(within(confirmacion).getByRole("button", { name: "Desactivar" }));
+    await usuaria.click(within(confirmacion).getByRole("button", { name: "Eliminar" }));
 
-    expect(await screen.findByText("Cliente desactivado con éxito")).toBeInTheDocument();
+    expect(await screen.findByText("Cliente eliminado con éxito")).toBeInTheDocument();
     expect(clientasBorradas).toEqual(["3"]);
     await waitFor(() => expect(screen.getByText("Clientes (2)")).toBeInTheDocument());
     expect(screen.getByText("Selecciona un cliente para ver sus detalles")).toBeInTheDocument();
   });
 
-  // CARACTERIZACIÓN — SOSPECHOSO: se pierde el mensaje del backend.
-  it("caracteriza: si no se puede borrar (409), muestra un mensaje genérico", async () => {
+  it("si no se puede borrar (409), muestra el mensaje del backend y la clienta sigue", async () => {
     server.use(
       http.delete("*/api/admin/clientes/:id", () =>
         HttpResponse.json({ message: "No se puede borrar una clienta con citas." }, { status: 409 }),
@@ -238,10 +234,24 @@ describe("Panel: clientas", () => {
     await elegirClienta(usuaria, "Laura Pérez");
 
     await usuaria.click(screen.getByRole("button", { name: "Eliminar Laura Pérez" }));
-    await usuaria.click(await screen.findByRole("button", { name: "Desactivar" }));
+    await usuaria.click(await screen.findByRole("button", { name: "Eliminar" }));
 
-    expect(await screen.findByText("No se pudo desactivar el cliente.")).toBeInTheDocument();
+    expect(await screen.findByText("No se puede borrar una clienta con citas.")).toBeInTheDocument();
     expect(screen.getByText("Clientes (3)")).toBeInTheDocument();
+  });
+
+  it("si borrar falla sin mensaje, muestra uno genérico", async () => {
+    server.use(
+      http.delete("*/api/admin/clientes/:id", () => new HttpResponse(null, { status: 500 })),
+    );
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/clientes");
+    await elegirClienta(usuaria, "Laura Pérez");
+
+    await usuaria.click(screen.getByRole("button", { name: "Eliminar Laura Pérez" }));
+    await usuaria.click(await screen.findByRole("button", { name: "Eliminar" }));
+
+    expect(await screen.findByText("No se pudo eliminar el cliente.")).toBeInTheDocument();
   });
 
   it("si no se pueden cargar las clientas, muestra un error", async () => {

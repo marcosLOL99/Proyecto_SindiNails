@@ -90,12 +90,12 @@ const AdminGestionClientes = () => {
     if (!deletingClienteId) return;
     try {
       await apiClient.delete(`/admin/clientes/${deletingClienteId}`);
-      toast.success('Cliente desactivado con éxito');
+      toast.success('Cliente eliminado con éxito');
       setDeletingClienteId(null);
       setSelectedCliente(null);
       fetchData();
     } catch (error) {
-      toast.error('No se pudo desactivar el cliente.');
+      toast.error(error.response?.data?.message || 'No se pudo eliminar el cliente.');
       setDeletingClienteId(null);
     }
   };
@@ -194,10 +194,10 @@ const AdminGestionClientes = () => {
         <AlertDialogContent className="bg-white">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-            <AlertDialogDescription>Esta acción marcará al cliente como inactivo. No se eliminará permanentemente.</AlertDialogDescription>
+            <AlertDialogDescription>Esta acción eliminará permanentemente al cliente.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Desactivar</AlertDialogAction>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Eliminar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
