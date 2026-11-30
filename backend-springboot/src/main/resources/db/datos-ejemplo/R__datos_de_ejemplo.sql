@@ -9,6 +9,9 @@
 -- Contraseña de todas las cuentas: sindinails (solo para desarrollo).
 --   admin@sindinails.local (ADMIN), laura@sindinails.local y marta@sindinails.local (clientas).
 -- Las fechas son relativas al día de la primera carga: para empezar de cero, docker compose down -v.
+-- CURDATE() es el día en la zona de MySQL (UTC en docker), no la del salón: cargados cerca de medianoche, los
+-- turnos y las citas pueden quedar un día antes de lo esperado. Para datos de desarrollo no importa.
+-- Se cargan sobre una base de datos nueva: con filas ya creadas, los ids fijos que coincidan no se tocan.
 
 -- ---------------------------------------------------------------- catálogo (el del salón)
 

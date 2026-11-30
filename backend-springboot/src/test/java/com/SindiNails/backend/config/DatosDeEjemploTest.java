@@ -3,8 +3,10 @@ package com.SindiNails.backend.config;
 import com.SindiNails.backend.TestcontainersConfiguration;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.context.annotation.Import;
@@ -23,6 +25,7 @@ import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
  * Los datos de ejemplo de desarrollo local (app.datos-de-ejemplo=true): se puede entrar con las cuentas de ejemplo,
@@ -42,6 +45,9 @@ class DatosDeEjemploTest {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
     @Autowired DataSource dataSource;
+
+    /** Los mismos patrones que Spring Boot pasa a Flyway (por defecto, "*:future"). */
+    @Value("${spring.flyway.ignore-migration-patterns:*:future}") String[] patronesIgnorados;
 
     @Test
     void la_administradora_de_ejemplo_inicia_sesion_y_entra_en_el_panel() throws Exception {
@@ -96,6 +102,18 @@ class DatosDeEjemploTest {
         }
 
         assertThat(cuentas()).isEqualTo(antes);
+    }
+
+    /** Esta base de datos ya tiene aplicada R__datos_de_ejemplo; ahora se arranca sin la propiedad. */
+    @Test
+    void desactivar_los_datos_de_ejemplo_en_una_base_de_datos_que_ya_los_tiene_no_impide_arrancar() {
+        Flyway sinDatosDeEjemplo = Flyway.configure()
+                .dataSource(dataSource)
+                .locations("classpath:db/migration")
+                .ignoreMigrationPatterns(patronesIgnorados)
+                .load();
+
+        assertThatCode(sinDatosDeEjemplo::migrate).doesNotThrowAnyException();
     }
 
     // ---------------------------------------------------------------- utilidades

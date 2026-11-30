@@ -139,7 +139,7 @@ Con `DATOS_DE_EJEMPLO=true` en el `.env`, el primer arranque llena la base de da
 | `laura@sindinails.local` | Clienta (con citas) |
 | `marta@sindinails.local` | Clienta |
 
-Los turnos se calculan el día de la primera carga: pasadas dos semanas ya no hay huecos libres. Para volver a empezar con datos frescos, `docker compose down -v` (borra los datos locales) y arranca otra vez.
+Los turnos se calculan el día de la primera carga: pasadas dos semanas ya no hay huecos libres. Para volver a empezar con datos frescos, `docker compose down -v` (borra los datos locales) y arranca otra vez. Actívalos sobre una base de datos nueva: si ya tiene filas con los mismos ids, esas no se tocan y los datos de ejemplo quedan a medias. Desactivarlos después (`DATOS_DE_EJEMPLO=false`) no impide arrancar: lo ya cargado se queda.
 
 Sin datos de ejemplo (`DATOS_DE_EJEMPLO=false`) la base de datos empieza vacía. Para tener un admin, regístrate en la web y después:
 
