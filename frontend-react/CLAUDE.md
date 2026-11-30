@@ -11,6 +11,12 @@ Complementa el `CLAUDE.md` de la raíz (peligros, comandos, skills, convenciones
 - Separa el rediseño de la lógica: los tests prueban **comportamiento** (qué puede hacer el usuario), no markup ni clases CSS. Así sobreviven al rediseño.
 - Script de búsqueda: `python "$HOME/.claude/skills/ui-ux-pro-max/scripts/search.py" "<consulta>" --design-system`. Python 3.12 está instalado; si no lo encuentra, la ruta es `%LOCALAPPDATA%\Programs\Python\Python312\python.exe`.
 
+## Estructura de la lógica (desde la Fase 5)
+
+- **`src/services/`**: un módulo por recurso (`citas`, `servicios`, `trabajadoras`, `clientas`, `turnos`, `ausencias`, `autenticacion`) con funciones pequeñas sobre `apiClient` que devuelven los datos (`response.data`). Las páginas y los componentes no conocen las URLs.
+- **Hooks junto a cada página** (`pages/<area>/useXxx.js`, por ejemplo `useReserva`, `useMisCitas` o `useGestionCitas`): carga, filtros, reglas y operaciones. La página solo pinta y decide los avisos (`toast`, `alert`) y la navegación. En el rediseño se cambia el markup y los hooks se reutilizan tal cual.
+- Las operaciones de los hooks que pueden fallar lanzan el error del backend: la página muestra `error.response?.data?.message` o un mensaje genérico.
+
 ## Testing — Vitest + jsdom + @testing-library/react + user-event
 
 - Configurado en `vite.config.js` (bloque `test`). El setup común está en `src/test/setup.js`: matchers de jest-dom, `cleanup()` y `localStorage.clear()` tras cada test. Los imports de Vitest son explícitos (`import { describe, it, expect } from "vitest"`), sin globals.
