@@ -177,8 +177,7 @@ describe("Panel: servicios", () => {
     );
   });
 
-  // CARACTERIZACIÓN — SOSPECHOSO: se pierde el mensaje del backend.
-  it("caracteriza: si no se puede borrar (409), muestra un mensaje genérico", async () => {
+  it("si no se puede borrar (409), muestra el mensaje del backend y el servicio sigue", async () => {
     server.use(
       http.delete("*/api/admin/servicios/:id", () =>
         HttpResponse.json({ message: "No se puede borrar un servicio con citas." }, { status: 409 }),
@@ -190,7 +189,20 @@ describe("Panel: servicios", () => {
     await usuaria.click(await screen.findByRole("button", { name: "Eliminar Semipermanente" }));
     await usuaria.click(await screen.findByRole("button", { name: "Eliminar" }));
 
-    expect(await screen.findByText("No se pudo eliminar el servicio.")).toBeInTheDocument();
+    expect(await screen.findByText("No se puede borrar un servicio con citas.")).toBeInTheDocument();
     expect(filaCon("Semipermanente")).toBeInTheDocument();
+  });
+
+  it("si borrar falla sin mensaje, muestra uno genérico", async () => {
+    server.use(
+      http.delete("*/api/admin/servicios/:id", () => new HttpResponse(null, { status: 500 })),
+    );
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/servicios");
+
+    await usuaria.click(await screen.findByRole("button", { name: "Eliminar Semipermanente" }));
+    await usuaria.click(await screen.findByRole("button", { name: "Eliminar" }));
+
+    expect(await screen.findByText("No se pudo eliminar el servicio.")).toBeInTheDocument();
   });
 });

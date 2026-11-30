@@ -218,6 +218,37 @@ describe("Panel: citas", () => {
     );
   });
 
+  it("si no se puede borrar una cita, muestra el mensaje del backend y la cita sigue", async () => {
+    server.use(
+      http.delete("*/api/admin/citas/:id", () =>
+        HttpResponse.json({ message: "Cita no encontrada con id: 2" }, { status: 404 }),
+      ),
+    );
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/citas");
+
+    await usuaria.click(
+      await screen.findByRole("button", { name: "Eliminar cita de Ana Ruiz el 16 de enero de 2030 a las 17:30" }),
+    );
+    await usuaria.click(await screen.findByRole("button", { name: "Eliminar" }));
+
+    expect(await screen.findByText("Cita no encontrada con id: 2")).toBeInTheDocument();
+    expect(filaCon("16 de enero")).toBeInTheDocument();
+  });
+
+  it("si borrar una cita falla sin mensaje, muestra uno genérico", async () => {
+    server.use(http.delete("*/api/admin/citas/:id", () => new HttpResponse(null, { status: 500 })));
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/citas");
+
+    await usuaria.click(
+      await screen.findByRole("button", { name: "Eliminar cita de Ana Ruiz el 16 de enero de 2030 a las 17:30" }),
+    );
+    await usuaria.click(await screen.findByRole("button", { name: "Eliminar" }));
+
+    expect(await screen.findByText("No se pudo eliminar la cita.")).toBeInTheDocument();
+  });
+
   it("si no se pueden cargar las citas, muestra un error", async () => {
     server.use(http.get("*/api/admin/citas", () => new HttpResponse(null, { status: 500 })));
     abrirPanelAdmin("/admin/citas");

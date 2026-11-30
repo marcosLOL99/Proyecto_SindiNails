@@ -101,7 +101,7 @@ const AdminGestionCitas = () => {
       setDeletingCitaId(null);
       fetchData();
     } catch (error) {
-      toast.error('No se pudo eliminar la cita.');
+      toast.error(error.response?.data?.message || 'No se pudo eliminar la cita.');
       console.error(error);
       setDeletingCitaId(null);
     }

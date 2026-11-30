@@ -93,7 +93,7 @@ const AdminGestionServicios = () => {
       setDeletingServicioId(null);
       fetchData();
     } catch (error) {
-      toast.error('No se pudo eliminar el servicio.');
+      toast.error(error.response?.data?.message || 'No se pudo eliminar el servicio.');
       setDeletingServicioId(null);
     }
   };
