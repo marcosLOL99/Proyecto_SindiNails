@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '../../router/api';
+import { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -25,59 +24,31 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from 'sonner';
 import ServicioForm from '../../components/ServicioForm.jsx';
+import { useGestionServicios } from './useGestionServicios';
 
 const AdminGestionServicios = () => {
-  const [servicios, setServicios] = useState([]);
-  const [filteredServicios, setFilteredServicios] = useState([]);
-  const [tiposServicio, setTiposServicio] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const [nombreFiltro, setNombreFiltro] = useState('');
-  const [tipoServicioFiltro, setTipoServicioFiltro] = useState('');
+  const {
+    filteredServicios,
+    tiposServicio,
+    loading,
+    error,
+    nombreFiltro,
+    setNombreFiltro,
+    tipoServicioFiltro,
+    setTipoServicioFiltro,
+    limpiarFiltros,
+    recargar,
+    borrar,
+  } = useGestionServicios();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingServicio, setEditingServicio] = useState(null);
   const [deletingServicioId, setDeletingServicioId] = useState(null);
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [serviciosRes, tiposServicioRes] = await Promise.all([
-        apiClient.get('/servicios'),
-        apiClient.get('/tiposervicios')
-      ]);
-      setServicios(serviciosRes.data);
-      setFilteredServicios(serviciosRes.data);
-      setTiposServicio(tiposServicioRes.data);
-      setError(null);
-    } catch (err) {
-      setError('No se pudieron cargar los servicios.');
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  useEffect(() => {
-    let result = servicios;
-    if (nombreFiltro) {
-      result = result.filter(s => s.nombre.toLowerCase().includes(nombreFiltro.toLowerCase()));
-    }
-    if (tipoServicioFiltro) {
-      result = result.filter(s => s.tipoServicio.id === parseInt(tipoServicioFiltro));
-    }
-    setFilteredServicios(result);
-  }, [nombreFiltro, tipoServicioFiltro, servicios]);
-
   const handleSave = () => {
     setIsFormOpen(false);
     setEditingServicio(null);
-    fetchData();
+    recargar();
   };
 
   const handleOpenForm = (servicio = null) => {
@@ -88,12 +59,11 @@ const AdminGestionServicios = () => {
   const handleDelete = async () => {
     if (!deletingServicioId) return;
     try {
-      await apiClient.delete(`/admin/servicios/${deletingServicioId}`);
+      await borrar(deletingServicioId);
       toast.success('Servicio eliminado con éxito');
-      setDeletingServicioId(null);
-      fetchData();
     } catch (error) {
       toast.error(error.response?.data?.message || 'No se pudo eliminar el servicio.');
+    } finally {
       setDeletingServicioId(null);
     }
   };
@@ -124,7 +94,7 @@ const AdminGestionServicios = () => {
             {tiposServicio.map(t => <SelectItem key={t.id} value={String(t.id)}>{t.nombre}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button variant="ghost" onClick={() => { setNombreFiltro(''); setTipoServicioFiltro(''); }} className="flex items-center gap-2 text-gray-600">
+        <Button variant="ghost" onClick={limpiarFiltros} className="flex items-center gap-2 text-gray-600">
           <FilterX size={16} /> Limpiar Filtros
         </Button>
       </div>

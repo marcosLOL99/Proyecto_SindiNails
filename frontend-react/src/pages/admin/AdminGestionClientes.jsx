@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '../../router/api';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -17,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Mail, Phone, Edit, Trash2, Users, FilterX } from 'lucide-react';
 import ClienteForm from '../../components/ClienteForm';
 import { toast } from 'sonner';
+import { useGestionClientas } from './useGestionClientas';
 
 const Avatar = ({ nombre, apellidos }) => {
   const iniciales = `${nombre?.[0] || ''}${apellidos?.[0] || ''}`.toUpperCase();
@@ -28,60 +28,24 @@ const Avatar = ({ nombre, apellidos }) => {
 };
 
 const AdminGestionClientes = () => {
-  const [clientes, setClientes] = useState([]);
-  const [filteredClientes, setFilteredClientes] = useState([]);
-  const [filtro, setFiltro] = useState('');
+  const { filteredClientes, filtro, setFiltro, loading, error, recargar, borrar } = useGestionClientas();
   const [selectedCliente, setSelectedCliente] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCliente, setEditingCliente] = useState(null);
   const [deletingClienteId, setDeletingClienteId] = useState(null);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
-      try {
-        setLoading(true);
-        const response = await apiClient.get('/admin/clientes');
-        const sortedClientes = response.data.sort((a, b) => a.nombre.localeCompare(b.nombre));
-        setClientes(sortedClientes);
-        setFilteredClientes(sortedClientes);
-        setError(null);
-      } catch (err) {
-        setError('No se pudieron cargar los clientes.');
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-  
-  useEffect(() => {
-    let result = clientes;
-    if (filtro) {
-      const lowercasedFilter = filtro.toLowerCase();
-      result = clientes.filter(cliente =>
-        cliente.nombre.toLowerCase().includes(lowercasedFilter) ||
-        cliente.apellidos.toLowerCase().includes(lowercasedFilter) ||
-        cliente.email.toLowerCase().includes(lowercasedFilter)
-      );
-    }
-    setFilteredClientes(result);
-  }, [filtro, clientes]);
-  
   const handleSave = () => {
     setIsFormOpen(false);
     setEditingCliente(null);
-    fetchData();
+    recargar();
+    // Si se ha editado la clienta que estaba elegida, el detalle se cierra.
     if (selectedCliente && editingCliente && selectedCliente.id === editingCliente.id) {
       setSelectedCliente(null);
     }
   };
 
-  const handleOpenForm = (cliente = null) => {
+  const handleOpenForm = (cliente) => {
     setEditingCliente(cliente);
     setIsFormOpen(true);
   };
@@ -89,13 +53,12 @@ const AdminGestionClientes = () => {
   const handleDelete = async () => {
     if (!deletingClienteId) return;
     try {
-      await apiClient.delete(`/admin/clientes/${deletingClienteId}`);
+      await borrar(deletingClienteId);
       toast.success('Cliente eliminado con éxito');
-      setDeletingClienteId(null);
       setSelectedCliente(null);
-      fetchData();
     } catch (error) {
       toast.error(error.response?.data?.message || 'No se pudo eliminar el cliente.');
+    } finally {
       setDeletingClienteId(null);
     }
   };
@@ -183,7 +146,7 @@ const AdminGestionClientes = () => {
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="sm:max-w-[425px] bg-white">
           <DialogHeader>
-            <DialogTitle>{editingCliente ? 'Editar Cliente' : 'Añadir Cliente'}</DialogTitle>
+            <DialogTitle>Editar Cliente</DialogTitle>
           </DialogHeader>
           <ClienteForm cliente={editingCliente} onSave={handleSave} onCancel={() => setIsFormOpen(false)} />
         </DialogContent>

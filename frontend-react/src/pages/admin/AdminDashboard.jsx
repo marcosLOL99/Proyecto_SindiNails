@@ -1,53 +1,10 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '../../router/api';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Users, Calendar, Scissors, UserCheck } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { useResumenDelPanel } from './useResumenDelPanel';
 
 const AdminDashboard = () => {
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-        const [clientesRes, trabajadoresRes, citasRes, chartDataRes] = await Promise.all([
-          apiClient.get('/admin/clientes'),
-          apiClient.get('/admin/trabajadores'),
-          apiClient.get('/admin/citas'),
-          apiClient.get('/admin/stats/citas-semanales')
-        ]);
-
-        const ahora = new Date();
-        const hoy = new Date().toISOString().split('T')[0];
-
-        const citasHoy = citasRes.data.filter(c => c && c.fechaHoraInicio && c.fechaHoraInicio.startsWith(hoy));
-
-        citasHoy.sort((a, b) => new Date(a.fechaHoraInicio) - new Date(b.fechaHoraInicio));
-
-        const proximasCitasHoy = citasHoy.filter(c => new Date(c.fechaHoraInicio) > ahora);
-
-        const formatTime = (dateString) => new Date(dateString).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-
-        setStats({
-          totalClientes: clientesRes.data.length,
-          totalTrabajadores: trabajadoresRes.data.filter(t => t.activo).length,
-          citasHoy: citasHoy.length,
-          proximasCitas: proximasCitasHoy.slice(0, 5).map(c => ({ ...c, horaFormateada: formatTime(c.fechaHoraInicio) })), // Las próximas 5 de hoy
-          chartData: chartDataRes.data,
-        });
-
-      } catch (error) {
-        console.error("Error al cargar los datos del dashboard:", error);
-        setStats({ totalClientes: 0, totalTrabajadores: 0, citasHoy: 0, proximasCitas: [], chartData: [] });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDashboardData();
-  }, []);
+  const { stats, loading } = useResumenDelPanel();
 
   if (loading) {
     return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin text-cyan-600" /></div>;

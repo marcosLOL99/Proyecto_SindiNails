@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { apiClient } from '../router/api';
+import { crearAusencia } from '@/services/ausencias';
+import { listarTrabajadoras } from '@/services/trabajadoras';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -48,8 +49,8 @@ const FormularioAusencia = ({ onSave, onCancel, tipoBloqueo = 'TRABAJADOR' }) =>
     if (tipoBloqueo === 'TRABAJADOR') {
       const fetchTrabajadores = async () => {
         try {
-          const response = await apiClient.get('/admin/trabajadores');
-          setTrabajadores(response.data.filter(t => t.activo));
+          const trabajadoras = await listarTrabajadoras();
+          setTrabajadores(trabajadoras.filter(t => t.activo));
         } catch (error) {
           toast.error("No se pudieron cargar los trabajadores.");
         }
@@ -68,7 +69,7 @@ const FormularioAusencia = ({ onSave, onCancel, tipoBloqueo = 'TRABAJADOR' }) =>
         motivo: values.motivo,
         tipo: tipoBloqueo,
       };
-      await apiClient.post('/admin/bloqueos', payload);
+      await crearAusencia(payload);
       toast.success('Ausencia registrada con éxito.');
       onSave();
     } catch (error) {

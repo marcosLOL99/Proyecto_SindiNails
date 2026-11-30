@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '../../router/api';
+import { useState } from 'react';
 import { format, startOfWeek, endOfWeek, eachDayOfInterval, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,130 +13,51 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PlusCircle, Edit, Trash2, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
+import { useGestionTurnos } from './useGestionTurnos';
+import { useSemanaDeTurnos } from './useSemanaDeTurnos';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
-const initialHorarioState = Array(7).fill(null).map(() => ({
-  activo: false,
-  horaInicio: '', horaFin: '',
-  horaInicioDescanso: '', horaFinDescanso: ''
-}));
-
 export default function AdminGestionTurnos() {
-  const [trabajadores, setTrabajadores] = useState([]);
-  const [trabajadorSeleccionado, setTrabajadorSeleccionado] = useState(null);
-  const [turnosPorSemana, setTurnosPorSemana] = useState({});
-  const [loading, setLoading] = useState(false);
+  const {
+    trabajadores,
+    trabajadorSeleccionado,
+    setTrabajadorSeleccionado,
+    turnosPorSemana,
+    loading,
+    guardarSemana,
+    borrar,
+  } = useGestionTurnos();
+  const {
+    semanaSeleccionada,
+    setSemanaSeleccionada,
+    horariosSemana,
+    empezarSemana,
+    cambiarHorario: handleHorarioChange,
+    semanaParaGuardar,
+  } = useSemanaDeTurnos();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [turnoActual, setTurnoActual] = useState(null);
 
-  useEffect(() => {
-    apiClient.get('/admin/trabajadores')
-      .then(response => {
-        setTrabajadores(response.data);
-        if (response.data.length > 0) {
-          setTrabajadorSeleccionado(response.data[0].id.toString());
-        }
-      })
-      .catch(() => toast.error('No se pudieron cargar las trabajadoras.'));
-  }, []);
-
-  useEffect(() => {
-    if (trabajadorSeleccionado) {
-      setLoading(true);
-      apiClient.get(`/admin/trabajadores/${trabajadorSeleccionado}/turnos`)
-        .then(response => {
-          const grouped = response.data.reduce((acc, turno) => {
-            const fecha = new Date(turno.fecha);
-            const inicioSemana = startOfWeek(fecha, { weekStartsOn: 1 });
-            const key = format(inicioSemana, 'yyyy-MM-dd');
-            if (!acc[key]) {
-              acc[key] = [];
-            }
-            acc[key].push(turno);
-            return acc;
-          }, {});
-          setTurnosPorSemana(grouped);
-        })
-        .catch(() => toast.error('No se pudieron cargar los turnos.'))
-        .finally(() => setLoading(false));
-    }
-  }, [trabajadorSeleccionado]);
-
-  const handleGuardarTurno = (e) => {
+  const handleGuardarTurno = async (e) => {
     e.preventDefault();
-    const payload = {
-      trabajadorId: trabajadorSeleccionado,
-      fechaInicioSemana: format(startOfWeek(semanaSeleccionada, { weekStartsOn: 1 }), 'yyyy-MM-dd'),
-      horarios: horariosSemana.reduce((acc, horario, index) => {
-        acc[index] = {
-          ...horario,
-          horaInicioDescanso: horario.horaInicioDescanso || null,
-          horaFinDescanso: horario.horaFinDescanso || null,
-        };
-        return acc;
-      }, {})
-    };
-
-    apiClient.post('/admin/turnos/batch', payload)
-      .then(() => {
-        setIsDialogOpen(false);
-        if (trabajadorSeleccionado) {
-          apiClient.get(`/admin/trabajadores/${trabajadorSeleccionado}/turnos`)
-            .then(response => {
-              const grouped = response.data.reduce((acc, turno) => {
-                const fecha = new Date(turno.fecha);
-                const inicioSemana = startOfWeek(fecha, { weekStartsOn: 1 });
-                const key = format(inicioSemana, 'yyyy-MM-dd');
-                if (!acc[key]) {
-                  acc[key] = [];
-                }
-                acc[key].push(turno);
-                return acc;
-              }, {});
-              setTurnosPorSemana(grouped);
-            });
-        }
-      })
-      .catch(error => toast.error(error.response?.data?.message || 'No se pudieron guardar los turnos.'));
+    try {
+      await guardarSemana(semanaParaGuardar(trabajadorSeleccionado));
+      setIsDialogOpen(false);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'No se pudieron guardar los turnos.');
+    }
   };
 
-  const handleEliminarTurno = (id) => {
-    apiClient.delete(`/admin/turnos/${id}`)
-      .then(() => {
-        const newTurnosPorSemana = { ...turnosPorSemana };
-        for (const weekKey in newTurnosPorSemana) {
-          newTurnosPorSemana[weekKey] = newTurnosPorSemana[weekKey].filter(t => t.id !== id);
-          if (newTurnosPorSemana[weekKey].length === 0) {
-            delete newTurnosPorSemana[weekKey];
-          }
-        }
-        setTurnosPorSemana(newTurnosPorSemana);
-      })
-      .catch(error => toast.error(error.response?.data?.message || 'No se pudo eliminar el turno.'));
+  const handleEliminarTurno = async (id) => {
+    try {
+      await borrar(id);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'No se pudo eliminar el turno.');
+    }
   };
-
-  const [semanaSeleccionada, setSemanaSeleccionada] = useState(new Date());
-  const [horariosSemana, setHorariosSemana] = useState(initialHorarioState);
 
   const abrirDialogoSemana = (fecha) => {
-    setSemanaSeleccionada(fecha);
-    setHorariosSemana(initialHorarioState);
+    empezarSemana(fecha);
     setIsDialogOpen(true);
-  }
-
-  const handleHorarioChange = (index, field, value) => {
-    const newHorarios = [...horariosSemana];
-    newHorarios[index] = { ...newHorarios[index], [field]: value };
-
-    if (index === 0 && field !== 'activo') {
-      for (let i = 1; i < newHorarios.length; i++) {
-        if (newHorarios[i].activo) {
-          newHorarios[i] = { ...newHorarios[i], [field]: value };
-        }
-      }
-    }
-
-    setHorariosSemana(newHorarios);
   };
 
   return (

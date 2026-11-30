@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '../../router/api';
+import { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -25,62 +24,47 @@ import {
 import { toast } from 'sonner';
 import TrabajadorForm from '../../components/TrabajadorForm.jsx';
 import FormularioAusencia from '../../components/FormularioAusencia.jsx';
+import { useGestionTrabajadoras } from './useGestionTrabajadoras';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const AdminGestionTrabajadores = () => {
-  const [trabajadores, setTrabajadores] = useState([]);
-  const [filteredTrabajadores, setFilteredTrabajadores] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const [nombreFiltro, setNombreFiltro] = useState('');
+  const {
+    filteredTrabajadores,
+    festivosGlobales,
+    loading,
+    error,
+    nombreFiltro,
+    setNombreFiltro,
+    recargar,
+    recargarFestivos,
+    seleccionada: selectedTrabajadorAusencias,
+    ausencias,
+    verAusencias,
+    cerrarAusencias: handleCloseAusencias,
+    desactivar,
+    borrarPeriodo,
+  } = useGestionTrabajadoras();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTrabajador, setEditingTrabajador] = useState(null);
   const [deletingTrabajadorId, setDeletingTrabajadorId] = useState(null);
   const [isAusenciaFormOpen, setIsAusenciaFormOpen] = useState(false);
-  const [selectedTrabajadorAusencias, setSelectedTrabajadorAusencias] = useState(null);
-  const [ausencias, setAusencias] = useState([]);
   const [isFestivoFormOpen, setIsFestivoFormOpen] = useState(false);
-  const [festivosGlobales, setFestivosGlobales] = useState([]);
   // Ausencia o festivo pendiente de confirmar antes de borrarlo.
   const [borrandoAusencia, setBorrandoAusencia] = useState(null);
 
-  const fetchData = async () => {
+  const handleViewAusencias = async (trabajador) => {
     try {
-      setLoading(true);
-      const [trabajadoresRes, festivosRes] = await Promise.all([
-        apiClient.get('/admin/trabajadores'),
-        apiClient.get('/admin/bloqueos/globales')
-      ]);
-      setTrabajadores(trabajadoresRes.data);
-      setFilteredTrabajadores(trabajadoresRes.data);
-      setFestivosGlobales(festivosRes.data);
-      setError(null);
-    } catch (err) {
-      setError('No se pudieron cargar los trabajadores.');
-      console.error(err);
-    } finally {
-      setLoading(false);
+      await verAusencias(trabajador);
+    } catch {
+      toast.error("No se pudieron cargar las ausencias.");
     }
   };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  useEffect(() => {
-    let result = trabajadores;
-    if (nombreFiltro) {
-      result = result.filter(t => t.nombre.toLowerCase().includes(nombreFiltro.toLowerCase()) || t.apellidos.toLowerCase().includes(nombreFiltro.toLowerCase()));
-    }
-    setFilteredTrabajadores(result);
-  }, [nombreFiltro, trabajadores]);
 
   const handleSave = () => {
     setIsFormOpen(false);
     setEditingTrabajador(null);
-    fetchData();
+    recargar();
   };
 
   const handleAusenciaSave = () => {
@@ -88,26 +72,12 @@ const AdminGestionTrabajadores = () => {
     if (selectedTrabajadorAusencias) {
       handleViewAusencias(selectedTrabajadorAusencias);
     }
-    apiClient.get('/admin/bloqueos/globales').then(res => setFestivosGlobales(res.data));
+    recargarFestivos();
   };
+
   const handleFestivoSave = () => {
     setIsFestivoFormOpen(false);
-    fetchData();
-  };
-
-  const handleViewAusencias = async (trabajador) => {
-    setSelectedTrabajadorAusencias(trabajador);
-    try {
-      const response = await apiClient.get(`/admin/bloqueos/trabajador/${trabajador.id}`);
-      setAusencias(response.data);
-    } catch (error) {
-      toast.error("No se pudieron cargar las ausencias.");
-    }
-  };
-
-  const handleCloseAusencias = () => {
-    setSelectedTrabajadorAusencias(null);
-    setAusencias([]);
+    recargar();
   };
 
   const handleOpenForm = (trabajador = null) => {
@@ -118,25 +88,23 @@ const AdminGestionTrabajadores = () => {
   const handleDelete = async () => {
     if (!deletingTrabajadorId) return;
     try {
-      await apiClient.delete(`/admin/trabajadores/${deletingTrabajadorId}`);
+      await desactivar(deletingTrabajadorId);
       toast.success('Trabajadora desactivada.');
-      setDeletingTrabajadorId(null);
-      fetchData();
     } catch (error) {
       toast.error(error.response?.data?.message || 'No se pudo desactivar la trabajadora.');
+    } finally {
       setDeletingTrabajadorId(null);
     }
   };
 
   const handleDeleteAusencia = async (id) => {
     try {
-      await apiClient.delete(`/admin/bloqueos/${id}`);
+      await borrarPeriodo(id);
       toast.success('El periodo de ausencia ha sido eliminado.');
-      fetchData();
       if (selectedTrabajadorAusencias) {
         handleViewAusencias(selectedTrabajadorAusencias);
       }
-    } catch (error) {
+    } catch {
       toast.error("No se pudo eliminar el periodo de ausencia.");
     }
   };

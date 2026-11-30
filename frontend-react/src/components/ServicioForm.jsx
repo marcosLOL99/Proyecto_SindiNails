@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { apiClient } from '../router/api';
+import { actualizarServicio, crearServicio, listarTiposDeServicio } from '@/services/servicios';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -36,8 +36,7 @@ const ServicioForm = ({ servicio, onSave, onCancel }) => {
   useEffect(() => {
     const fetchTiposServicio = async () => {
       try {
-        const response = await apiClient.get('/tiposervicios');
-        setTiposServicio(response.data);
+        setTiposServicio(await listarTiposDeServicio());
       } catch (error) {
         console.error("Error fetching tipos de servicio", error);
       }
@@ -53,10 +52,10 @@ const ServicioForm = ({ servicio, onSave, onCancel }) => {
       };
 
       if (servicio) {
-        await apiClient.put(`/admin/servicios/${servicio.id}`, payload);
+        await actualizarServicio(servicio.id, payload);
         toast.success('Servicio actualizado con éxito');
       } else {
-        await apiClient.post('/admin/servicios', payload);
+        await crearServicio(payload);
         toast.success('Servicio creado con éxito');
       }
       onSave();
