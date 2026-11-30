@@ -1,6 +1,7 @@
 import { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { apiClient, setupInterceptors } from '../router/api.js';
 import { jwtDecode } from 'jwt-decode';
+import { toast } from 'sonner';
 
 const AuthContext = createContext(null);
 
@@ -35,6 +36,28 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
+  const logout = useCallback(() => {
+    localStorage.removeItem('token');
+    setToken(null);
+    setUser(null);
+    setIsAuthenticated(false);
+    setIsAdmin(false);
+  }, []);
+
+  // Se queda en la página: si es privada, ProtectedRoute ya lleva al login. Solo el primer
+  // 401 avisa (con varias peticiones a la vez, las demás encuentran la sesión ya cerrada).
+  const cerrarSesionCaducada = useCallback(() => {
+    if (!localStorage.getItem('token')) {
+      return;
+    }
+    logout();
+    toast.warning('Tu sesión ha caducado. Inicia sesión de nuevo.');
+  }, [logout]);
+
+  // Antes que la carga inicial de /users/me: axios fija los interceptores al enviar la
+  // petición, así que un token caducado al arrancar también tiene que pasar por aquí.
+  useEffect(() => setupInterceptors(cerrarSesionCaducada), [cerrarSesionCaducada]);
+
   useEffect(() => {
     const tokenFromStorage = localStorage.getItem('token');
     if (tokenFromStorage) {
@@ -57,20 +80,11 @@ export const AuthProvider = ({ children }) => {
     return response;
   };
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    setToken(null);
-    setUser(null);
-    setIsAuthenticated(false);
-    setIsAdmin(false);
-  }, []);
-
   const updateUser = async (userData) => {
     const response = await apiClient.put('/users/me', userData);
     setUser(response.data);
   };
 
-  useEffect(() => setupInterceptors(logout), [logout]);
 
   const value = {
     token,

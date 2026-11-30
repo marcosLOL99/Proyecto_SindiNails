@@ -30,16 +30,17 @@ describe("ProtectedRoute (área de clienta)", () => {
     expect(await screen.findByRole("button", { name: /Hola, Laura/ })).toBeInTheDocument();
   });
 
-  // CARACTERIZACIÓN — SOSPECHOSO: basta con que haya un token guardado. Si /users/me falla
-  // con un error que no es 401, la sesión sigue "iniciada" sin datos de la usuaria (el
-  // saludo queda en "Hola, "). Se revisa con AuthContext en los pasos 5.2 y 5.3.
-  it("caracteriza: con token y /users/me caído (500), sigue mostrando la página privada sin datos de la usuaria", async () => {
+  // Un error del servidor no significa que el token no valga: la sesión se mantiene,
+  // aunque falten los datos de la usuaria. Solo un 401 la cierra (AuthContext.test.jsx).
+  it("con sesión y /users/me caído (500), mantiene la sesión y la página privada", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.get("*/api/users/me", () => new HttpResponse(null, { status: 500 })));
     iniciarSesionComo("USER");
     renderizarApp("/dashboard");
 
     expect(await screen.findByRole("heading", { name: "Mi panel" })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Hola," })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Hola/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Iniciar Sesión" })).not.toBeInTheDocument();
+    expect(localStorage.getItem("token")).not.toBeNull();
   });
 });
