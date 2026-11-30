@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from '@/components/ui/button';
 import { Input } from "@/components/ui/input";
-import { Loader2, Mail, Phone, Edit, Trash2, Users, PlusCircle, FilterX } from 'lucide-react';
+import { Loader2, Mail, Phone, Edit, Trash2, Users, FilterX } from 'lucide-react';
 import ClienteForm from '../../components/ClienteForm';
 import { toast } from 'sonner';
 
@@ -107,7 +107,6 @@ const AdminGestionClientes = () => {
     <div className="p-4">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-gray-800">Gestión de Clientes</h1>
-        <Button onClick={() => handleOpenForm()} className="bg-cyan-600 hover:bg-cyan-700 text-white flex items-center gap-2"><PlusCircle size={20} />Añadir Cliente</Button>
       </div>
 
       {/* Sección de Filtros */}

@@ -48,8 +48,6 @@ const server = setupServer(
     clientas = clientas.filter((c) => String(c.id) !== params.id);
     return new HttpResponse(null, { status: 204 });
   }),
-  // El backend no tiene POST /api/admin/clientes: Spring responde 405 sin mensaje.
-  http.post("*/api/admin/clientes", () => new HttpResponse(null, { status: 405 })),
 );
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
@@ -187,22 +185,13 @@ describe("Panel: clientas", () => {
     expect(screen.getByRole("dialog", { name: "Editar Cliente" })).toBeInTheDocument();
   });
 
-  // CARACTERIZACIÓN — SOSPECHOSO: el backend no tiene POST /api/admin/clientes, así que
-  // "Añadir Cliente" no puede funcionar nunca.
-  it("caracteriza: añadir una clienta siempre falla (el backend no lo permite)", async () => {
-    const usuaria = userEvent.setup();
+  // Las clientas se dan de alta ellas mismas al registrarse: el backend no permite crearlas
+  // desde el panel (no hay POST /api/admin/clientes).
+  it("no ofrece añadir clientas", async () => {
     abrirPanelAdmin("/admin/clientes");
 
-    await usuaria.click(await screen.findByRole("button", { name: "Añadir Cliente" }));
-    const dialogo = await screen.findByRole("dialog", { name: "Añadir Cliente" });
-    await usuaria.type(within(dialogo).getByLabelText("Nombre"), "Carla");
-    await usuaria.type(within(dialogo).getByLabelText("Apellidos"), "Sanz");
-    await usuaria.type(within(dialogo).getByLabelText("Email"), "carla@example.com");
-    await usuaria.type(within(dialogo).getByLabelText("Teléfono"), "622333444");
-    await usuaria.click(within(dialogo).getByRole("button", { name: "Guardar" }));
-
-    expect(await screen.findByText("No se pudo guardar el cliente.")).toBeInTheDocument();
-    expect(screen.getByText("Clientes (3)")).toBeInTheDocument();
+    expect(await screen.findByText("Clientes (3)")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Añadir/ })).not.toBeInTheDocument();
   });
 
   it("borra una clienta tras confirmarlo (el diálogo avisa de que es permanente)", async () => {
