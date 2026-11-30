@@ -216,11 +216,13 @@ describe("ReservarCita", () => {
     ).toBeInTheDocument();
   });
 
-  // CARACTERIZACIÓN — SOSPECHOSO: si fallan los huecos de un día, toda la página se cambia
-  // por el mensaje de error y la clienta pierde lo elegido (no puede probar con otro día).
-  it("caracteriza: si fallan los huecos de un día, toda la página se cambia por el error", async () => {
+  it("si fallan los huecos de un día, lo dice en ese paso y la clienta puede probar con otro día", async () => {
     server.use(
-      http.get("*/api/citas/disponibilidad", () => new HttpResponse(null, { status: 500 })),
+      http.get("*/api/citas/disponibilidad", ({ request }) =>
+        new URL(request.url).searchParams.get("fecha") === "2030-01-15"
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json(["10:00", "10:15"]),
+      ),
     );
     const usuaria = userEvent.setup();
     renderizarApp("/reservar/10");
@@ -230,7 +232,15 @@ describe("ReservarCita", () => {
     expect(
       await screen.findByText("No se pudieron cargar los horarios. Inténtalo de nuevo."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sindi" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Confirmar Reserva" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sindi" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
+    expect(screen.queryByText("No hay horas disponibles para este día.")).not.toBeInTheDocument();
+
+    await usuaria.click(dia("jueves, 17 de enero de 2030"));
+
+    expect(await screen.findByRole("button", { name: "10:15" })).toBeInTheDocument();
+    expect(
+      screen.queryByText("No se pudieron cargar los horarios. Inténtalo de nuevo."),
+    ).not.toBeInTheDocument();
   });
 });

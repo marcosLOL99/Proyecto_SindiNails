@@ -28,6 +28,7 @@ export default function ReservarCita() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [loadingHoras, setLoadingHoras] = useState(false);
+  const [errorHoras, setErrorHoras] = useState(null);
   const [loadingDias, setLoadingDias] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -85,6 +86,7 @@ export default function ReservarCita() {
     if (selectedTrabajador && selectedDate) {
       const fetchHorasDisponibles = async () => {
         setLoadingHoras(true);
+        setErrorHoras(null);
         setHorasDisponibles([]);
         setSelectedTime(null);
         try {
@@ -98,7 +100,8 @@ export default function ReservarCita() {
           setHorasDisponibles(res.data);
         } catch (err) {
           console.error("Error al cargar horas disponibles:", err);
-          setError("No se pudieron cargar los horarios. Inténtalo de nuevo.");
+          // Solo en el paso 3: la clienta conserva lo elegido y puede probar con otro día.
+          setErrorHoras("No se pudieron cargar los horarios. Inténtalo de nuevo.");
         } finally {
           setLoadingHoras(false);
         }
@@ -261,6 +264,8 @@ export default function ReservarCita() {
                 <CardContent>
                   {loadingHoras ? (
                     <div className="flex items-center gap-2 text-gray-500"><Loader2 className="h-5 w-5 animate-spin" /> Buscando horas...</div>
+                  ) : errorHoras ? (
+                    <div className="flex items-center gap-2 text-red-600"><AlertCircle size={18} /> {errorHoras}</div>
                   ) : horasDisponibles.length > 0 ? (
                     <div className="flex gap-3 overflow-x-auto pb-4">
                       {horasDisponibles.map(horaInicio => {
