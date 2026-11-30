@@ -1,0 +1,71 @@
+// El panel de administración montado como en la app (AdminRoute + AdminLayout + página),
+// con la sesión de la administradora ya iniciada.
+import { StrictMode } from "react";
+import { render, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+
+import App from "../App.jsx";
+import { AuthProvider } from "../context/AuthContext.jsx";
+import AdminRoute from "../context/AdminRoute.jsx";
+import AdminLayout from "../pages/admin/AdminLayout.jsx";
+import AdminGestionCitas from "../pages/admin/AdminGestionCitas.jsx";
+import AdminGestionServicios from "../pages/admin/AdminGestionServicios.jsx";
+import AdminGestionTrabajadores from "../pages/admin/AdminGestionTrabajadores.jsx";
+import AdminGestionClientes from "../pages/admin/AdminGestionClientes.jsx";
+import AdminGestionTurnos from "../pages/admin/AdminGestionTurnos.jsx";
+import { administradora, iniciarSesionComo } from "./autenticacion.jsx";
+
+export const sesionDeAdministradora = () =>
+  http.get("*/api/users/me", () => HttpResponse.json(administradora));
+
+export const abrirPanelAdmin = (ruta) => {
+  iniciarSesionComo("ADMIN");
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/",
+        element: <App />,
+        children: [
+          { index: true, element: <h1>Inicio</h1> },
+          {
+            path: "admin",
+            element: (
+              <AdminRoute>
+                <AdminLayout />
+              </AdminRoute>
+            ),
+            children: [
+              { index: true, element: <h1>Resumen</h1> },
+              { path: "citas", element: <AdminGestionCitas /> },
+              { path: "servicios", element: <AdminGestionServicios /> },
+              { path: "trabajadores", element: <AdminGestionTrabajadores /> },
+              { path: "clientes", element: <AdminGestionClientes /> },
+              { path: "turnos", element: <AdminGestionTurnos /> },
+            ],
+          },
+        ],
+      },
+    ],
+    { initialEntries: [ruta] },
+  );
+
+  render(
+    <StrictMode>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </StrictMode>,
+  );
+
+  return router;
+};
+
+// La fila de una tabla, por el texto de una de sus celdas.
+export const filaCon = (texto) => screen.getByRole("row", { name: new RegExp(texto) });
+
+// Elige una opción de un Select de Radix: abre el desplegable y pulsa la opción.
+export const elegirOpcion = async (usuaria, desplegable, opcion) => {
+  await usuaria.click(desplegable);
+  await usuaria.click(await screen.findByRole("option", { name: opcion }));
+};

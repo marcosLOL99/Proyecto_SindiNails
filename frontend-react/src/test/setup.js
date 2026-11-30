@@ -18,6 +18,25 @@ if (!window.matchMedia) {
   });
 }
 
+// Radix Select usa la captura de puntero y scrollIntoView, que jsdom no implementa.
+if (!Element.prototype.hasPointerCapture) {
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+}
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}
+
+// Ni ResizeObserver, que usan Radix (Checkbox, Popover...) para medir elementos.
+if (!window.ResizeObserver) {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 // jsdom tampoco tiene IntersectionObserver, que usa whileInView de framer-motion.
 // Nunca avisa: en jsdom no hay nada que se vea en pantalla.
 if (!window.IntersectionObserver) {

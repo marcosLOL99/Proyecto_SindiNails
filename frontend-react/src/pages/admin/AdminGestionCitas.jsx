@@ -166,7 +166,7 @@ const AdminGestionCitas = () => {
         </Popover>
 
         <Select value={selectedTrabajador} onValueChange={setSelectedTrabajador}>
-          <SelectTrigger className="w-[280px]">
+          <SelectTrigger className="w-[280px]" aria-label="Filtrar por trabajador">
             <SelectValue placeholder="Filtrar por trabajador..." />
           </SelectTrigger>
           <SelectContent className="w-[280px] bg-white">
@@ -203,10 +203,10 @@ const AdminGestionCitas = () => {
                     <EstadoBadge estado={cita.estado} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button onClick={() => handleOpenForm(cita)} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800">
+                    <Button onClick={() => handleOpenForm(cita)} aria-label={`Editar cita de ${cita.cliente.nombre} ${cita.cliente.apellidos} el ${formatDate(cita.fechaHoraInicio)}`} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800">
                       <Edit size={18} />
                     </Button>
-                    <Button onClick={() => setDeletingCitaId(cita.id)} variant="ghost" size="icon" className="text-red-600 hover:text-red-800">
+                    <Button onClick={() => setDeletingCitaId(cita.id)} aria-label={`Eliminar cita de ${cita.cliente.nombre} ${cita.cliente.apellidos} el ${formatDate(cita.fechaHoraInicio)}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800">
                       <Trash2 size={18} />
                     </Button>
                   </TableCell>

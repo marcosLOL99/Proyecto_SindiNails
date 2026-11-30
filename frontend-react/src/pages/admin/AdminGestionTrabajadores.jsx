@@ -193,8 +193,8 @@ const AdminGestionTrabajadores = () => {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button onClick={(e) => { e.stopPropagation(); handleOpenForm(trabajador); }} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800"><Edit size={18} /></Button>
-                      <Button onClick={(e) => { e.stopPropagation(); setDeletingTrabajadorId(trabajador.id); }} variant="ghost" size="icon" className="text-red-600 hover:text-red-800"><Trash2 size={18} /></Button>
+                      <Button onClick={(e) => { e.stopPropagation(); handleOpenForm(trabajador); }} aria-label={`Editar ${trabajador.nombre} ${trabajador.apellidos}`} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800"><Edit size={18} /></Button>
+                      <Button onClick={(e) => { e.stopPropagation(); setDeletingTrabajadorId(trabajador.id); }} aria-label={`Eliminar ${trabajador.nombre} ${trabajador.apellidos}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800"><Trash2 size={18} /></Button>
                     </TableCell>
                   </TableRow>
                 ))
@@ -219,7 +219,7 @@ const AdminGestionTrabajadores = () => {
                       <p className="text-sm text-gray-600">
                         {new Date(festivo.fechaHoraInicio).toLocaleDateString('es-ES')} - {new Date(festivo.fechaHoraFin).toLocaleDateString('es-ES')}
                       </p>
-                      <Button onClick={() => handleDeleteAusencia(festivo.id)} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
+                      <Button onClick={() => handleDeleteAusencia(festivo.id)} aria-label={`Eliminar festivo ${festivo.motivo}`} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
                     </li>
                   ))}
                 </ul>
@@ -246,7 +246,7 @@ const AdminGestionTrabajadores = () => {
                         <p className="text-sm text-gray-600">
                           Hasta: {new Date(ausencia.fechaHoraFin).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
                         </p>
-                        <Button onClick={() => handleDeleteAusencia(ausencia.id)} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
+                        <Button onClick={() => handleDeleteAusencia(ausencia.id)} aria-label={`Eliminar ausencia ${ausencia.motivo}`} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
                       </li>
                     ))}
                   </ul>

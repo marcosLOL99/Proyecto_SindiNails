@@ -197,7 +197,7 @@ export default function AdminGestionTurnos() {
                           <TableCell className="text-right">
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button variant="destructive" size="icon">
+                                <Button variant="destructive" size="icon" aria-label={`Eliminar turno del ${format(new Date(turno.fecha), "EEEE, d 'de' MMMM", { locale: es })}`}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </AlertDialogTrigger>

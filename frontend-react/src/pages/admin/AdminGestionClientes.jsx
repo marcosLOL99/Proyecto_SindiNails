@@ -168,8 +168,8 @@ const AdminGestionClientes = () => {
                 <div className="flex items-center gap-3"><Mail className="text-gray-400" size={20} /><p>{selectedCliente.email}</p></div>
                 <div className="flex items-center gap-3"><Phone className="text-gray-400" size={20} /><p>{selectedCliente.telefono || 'No especificado'}</p></div>
                 <div className="flex gap-1">
-                  <Button onClick={() => handleOpenForm(selectedCliente)} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800 h-8 w-8"><Edit size={16} /></Button>
-                  <Button onClick={() => setDeletingClienteId(selectedCliente.id)} variant="ghost" size="icon" className="text-red-600 hover:text-red-800 h-8 w-8"><Trash2 size={16} /></Button>
+                  <Button onClick={() => handleOpenForm(selectedCliente)} aria-label={`Editar ${selectedCliente.nombre} ${selectedCliente.apellidos}`} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800 h-8 w-8"><Edit size={16} /></Button>
+                  <Button onClick={() => setDeletingClienteId(selectedCliente.id)} aria-label={`Eliminar ${selectedCliente.nombre} ${selectedCliente.apellidos}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800 h-8 w-8"><Trash2 size={16} /></Button>
                 </div>
               </CardContent>
             </Card>

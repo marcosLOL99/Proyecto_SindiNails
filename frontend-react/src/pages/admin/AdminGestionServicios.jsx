@@ -117,7 +117,7 @@ const AdminGestionServicios = () => {
           className="max-w-sm"
         />
         <Select value={tipoServicioFiltro} onValueChange={setTipoServicioFiltro}>
-          <SelectTrigger className="w-[280px]">
+          <SelectTrigger className="w-[280px]" aria-label="Filtrar por tipo">
             <SelectValue placeholder="Filtrar por tipo..." />
           </SelectTrigger>
           <SelectContent className="bg-white">
@@ -147,8 +147,8 @@ const AdminGestionServicios = () => {
                 <TableCell>{servicio.precio.toFixed(2)} €</TableCell>
                 <TableCell>{servicio.duracionEnMinutos} min</TableCell>
                 <TableCell className="text-right">
-                  <Button onClick={() => handleOpenForm(servicio)} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800"><Edit size={18} /></Button>
-                  <Button onClick={() => setDeletingServicioId(servicio.id)} variant="ghost" size="icon" className="text-red-600 hover:text-red-800"><Trash2 size={18} /></Button>
+                  <Button onClick={() => handleOpenForm(servicio)} aria-label={`Editar ${servicio.nombre}`} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800"><Edit size={18} /></Button>
+                  <Button onClick={() => setDeletingServicioId(servicio.id)} aria-label={`Eliminar ${servicio.nombre}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800"><Trash2 size={18} /></Button>
                 </TableCell>
               </TableRow>
               ))
