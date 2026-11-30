@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { borrarAusencia, listarAusenciasDe, listarFestivos } from "@/services/ausencias";
 import { desactivarTrabajadora, listarTrabajadoras } from "@/services/trabajadoras";
@@ -18,6 +18,8 @@ export function useGestionTrabajadoras() {
 
   const [seleccionada, setSeleccionada] = useState(null);
   const [ausencias, setAusencias] = useState([]);
+  // Cuenta las consultas de ausencias: solo vale la respuesta de la última.
+  const ultimaConsulta = useRef(0);
 
   const recargar = useCallback(async () => {
     try {
@@ -38,13 +40,27 @@ export function useGestionTrabajadoras() {
     recargar();
   }, [recargar]);
 
-  // Elige la trabajadora y carga sus ausencias. Si no se pueden cargar, lanza el error.
+  // Elige la trabajadora y carga sus ausencias; nunca se quedan las de otra. Si no se pueden
+  // cargar, no queda ninguna elegida y lanza el error.
   const verAusencias = async (trabajadora) => {
+    const consulta = ++ultimaConsulta.current;
     setSeleccionada(trabajadora);
-    setAusencias(await listarAusenciasDe(trabajadora.id));
+    setAusencias([]);
+    try {
+      const deLaTrabajadora = await listarAusenciasDe(trabajadora.id);
+      if (consulta === ultimaConsulta.current) {
+        setAusencias(deLaTrabajadora);
+      }
+    } catch (err) {
+      if (consulta === ultimaConsulta.current) {
+        setSeleccionada(null);
+        throw err;
+      }
+    }
   };
 
   const cerrarAusencias = () => {
+    ultimaConsulta.current++;
     setSeleccionada(null);
     setAusencias([]);
   };

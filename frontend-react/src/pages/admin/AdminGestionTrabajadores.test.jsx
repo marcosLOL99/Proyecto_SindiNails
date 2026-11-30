@@ -218,6 +218,47 @@ describe("Panel: trabajadoras", () => {
     ).toBeInTheDocument();
   });
 
+  it("si no se pueden cargar las ausencias de otra trabajadora, no se quedan las de la anterior", async () => {
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/trabajadores");
+    await usuaria.click(await screen.findByText("Sindi García"));
+    await screen.findByText("Vacaciones");
+
+    server.use(
+      http.get("*/api/admin/bloqueos/trabajador/:id", () => new HttpResponse(null, { status: 500 })),
+    );
+    await usuaria.click(screen.getByText("Marta López"));
+
+    expect(await screen.findByText("No se pudieron cargar las ausencias.")).toBeInTheDocument();
+    expect(screen.queryByText("Vacaciones")).not.toBeInTheDocument();
+    expect(screen.getByText("Selecciona un trabajador para ver sus ausencias.")).toBeInTheDocument();
+  });
+
+  it("si las ausencias de la anterior llegan tarde, se muestran las de la trabajadora elegida", async () => {
+    let soltarLasDeSindi;
+    const lasDeSindi = new Promise((resolver) => (soltarLasDeSindi = resolver));
+    server.use(
+      http.get("*/api/admin/bloqueos/trabajador/:id", async ({ params }) => {
+        if (params.id === "3") {
+          await lasDeSindi;
+          return HttpResponse.json([vacaciones]);
+        }
+        return HttpResponse.json([]);
+      }),
+    );
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/trabajadores");
+
+    await usuaria.click(await screen.findByText("Sindi García"));
+    await usuaria.click(screen.getByText("Marta López"));
+    expect(await screen.findByText("Ausencias de Marta")).toBeInTheDocument();
+    soltarLasDeSindi();
+
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(screen.getByText("Ausencias de Marta")).toBeInTheDocument();
+    expect(screen.queryByText("Vacaciones")).not.toBeInTheDocument();
+  });
+
   it("muestra los festivos globales", async () => {
     abrirPanelAdmin("/admin/trabajadores");
 
