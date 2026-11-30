@@ -1,4 +1,7 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { motion } from "framer-motion";
@@ -15,11 +18,23 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+// Igual que los "required" del formulario: el navegador ya no deja enviarlo vacío.
+const esquema = z.object({
+  email: z.string().min(1),
+  password: z.string().min(1),
+});
+
 export default function Login() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(esquema),
+    reValidateMode: "onSubmit",
+    defaultValues: { email: "", password: "" },
+  });
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -29,21 +44,19 @@ export default function Login() {
     }
   }, [isAuthenticated, navigate]);
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-    
+  const entrar = async ({ email, password }) => {
     try {
       await login(email, password);
-      navigate("/dashboard"); 
+      navigate("/dashboard");
     } catch (err) {
-      const errorMessage = err.response?.data?.message || "Error al iniciar sesión. Revisa tus credenciales o inténtalo más tarde.";
-      setError(errorMessage);
-    } finally {
-      setLoading(false);
+      setError("root.servidor", {
+        message:
+          err.response?.data?.message ||
+          "Error al iniciar sesión. Revisa tus credenciales o inténtalo más tarde.",
+      });
     }
   };
+  const error = errors.root?.servidor?.message;
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900">
@@ -60,21 +73,21 @@ export default function Login() {
             Ingresa tu email y contraseña para acceder a tu cuenta.
           </CardDescription>
         </CardHeader>
-        <form onSubmit={handleLogin}>
+        <form onSubmit={handleSubmit(entrar)}>
           <CardContent className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="tu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input id="email" type="email" placeholder="tu@email.com" required {...register("email")} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Input id="password" type="password" required {...register("password")} />
             </div>
             {error && <p className="text-sm font-medium text-destructive">{error}</p>}
           </CardContent>
           <CardFooter className="flex flex-col">
-            <Button className="w-full bg-cyan-600 hover:bg-cyan-700" type="submit" disabled={loading}>
-              {loading ? "Iniciando..." : "Iniciar Sesión"}
+            <Button className="w-full bg-cyan-600 hover:bg-cyan-700" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Iniciando..." : "Iniciar Sesión"}
             </Button>
             <div className="mt-4 text-center text-sm">
               ¿No tienes una cuenta?{" "}

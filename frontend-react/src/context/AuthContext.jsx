@@ -1,5 +1,6 @@
 import { createContext, useState, useContext, useEffect, useCallback } from 'react';
-import { apiClient, setupInterceptors } from '../router/api.js';
+import { setupInterceptors } from '../router/api.js';
+import { actualizarMiPerfil, iniciarSesion, obtenerMiPerfil, registrarse } from '@/services/autenticacion';
 import { jwtDecode } from 'jwt-decode';
 import { toast } from 'sonner';
 
@@ -25,12 +26,13 @@ export const AuthProvider = ({ children }) => {
   const fetchUser = useCallback(async () => {
     if (localStorage.getItem('token')) {
       try {
-        const response = await apiClient.get('/users/me');
-        setUser(response.data);
-        setIsAdmin(response.data.role === 'ADMIN');
+        const usuaria = await obtenerMiPerfil();
+        setUser(usuaria);
+        setIsAdmin(usuaria.role === 'ADMIN');
         setIsAuthenticated(true);
       } catch (error) {
-        console.error("Error fetching user, logging out", error);
+        // Un 401 ya lo gestiona el interceptor; con otros errores la sesión se mantiene.
+        console.error("No se pudo cargar la usuaria de la sesión", error);
       }
     }
     setLoading(false);
@@ -67,22 +69,19 @@ export const AuthProvider = ({ children }) => {
   }, [fetchUser, processToken]);
 
   const login = async (email, password) => {
-    const response = await apiClient.post('/auth/login', { email, password });
-    processToken(response.data.token);
+    const { token } = await iniciarSesion(email, password);
+    processToken(token);
     await fetchUser();
-    return response;
   };
 
   const register = async (nombre, apellidos, email, telefono, password) => {
-    const response = await apiClient.post('/auth/register', { nombre, apellidos, email, telefono, password });
-    processToken(response.data.token);
+    const { token } = await registrarse({ nombre, apellidos, email, telefono, password });
+    processToken(token);
     await fetchUser();
-    return response;
   };
 
   const updateUser = async (userData) => {
-    const response = await apiClient.put('/users/me', userData);
-    setUser(response.data);
+    setUser(await actualizarMiPerfil(userData));
   };
 
 
