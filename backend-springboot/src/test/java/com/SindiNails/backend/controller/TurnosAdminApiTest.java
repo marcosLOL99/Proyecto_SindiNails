@@ -448,7 +448,7 @@ class TurnosAdminApiTest {
 
     @Test
     void con_una_trabajadora_que_no_existe_listar_crear_o_rehacer_la_semana_responde_404() throws Exception {
-        String noExiste = "No se encontró el trabajador con ID: 99999999";
+        String noExiste = "Trabajador no encontrado con id: 99999999";
 
         var listar = admin(HttpMethod.GET, "/api/admin/trabajadores/99999999/turnos", null);
         var crear = admin(HttpMethod.POST, "/api/admin/turnos", """
@@ -505,8 +505,21 @@ class TurnosAdminApiTest {
         for (var r : List.of(editar(99999999L, sindi, LUNES, "10:00", "14:00"),
                 admin(HttpMethod.DELETE, "/api/admin/turnos/99999999", null))) {
             assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-            assertThat(mensaje(r)).isEqualTo("No se encontró el turno con ID: 99999999");
+            assertThat(mensaje(r)).isEqualTo("Turno no encontrado con id: 99999999");
         }
+    }
+
+    @Test
+    void editar_un_turno_pasandolo_a_una_trabajadora_que_no_existe_responde_404_y_no_lo_cambia() throws Exception {
+        Long id = idDe(crear(sindi, LUNES, "10:00", "14:00"));
+
+        var r = admin(HttpMethod.PUT, "/api/admin/turnos/" + id, """
+                {"trabajadorId":99999999,"fecha":"2030-01-07","horaInicio":"10:00","horaFin":"14:00"}
+                """);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(mensaje(r)).isEqualTo("Trabajador no encontrado con id: 99999999");
+        assertThat(turnosDe(sindi)).containsExactly("2030-01-07 10:00-14:00");
     }
 
     @Test

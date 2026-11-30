@@ -409,7 +409,7 @@ class CitaServiceTest {
         void la_administracion_con_una_clienta_inexistente() {
             assertThatThrownBy(() -> citaService.createCitaByAdmin(reservaAdmin(999_999L, manana.atTime(10, 0))))
                     .isExactlyInstanceOf(ResourceNotFoundException.class)
-                    .hasMessage("Cliente no encontrado con id: 999999");
+                    .hasMessage("Clienta no encontrada con id: 999999");
         }
 
         private AdminCreateCitaDto reservaAdmin(Long idCliente, LocalDateTime inicio) {

@@ -82,7 +82,7 @@ public class CitaService {
         Trabajador trabajador = bloquearTrabajadora(createCitaDto.getIdTrabajador());
         Usuario cliente = repositorioUsuario.findById(createCitaDto.getIdCliente())
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Cliente no encontrado con id: " + createCitaDto.getIdCliente()));
+                        "Clienta no encontrada con id: " + createCitaDto.getIdCliente()));
 
         return crearCita(createCitaDto, cliente, trabajador);
     }

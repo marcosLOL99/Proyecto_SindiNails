@@ -39,7 +39,7 @@ public class TurnoService {
 
     public List<TurnoDto> getTurnosByTrabajador(Long trabajadorId) {
         if (!trabajadorRepository.existsById(trabajadorId)) {
-            throw new ResourceNotFoundException("No se encontró el trabajador con ID: " + trabajadorId);
+            throw new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId);
         }
         return turnoRepository.findByTrabajadorIdOrderByFechaAscHoraInicioAsc(trabajadorId).stream()
                 .map(this::mapToDto)
@@ -51,7 +51,7 @@ public class TurnoService {
         validarHoras(turnoDto.getHoraInicio(), turnoDto.getHoraFin());
         bloquearTrabajadoras(turnoDto.getTrabajadorId());
         Trabajador trabajador = trabajadorRepository.findById(turnoDto.getTrabajadorId())
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el trabajador con ID: " + turnoDto.getTrabajadorId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + turnoDto.getTrabajadorId()));
 
         validarSinSolape(trabajador, turnoDto, null);
 
@@ -70,12 +70,12 @@ public class TurnoService {
     public TurnoDto updateTurno(Long id, CreateUpdateTurnoDto turnoDto) {
         validarHoras(turnoDto.getHoraInicio(), turnoDto.getHoraFin());
         Turno turno = turnoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el turno con ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Turno no encontrado con id: " + id));
 
         bloquearTrabajadoras(turno.getTrabajador().getId(), turnoDto.getTrabajadorId());
         releerTrasBloquear(turno, turno.getTrabajador().getId(), turnoDto.getTrabajadorId());
         Trabajador trabajador = trabajadorRepository.findById(turnoDto.getTrabajadorId())
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el trabajador con ID: " + turnoDto.getTrabajadorId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + turnoDto.getTrabajadorId()));
 
         validarSinSolape(trabajador, turnoDto, id);
 
@@ -100,7 +100,7 @@ public class TurnoService {
     public List<TurnoDto> createTurnoBatch(CreateTurnoBatchDto batchDto) {
         batchDto.getHorarios().forEach(TurnoService::validarDia);
         Trabajador trabajador = trabajadorRepository.findByIdBloqueando(batchDto.getTrabajadorId())
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el trabajador con ID: " + batchDto.getTrabajadorId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + batchDto.getTrabajadorId()));
 
         List<Turno> nuevosTurnos = new ArrayList<>();
         batchDto.getHorarios().forEach((diaIndex, horario) -> {
@@ -142,7 +142,7 @@ public class TurnoService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteTurno(Long id) {
         Turno turno = turnoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el turno con ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Turno no encontrado con id: " + id));
         Long trabajadorId = turno.getTrabajador().getId();
         bloquearTrabajadoras(trabajadorId);
         releerTrasBloquear(turno, trabajadorId);
@@ -161,7 +161,7 @@ public class TurnoService {
     private void bloquearTrabajadoras(Long... trabajadorIds) {
         java.util.Arrays.stream(trabajadorIds).distinct().sorted().forEach(id ->
                 trabajadorRepository.findByIdBloqueando(id)
-                        .orElseThrow(() -> new ResourceNotFoundException("No se encontró el trabajador con ID: " + id)));
+                        .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + id)));
     }
 
     /**
@@ -173,7 +173,7 @@ public class TurnoService {
         try {
             entityManager.refresh(turno);
         } catch (EntityNotFoundException e) {
-            throw new ResourceNotFoundException("No se encontró el turno con ID: " + turno.getId());
+            throw new ResourceNotFoundException("Turno no encontrado con id: " + turno.getId());
         }
         if (!java.util.Arrays.asList(trabajadorasBloqueadas).contains(turno.getTrabajador().getId())) {
             throw new ReglaDeNegocioException("El turno ha cambiado mientras se guardaba. Vuelve a intentarlo.");
