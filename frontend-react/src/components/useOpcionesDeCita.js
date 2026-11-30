@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 import { huecosLibres } from "@/services/citas";
 import { listarClientas } from "@/services/clientas";
@@ -16,41 +17,63 @@ export function useOpcionesDeCita({ idServicio, idTrabajador, fecha }) {
   const [loadingHorarios, setLoadingHorarios] = useState(false);
 
   useEffect(() => {
+    let vigente = true;
     const cargar = async () => {
-      const [clientas, listaDeServicios, trabajadoras] = await Promise.all([
-        listarClientas(),
-        listarServicios(),
-        listarTrabajadoras(),
-      ]);
-      setClientes(clientas);
-      setServicios(listaDeServicios);
-      setTrabajadores(trabajadoras);
+      try {
+        const [clientas, listaDeServicios, trabajadoras] = await Promise.all([
+          listarClientas(),
+          listarServicios(),
+          listarTrabajadoras(),
+        ]);
+        if (vigente) {
+          setClientes(clientas);
+          setServicios(listaDeServicios);
+          setTrabajadores(trabajadoras);
+        }
+      } catch {
+        if (vigente) {
+          toast.error("No se pudieron cargar las clientas, los servicios o las trabajadoras.");
+        }
+      }
     };
     cargar();
+    return () => {
+      vigente = false;
+    };
   }, []);
 
   useEffect(() => {
     if (!(idServicio && idTrabajador && fecha)) {
       return;
     }
+    // Si la respuesta de una elección anterior llega tarde, se descarta.
+    let vigente = true;
     const cargarHorarios = async () => {
       setLoadingHorarios(true);
       try {
-        setHorarios(
-          await huecosLibres({
-            servicioId: idServicio,
-            trabajadorId: idTrabajador,
-            fecha: format(fecha, "yyyy-MM-dd"),
-          }),
-        );
+        const huecos = await huecosLibres({
+          servicioId: idServicio,
+          trabajadorId: idTrabajador,
+          fecha: format(fecha, "yyyy-MM-dd"),
+        });
+        if (vigente) {
+          setHorarios(huecos);
+        }
       } catch (error) {
         console.error("Error fetching horarios", error);
-        setHorarios([]);
+        if (vigente) {
+          setHorarios([]);
+        }
       } finally {
-        setLoadingHorarios(false);
+        if (vigente) {
+          setLoadingHorarios(false);
+        }
       }
     };
     cargarHorarios();
+    return () => {
+      vigente = false;
+    };
   }, [idServicio, idTrabajador, fecha]);
 
   return { clientes, servicios, trabajadores, horarios, loadingHorarios };

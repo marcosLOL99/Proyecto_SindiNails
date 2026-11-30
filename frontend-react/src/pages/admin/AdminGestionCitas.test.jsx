@@ -249,6 +249,47 @@ describe("Panel: citas", () => {
     expect(await screen.findByText("No se pudo eliminar la cita.")).toBeInTheDocument();
   });
 
+  it("si el formulario no puede cargar clientas, servicios o trabajadoras, lo dice", async () => {
+    server.use(http.get("*/api/servicios", () => new HttpResponse(null, { status: 500 })));
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/citas");
+
+    await usuaria.click(await screen.findByRole("button", { name: "Añadir Cita" }));
+
+    expect(
+      await screen.findByText("No se pudieron cargar las clientas, los servicios o las trabajadoras."),
+    ).toBeInTheDocument();
+  });
+
+  it("si las horas de la trabajadora anterior llegan tarde, se ofrecen las de la elegida", async () => {
+    let soltarLasDeSindi;
+    const lasDeSindi = new Promise((resolver) => (soltarLasDeSindi = resolver));
+    server.use(
+      http.get("*/api/citas/disponibilidad", async ({ request }) => {
+        if (new URL(request.url).searchParams.get("trabajadorId") === "3") {
+          await lasDeSindi;
+          return HttpResponse.json(["10:00", "10:15"]);
+        }
+        return HttpResponse.json(["11:00"]);
+      }),
+    );
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/citas");
+
+    await usuaria.click(await screen.findByRole("button", { name: "Añadir Cita" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Añadir Nueva Cita" });
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), "Pedicura completa");
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Trabajador"), "Sindi García");
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Trabajador"), "Marta López");
+    await waitFor(() => expect(within(dialogo).getByLabelText("Hora")).toBeEnabled());
+    soltarLasDeSindi();
+    await new Promise((resolver) => setTimeout(resolver, 50));
+
+    await usuaria.click(within(dialogo).getByLabelText("Hora"));
+    const horas = (await screen.findAllByRole("option")).map((opcion) => opcion.textContent);
+    expect(horas).toEqual(["11:00"]);
+  });
+
   it("si no se pueden cargar las citas, muestra un error", async () => {
     server.use(http.get("*/api/admin/citas", () => new HttpResponse(null, { status: 500 })));
     abrirPanelAdmin("/admin/citas");
