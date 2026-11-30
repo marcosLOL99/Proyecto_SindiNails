@@ -28,23 +28,17 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * CHARACTERISATION TESTS -- documentan el comportamiento ACTUAL de la autenticación por HTTP, NO lo que debería hacer.
+ * Autenticación por HTTP cuando todo va bien: registro, login, /api/users/me y editar mis datos (estado, cuerpo y
+ * contenido del token). Los 401/403 están en AutenticacionTest y las validaciones en ValidacionAutenticacionTest.
  *
- * Fijan qué responde hoy la API (estado y cuerpo) en registro, login y /api/users/me, con y sin token,
- * para poder cambiar el manejo de errores y la seguridad (Fase 2) sabiendo qué cambia.
- * Los casos SUSPICIOUS parecen bugs: se documentan tal cual y se corrigen con TDD como cambio aparte.
- *
- * Usan un servidor real (RANDOM_PORT) y no MockMvc: MockMvc no hace la redirección interna a /error
- * de Tomcat, y esa redirección decide qué estado recibe de verdad el frontend.
- * Los 401 (sin sesión válida, credenciales incorrectas) ya tienen tests permanentes en AutenticacionTest.
+ * Usan un servidor real (RANDOM_PORT) y no MockMvc: MockMvc no hace la redirección interna a /error de Tomcat,
+ * y esa redirección decide qué estado recibe de verdad el frontend.
  * No son @Transactional (el servidor corre en otro hilo): cada test usa un email único.
- *
- * Son temporales: se sustituirán por tests de comportamiento al corregir la API.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
-class AuthCharacterisationTest {
+class AuthApiTest {
 
     @Autowired TestRestTemplate http;
     @Autowired RepositorioUsuario usuarios;
@@ -96,7 +90,7 @@ class AuthCharacterisationTest {
     class Registro {
 
         @Test
-        void characterises_registro_valido() throws Exception {
+        void registrarse_crea_una_clienta_y_responde_solo_con_su_token() throws Exception {
             String email = emailUnico();
             var r = post("/api/auth/register", """
                     {"nombre":"Ana","apellidos":"Pérez","email":"%s","telefono":"600000000","password":"secreta1"}
@@ -116,7 +110,7 @@ class AuthCharacterisationTest {
         }
 
         @Test
-        void characterises_registro_que_intenta_ser_admin_queda_como_USER() {
+        void registrarse_pidiendo_ser_administradora_crea_una_clienta() {
             String email = emailUnico();
             post("/api/auth/register", """
                     {"nombre":"Ana","apellidos":"Pérez","email":"%s","telefono":"600","password":"x","role":"ADMIN"}
@@ -132,7 +126,7 @@ class AuthCharacterisationTest {
     class Login {
 
         @Test
-        void characterises_login_correcto() throws Exception {
+        void iniciar_sesion_responde_un_token_con_el_email_el_rol_y_la_duracion_configurada() throws Exception {
             String email = emailUnico();
             usuarioGuardado(email, "secreta1", Role.ADMIN);
             var r = post("/api/auth/login", """
@@ -154,7 +148,7 @@ class AuthCharacterisationTest {
     class UsuarioActual {
 
         @Test
-        void characterises_me_con_token_valido() throws Exception {
+        void me_devuelve_los_datos_de_la_usuaria_sin_la_contrasena() throws Exception {
             String email = emailUnico();
             Usuario u = usuarioGuardado(email, "secreta1", Role.USER);
             var r = conToken(HttpMethod.GET, "/api/users/me", token(email, 60_000, secreto), null);
@@ -165,13 +159,8 @@ class AuthCharacterisationTest {
                     """.formatted(u.getId(), email)));
         }
 
-
-
-
-
-
         @Test
-        void characterises_editar_mis_datos_ignora_email_y_rol() throws Exception {
+        void editar_mis_datos_cambia_nombre_apellidos_y_telefono_pero_no_el_email_ni_el_rol() throws Exception {
             String email = emailUnico();
             Usuario u = usuarioGuardado(email, "secreta1", Role.USER);
             var r = conToken(HttpMethod.PUT, "/api/users/me", token(email, 60_000, secreto), """

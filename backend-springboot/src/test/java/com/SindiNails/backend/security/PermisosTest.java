@@ -24,23 +24,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 /**
- * CHARACTERISATION TESTS -- documentan los permisos ACTUALES de cada endpoint, NO los que debería tener.
- *
- * Para cada endpoint y cada tipo de usuario (anónimo, USER, ADMIN) fijan si Spring Security deja pasar
- * la petición al controlador ("pasa") o la corta antes ("bloquea <estado>"). Lo que haga después el
+ * Permisos de cada endpoint: para cada uno y cada tipo de usuario (anónimo, USER, ADMIN), si Spring Security deja
+ * pasar la petición al controlador ("pasa") o la corta antes ("bloquea <estado>"). Lo que haga después el
  * controlador (200, 400 por datos vacíos, 404 por un id que no existe...) no importa aquí.
+ *
+ * Un endpoint nuevo o movido de controlador tiene que aparecer en la tabla con los permisos que le tocan.
  *
  * Usan MockMvc a propósito: sin la redirección a /error de Tomcat, "llega al controlador" se distingue
  * sin ambigüedad (MvcResult.getHandler() no es null, o el controlador lanza una excepción).
- * En AuthCharacterisationTest está lo que recibe de verdad el cliente (servidor real).
- *
- * Son temporales: se sustituirán por tests de comportamiento al corregir la seguridad (Fase 2).
+ * Lo que recibe de verdad el cliente (servidor real) está en AutenticacionTest.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
-class PermisosCharacterisationTest {
+class PermisosTest {
 
     private static final String ID = "999999";
 
@@ -123,7 +121,7 @@ class PermisosCharacterisationTest {
     }
 
     @Test
-    void characterises_quien_llega_a_cada_endpoint() {
+    void el_publico_lo_ve_cualquiera_lo_de_la_clienta_pide_sesion_y_la_administracion_pide_ser_admin() {
         String tokenUser = tokenDe(Role.USER);
         String tokenAdmin = tokenDe(Role.ADMIN);
 
