@@ -1,0 +1,31 @@
+// Citas: la reserva y las citas de la clienta, y su gestión desde el panel.
+import { apiClient } from "@/router/api";
+
+export const diasNoDisponibles = async ({ trabajadorId, servicioId, anio, mes }) =>
+  (await apiClient.get("/citas/dias-no-disponibles", { params: { trabajadorId, servicioId, anio, mes } }))
+    .data;
+
+// Horas de inicio libres ("HH:mm") de una trabajadora para un servicio en un día (yyyy-MM-dd).
+export const huecosLibres = async ({ trabajadorId, servicioId, fecha }) =>
+  (await apiClient.get("/citas/disponibilidad", { params: { trabajadorId, servicioId, fecha } })).data;
+
+export const reservarCita = async (datos) => (await apiClient.post("/citas", datos)).data;
+
+export const listarMisCitas = async () => (await apiClient.get("/citas/mis-citas")).data;
+
+export const cancelarMiCita = async (id) => {
+  await apiClient.patch(`/citas/${id}/cancelar`);
+};
+
+export const listarCitas = async () => (await apiClient.get("/admin/citas")).data;
+
+export const crearCita = async (datos) => (await apiClient.post("/admin/citas", datos)).data;
+
+export const actualizarCita = async (id, datos) =>
+  (await apiClient.put(`/admin/citas/${id}`, datos)).data;
+
+export const borrarCita = async (id) => {
+  await apiClient.delete(`/admin/citas/${id}`);
+};
+
+export const citasDeLaSemana = async () => (await apiClient.get("/admin/stats/citas-semanales")).data;
