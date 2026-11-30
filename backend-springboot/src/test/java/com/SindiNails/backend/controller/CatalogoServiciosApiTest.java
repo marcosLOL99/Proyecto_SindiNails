@@ -132,6 +132,38 @@ class CatalogoServiciosApiTest {
     }
 
     @Test
+    void crear_o_editar_un_servicio_con_un_tipo_que_no_existe_responde_404_y_no_guarda_nada() throws Exception {
+        var s = datos.servicio("Manicura", 60);
+        String conTipoInexistente = """
+                {"nombre":"Nuevo","descripcion":"x","precio":20,"duracionEnMinutos":30,"tipoServicioId":999999999}
+                """;
+
+        var crear = comoAdmin(HttpMethod.POST, "/api/admin/servicios", conTipoInexistente);
+        var editar = comoAdmin(HttpMethod.PUT, "/api/admin/servicios/" + s.getId(), conTipoInexistente);
+
+        for (var r : java.util.List.of(crear, editar)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(json.readTree(r.getBody()).path("message").asText())
+                    .isEqualTo("Tipo de servicio no encontrado con id: 999999999");
+        }
+        var guardado = json.readTree(http.getForEntity("/api/servicios/" + s.getId(), String.class).getBody());
+        assertThat(guardado.path("nombre").asText()).isEqualTo("Manicura");
+    }
+
+    @Test
+    void editar_un_servicio_que_no_existe_responde_404() throws Exception {
+        var tipo = datos.servicio("Base", 30).getTipoServicio();
+
+        var r = comoAdmin(HttpMethod.PUT, "/api/admin/servicios/999999999", """
+                {"nombre":"Nuevo","descripcion":"x","precio":20,"duracionEnMinutos":30,"tipoServicioId":%d}
+                """.formatted(tipo.getId()));
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(json.readTree(r.getBody()).path("message").asText())
+                .isEqualTo("Servicio no encontrado con id: 999999999");
+    }
+
+    @Test
     void pedir_un_servicio_que_no_existe_responde_404() {
         var r = http.getForEntity("/api/servicios/999999999", String.class);
 
