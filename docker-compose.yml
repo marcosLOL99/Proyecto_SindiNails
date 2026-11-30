@@ -37,6 +37,7 @@ services:
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en .env}
       - JWT_EXPIRATION=${JWT_EXPIRATION:-86400000}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      - DATOS_DE_EJEMPLO=${DATOS_DE_EJEMPLO:-false}
     networks:
       - sindinails-net
 

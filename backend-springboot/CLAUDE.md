@@ -34,6 +34,7 @@ Los días no disponibles cargan todo el rango de una vez (turnos, citas, ausenci
 
 - El esquema está en `src/main/resources/db/migration` y Flyway lo aplica al arrancar (también en cada test con Testcontainers). Hibernate no crea ni cambia tablas: `ddl-auto=validate` comprueba que el esquema coincide con las entidades y, si no, la aplicación no arranca.
 - **Cambiar el esquema** (una columna, una tabla, un `enum` con un valor nuevo): migración nueva `V<n>__descripcion.sql`, con los tipos que Hibernate espera en MySQL 8 (`enum(...)` para `@Enumerated(STRING)`, `bit` para `boolean`, `datetime(6)`/`time(6)`, `float(53)` para `double`). **Nunca se edita una migración ya aplicada**: Flyway guarda su checksum y dejaría de arrancar.
+- **Datos de ejemplo** (desarrollo local): `src/main/resources/db/datos-ejemplo/R__datos_de_ejemplo.sql`, aparte del esquema. Solo se cargan con `app.datos-de-ejemplo=true` (`DATOS_DE_EJEMPLO=true` en el `.env`; `DatosDeEjemploConfig` añade esa carpeta a Flyway). Por defecto no, y el perfil de tests lo fija a `false`. Es repetible (`R__`): Flyway la aplica después de las migraciones del esquema y otra vez si el archivo cambia, así que es idempotente (ids fijos y `ON DUPLICATE KEY UPDATE id = id`). Si una migración cambia el esquema, este archivo se actualiza en el mismo commit. Sin datos personales ni contraseñas reales (todas las cuentas: `sindinails`). Fijado en `DatosDeEjemploTest` y `DatosDeEjemploDesactivadosTest`.
 
 ## Testing — JUnit 5 + Spring Boot Test + Testcontainers (MySQL 8)
 
