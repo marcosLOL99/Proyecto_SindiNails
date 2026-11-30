@@ -59,7 +59,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
   - Decidido con el usuario y corregido (cada uno con su test): el panel ya no ofrece "Añadir Cliente" (el backend no tiene `POST /api/admin/clientes`; las clientas se registran ellas); "eliminar" una trabajadora pasa a llamarse desactivar, que es lo que hace; borrar un servicio o una cita muestra el mensaje del backend; la fecha de inicio por defecto de una ausencia es la de hoy en hora local (salía en UTC); borrar una ausencia o un festivo pide confirmación; turnos avisa si no puede cargar las trabajadoras o los turnos.
 - [x] 5.6 Refactor: todas las llamadas HTTP en `services/` sobre `apiClient`; formularios con react-hook-form + zod; lógica de las páginas en hooks, separada del markup. Incluye quitar el código muerto de crear clientas (rama `POST` de `ClienteForm` y el título "Añadir Cliente" del diálogo), que quedó sin uso al quitar el botón en el 5.5.
   - Corregido: el resumen del panel calculaba "hoy" en UTC y entre las 00:00 y la 01:00 (02:00 en verano) contaba las citas de ayer.
-- [ ] 5.7 `npm run lint` sin problemas (hoy, 24).
+- [x] 5.7 `npm run lint` sin problemas (eran 24).
 - [ ] 5.8 Cierre de fase (StrykerJS).
 
 ## Fase 6 — Sistema de diseño
@@ -101,7 +101,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [ ] 9.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita.
 - [ ] 9.2 Auditoría de accesibilidad (axe/Lighthouse, teclado, lector de pantalla) y corrección de lo que salga.
 - [ ] 9.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
-- [ ] 9.4 Detalles menores: `README.md` a UTF-8 y actualizado, `tailwind.config.cjs`/`components.json` coherentes.
+- [ ] 9.4 Detalles menores: `README.md` a UTF-8 y actualizado.
 - [ ] 9.5 Cierre de fase.
 
 ## Fase 10 — Preparar la publicación
