@@ -9,6 +9,7 @@ import App from "../App.jsx";
 import { AuthProvider } from "../context/AuthContext.jsx";
 import AdminRoute from "../context/AdminRoute.jsx";
 import AdminLayout from "../pages/admin/AdminLayout.jsx";
+import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
 import AdminGestionCitas from "../pages/admin/AdminGestionCitas.jsx";
 import AdminGestionServicios from "../pages/admin/AdminGestionServicios.jsx";
 import AdminGestionTrabajadores from "../pages/admin/AdminGestionTrabajadores.jsx";
@@ -36,7 +37,7 @@ export const abrirPanelAdmin = (ruta) => {
               </AdminRoute>
             ),
             children: [
-              { index: true, element: <h1>Resumen</h1> },
+              { index: true, element: <AdminDashboard /> },
               { path: "citas", element: <AdminGestionCitas /> },
               { path: "servicios", element: <AdminGestionServicios /> },
               { path: "trabajadores", element: <AdminGestionTrabajadores /> },

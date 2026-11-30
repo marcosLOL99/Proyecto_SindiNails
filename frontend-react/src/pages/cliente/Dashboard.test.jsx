@@ -229,6 +229,23 @@ describe("Panel de la clienta", () => {
     expect(screen.getByText("699000111")).toBeInTheDocument();
   });
 
+  it("si cierra el perfil sin guardar, al volver a abrirlo salen sus datos actuales", async () => {
+    const usuaria = userEvent.setup();
+    abrirPanel();
+
+    await usuaria.click(await screen.findByRole("button", { name: "Editar Perfil" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Editar Perfil" });
+    await usuaria.clear(within(dialogo).getByLabelText("Teléfono"));
+    await usuaria.type(within(dialogo).getByLabelText("Teléfono"), "699000111");
+    await usuaria.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await usuaria.click(screen.getByRole("button", { name: "Editar Perfil" }));
+    const deNuevo = await screen.findByRole("dialog", { name: "Editar Perfil" });
+    expect(within(deNuevo).getByLabelText("Teléfono")).toHaveValue("600111222");
+    expect(perfilEnviado).toBeUndefined();
+  });
+
   it("si el perfil no se puede guardar, muestra el mensaje del backend y no cierra el formulario", async () => {
     server.use(
       http.put("*/api/users/me", () =>

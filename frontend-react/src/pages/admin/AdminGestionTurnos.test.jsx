@@ -154,6 +154,39 @@ describe("Panel: turnos", () => {
     expect(filaCon("martes, 15 de enero")).toBeInTheDocument();
   });
 
+  it("al borrar el último turno de una semana, la semana desaparece", async () => {
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/turnos");
+    await screen.findByRole("heading", { name: "Semana del 7 de enero" });
+
+    await usuaria.click(
+      screen.getByRole("button", { name: "Eliminar turno del martes, 8 de enero" }),
+    );
+    await usuaria.click(await screen.findByRole("button", { name: "Eliminar" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "Semana del 7 de enero" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("heading", { name: "Semana del 14 de enero" })).toBeInTheDocument();
+  });
+
+  it("desmarcar el lunes no desactiva los demás días", async () => {
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/turnos");
+    await screen.findByRole("heading", { name: "Semana del 14 de enero" });
+
+    await usuaria.click(screen.getByRole("button", { name: /Añadir\/Editar Turnos de una Semana/ }));
+    await screen.findByRole("dialog", { name: "Gestionar Turnos para la Semana" });
+    await usuaria.click(diaDeLaSemana("lunes"));
+    await usuaria.click(diaDeLaSemana("martes"));
+    await usuaria.click(diaDeLaSemana("lunes"));
+
+    expect(diaDeLaSemana("lunes")).not.toBeChecked();
+    expect(diaDeLaSemana("martes")).toBeChecked();
+  });
+
   describe("errores (antes solo se escribían en la consola)", () => {
     const guardarLunesDe10a18 = async (usuaria) => {
       await usuaria.click(screen.getByRole("button", { name: /Añadir\/Editar Turnos de una Semana/ }));
