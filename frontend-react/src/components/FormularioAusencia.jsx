@@ -51,7 +51,7 @@ const FormularioAusencia = ({ onSave, onCancel, tipoBloqueo = 'TRABAJADOR' }) =>
         try {
           const trabajadoras = await listarTrabajadoras();
           setTrabajadores(trabajadoras.filter(t => t.activo));
-        } catch (error) {
+        } catch {
           toast.error("No se pudieron cargar los trabajadores.");
         }
       };

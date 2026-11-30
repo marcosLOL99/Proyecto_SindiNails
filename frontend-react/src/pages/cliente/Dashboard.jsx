@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "@/context/useAuth";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { format, parseISO } from 'date-fns';

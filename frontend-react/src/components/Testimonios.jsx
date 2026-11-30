@@ -1,6 +1,5 @@
-import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Star, MessageSquare } from 'lucide-react';
+import { Star } from 'lucide-react';
 
 const testimoniosData = [
   {

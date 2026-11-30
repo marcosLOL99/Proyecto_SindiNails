@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "@/context/useAuth";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

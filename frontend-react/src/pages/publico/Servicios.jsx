@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { motion } from 'framer-motion';
 import { Button } from "@/components/ui/button";
-import { Loader2, Euro, Clock, PlusCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useCatalogo } from './useCatalogo';
 
 export default function Servicios() {

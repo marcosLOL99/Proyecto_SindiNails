@@ -1,10 +1,9 @@
-import { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { setupInterceptors } from '../router/api.js';
 import { actualizarMiPerfil, iniciarSesion, obtenerMiPerfil, registrarse } from '@/services/autenticacion';
 import { jwtDecode } from 'jwt-decode';
 import { toast } from 'sonner';
-
-const AuthContext = createContext(null);
+import { AuthContext } from './useAuth';
 
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('token'));
@@ -102,12 +101,4 @@ export const AuthProvider = ({ children }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth debe ser usado dentro de un AuthProvider');
-  }
-  return context;
 };
