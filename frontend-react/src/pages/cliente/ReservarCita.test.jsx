@@ -179,6 +179,80 @@ describe("ReservarCita", () => {
     expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
   });
 
+  it("si las horas del día anterior llegan tarde, se muestran las del día elegido", async () => {
+    let soltarLasDel15;
+    const lasDel15 = new Promise((resolver) => (soltarLasDel15 = resolver));
+    server.use(
+      http.get("*/api/citas/disponibilidad", async ({ request }) => {
+        if (new URL(request.url).searchParams.get("fecha") === "2030-01-15") {
+          await lasDel15;
+          return HttpResponse.json(["10:00", "10:15"]);
+        }
+        return HttpResponse.json(["11:00"]);
+      }),
+    );
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirTrabajadoraYDia(usuaria);
+    await usuaria.click(dia("jueves, 17 de enero de 2030"));
+    expect(await screen.findByRole("button", { name: "11:00" })).toBeInTheDocument();
+    soltarLasDel15();
+
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(screen.getByRole("button", { name: "11:00" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "10:15" })).not.toBeInTheDocument();
+  });
+
+  describe("días no disponibles al cambiar de trabajadora", () => {
+    const diasDe = (porTrabajadora) =>
+      http.get("*/api/citas/dias-no-disponibles", ({ request }) =>
+        porTrabajadora(new URL(request.url).searchParams.get("trabajadorId")),
+      );
+
+    it("si no se pueden cargar los de la nueva, no se quedan los de la anterior", async () => {
+      server.use(
+        diasDe((id) =>
+          id === "3" ? HttpResponse.json(["2030-01-16"]) : new HttpResponse(null, { status: 500 }),
+        ),
+      );
+      const usuaria = userEvent.setup();
+      renderizarApp("/reservar/10");
+
+      await usuaria.click(await screen.findByRole("button", { name: "Sindi" }));
+      await waitFor(() => expect(dia("miércoles, 16 de enero de 2030")).toBeDisabled());
+      await usuaria.click(screen.getByRole("button", { name: "Marta" }));
+
+      await waitFor(() => expect(dia("miércoles, 16 de enero de 2030")).toBeEnabled());
+    });
+
+    it("si los de la anterior llegan tarde, se descartan", async () => {
+      let soltarLosDeSindi;
+      const losDeSindi = new Promise((resolver) => (soltarLosDeSindi = resolver));
+      let pedidosDeMarta = 0;
+      server.use(
+        diasDe(async (id) => {
+          if (id === "3") {
+            await losDeSindi;
+            return HttpResponse.json(["2030-01-16"]);
+          }
+          pedidosDeMarta++;
+          return HttpResponse.json([]);
+        }),
+      );
+      const usuaria = userEvent.setup();
+      renderizarApp("/reservar/10");
+
+      await usuaria.click(await screen.findByRole("button", { name: "Sindi" }));
+      await usuaria.click(screen.getByRole("button", { name: "Marta" }));
+      await waitFor(() => expect(pedidosDeMarta).toBe(1));
+      soltarLosDeSindi();
+
+      await new Promise((resolver) => setTimeout(resolver, 50));
+      expect(dia("miércoles, 16 de enero de 2030")).toBeEnabled();
+    });
+  });
+
   it("si el hueco ya no está libre (409), avisa con el mensaje del backend y se queda en la reserva", async () => {
     server.use(
       http.post("*/api/citas", () =>

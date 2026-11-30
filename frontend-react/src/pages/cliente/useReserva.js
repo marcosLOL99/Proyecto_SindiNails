@@ -51,8 +51,11 @@ export function useReserva(servicioId) {
     if (!trabajadora) {
       return;
     }
+    // Nunca se quedan los días de otra trabajadora u otro mes, ni si su respuesta llega tarde.
+    let vigente = true;
     const cargarDiasBloqueados = async () => {
       setLoadingDias(true);
+      setDiasBloqueados([]);
       try {
         const dias = await diasNoDisponibles({
           trabajadorId: trabajadora.id,
@@ -60,42 +63,59 @@ export function useReserva(servicioId) {
           anio: mesVisible.getFullYear(),
           mes: mesVisible.getMonth() + 1,
         });
-        setDiasBloqueados(dias.map((fecha) => new Date(fecha + "T00:00:00")));
+        if (vigente) {
+          setDiasBloqueados(dias.map((fecha) => new Date(fecha + "T00:00:00")));
+        }
       } catch (err) {
         console.error("Error al cargar días no disponibles:", err);
       } finally {
-        setLoadingDias(false);
+        if (vigente) {
+          setLoadingDias(false);
+        }
       }
     };
     cargarDiasBloqueados();
+    return () => {
+      vigente = false;
+    };
   }, [trabajadora, servicioId, mesVisible]);
 
   useEffect(() => {
     if (!trabajadora || !dia) {
       return;
     }
+    // Si la respuesta de un día anterior llega tarde, se descarta.
+    let vigente = true;
     const cargarHoras = async () => {
       setLoadingHoras(true);
       setErrorHoras(null);
       setHorasDisponibles([]);
       setHora(null);
       try {
-        setHorasDisponibles(
-          await huecosLibres({
-            trabajadorId: trabajadora.id,
-            servicioId,
-            fecha: format(dia, "yyyy-MM-dd"),
-          }),
-        );
+        const horas = await huecosLibres({
+          trabajadorId: trabajadora.id,
+          servicioId,
+          fecha: format(dia, "yyyy-MM-dd"),
+        });
+        if (vigente) {
+          setHorasDisponibles(horas);
+        }
       } catch (err) {
         console.error("Error al cargar horas disponibles:", err);
         // Solo en el paso de la hora: la clienta conserva lo elegido y puede probar con otro día.
-        setErrorHoras("No se pudieron cargar los horarios. Inténtalo de nuevo.");
+        if (vigente) {
+          setErrorHoras("No se pudieron cargar los horarios. Inténtalo de nuevo.");
+        }
       } finally {
-        setLoadingHoras(false);
+        if (vigente) {
+          setLoadingHoras(false);
+        }
       }
     };
     cargarHoras();
+    return () => {
+      vigente = false;
+    };
   }, [trabajadora, dia, servicioId]);
 
   const elegirTrabajadora = (nueva) => {
