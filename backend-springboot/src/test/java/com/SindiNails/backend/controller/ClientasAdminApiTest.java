@@ -8,6 +8,7 @@ import com.SindiNails.backend.repository.RepositorioCita;
 import com.SindiNails.backend.repository.RepositorioUsuario;
 import com.SindiNails.backend.service.JwtService;
 import com.SindiNails.backend.support.DatosDePrueba;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.stream.StreamSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -195,6 +197,53 @@ class ClientasAdminApiTest {
 
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(usuarios.existsById(ana.getId())).isFalse();
+    }
+
+    // ---------------------------------------------------------------- listado, 404 y id del cuerpo
+
+    /** La base de datos es compartida: se busca a cada usuaria por su id dentro del listado. */
+    @Test
+    void el_listado_tiene_las_clientas_con_sus_datos_y_no_las_administradoras() throws Exception {
+        var r = comoAdmin(HttpMethod.GET, "/api/admin/clientes", null);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode lista = json.readTree(r.getBody());
+        JsonNode laDeAna = StreamSupport.stream(lista.spliterator(), false)
+                .filter(n -> n.path("id").asLong() == ana.getId()).findFirst().orElseThrow();
+        assertThat(laDeAna.path("nombre").asText()).isEqualTo("Ana");
+        assertThat(laDeAna.path("apellidos").asText()).isEqualTo("Pérez");
+        assertThat(laDeAna.path("email").asText()).isEqualTo(ana.getEmail());
+        assertThat(laDeAna.path("telefono").asText()).isEqualTo("600000000");
+        assertThat(laDeAna.path("role").asText()).isEqualTo("USER");
+        assertThat(laDeAna.has("password")).isFalse();
+        assertThat(StreamSupport.stream(lista.spliterator(), false))
+                .noneMatch(n -> n.path("id").asLong() == admin.getId());
+    }
+
+    @Test
+    void editar_o_borrar_una_clienta_que_no_existe_responde_404() throws Exception {
+        var editar = comoAdmin(HttpMethod.PUT, "/api/admin/clientes/99999999", """
+                {"nombre":"Ana","apellidos":"Pérez","email":"x@test.com","telefono":"600000000"}
+                """);
+        var borrar = comoAdmin(HttpMethod.DELETE, "/api/admin/clientes/99999999", null);
+
+        for (var r : java.util.List.of(editar, borrar)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(mensaje(r)).isEqualTo("Clienta no encontrada con id: 99999999");
+        }
+    }
+
+    @Test
+    void al_editar_el_id_del_cuerpo_se_ignora_y_se_cambia_la_clienta_de_la_ruta() {
+        Usuario marta = usuario("Marta", Role.USER);
+
+        var r = editar(ana, """
+                {"id":%d,"nombre":"Ana","apellidos":"Pérez","email":"%s","telefono":"622222222"}
+                """.formatted(marta.getId(), ana.getEmail()));
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(usuarios.findById(ana.getId()).orElseThrow().getTelefono()).isEqualTo("622222222");
+        assertThat(sinCambios(marta)).isTrue();
     }
 
     // ---------------------------------------------------------------- utilidades
