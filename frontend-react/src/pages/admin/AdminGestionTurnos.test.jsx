@@ -271,6 +271,61 @@ describe("Panel: turnos", () => {
       expect(await screen.findByText("No se pudieron cargar los turnos.")).toBeInTheDocument();
     });
 
+    it("si no se pueden cargar los turnos de otra trabajadora, no se quedan los de la anterior", async () => {
+      const usuaria = userEvent.setup();
+      abrirPanelAdmin("/admin/turnos");
+      await screen.findByRole("heading", { name: "Semana del 14 de enero" });
+
+      server.use(
+        http.get("*/api/admin/trabajadores/:id/turnos", () => new HttpResponse(null, { status: 500 })),
+      );
+      await elegirOpcion(usuaria, screen.getByLabelText("Selecciona un trabajador"), "Marta López");
+
+      expect(await screen.findByText("No se pudieron cargar los turnos.")).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Semana del 14 de enero" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Eliminar turno del lunes, 14 de enero" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("si los turnos de la anterior llegan tarde, se muestran los de la trabajadora elegida", async () => {
+      let soltarLosDeSindi;
+      const losDeSindi = new Promise((resolver) => (soltarLosDeSindi = resolver));
+      server.use(
+        http.get("*/api/admin/trabajadores/:id/turnos", async ({ params }) => {
+          if (params.id === "3") {
+            await losDeSindi;
+            return HttpResponse.json(turnosDeSindi);
+          }
+          return HttpResponse.json([]);
+        }),
+      );
+      const usuaria = userEvent.setup();
+      abrirPanelAdmin("/admin/turnos");
+
+      await screen.findByText("Turnos de Sindi");
+      await elegirOpcion(usuaria, screen.getByLabelText("Selecciona un trabajador"), "Marta López");
+      expect(await screen.findByText("Este trabajador no tiene turnos asignados.")).toBeInTheDocument();
+      soltarLosDeSindi();
+
+      await new Promise((resolver) => setTimeout(resolver, 50));
+      expect(screen.getByText("Este trabajador no tiene turnos asignados.")).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Semana del 14 de enero" })).not.toBeInTheDocument();
+    });
+
+    it("si tras guardar la semana no se pueden recargar los turnos, lo dice", async () => {
+      const usuaria = userEvent.setup();
+      abrirPanelAdmin("/admin/turnos");
+      await screen.findByRole("heading", { name: "Semana del 14 de enero" });
+      server.use(
+        http.get("*/api/admin/trabajadores/:id/turnos", () => new HttpResponse(null, { status: 500 })),
+      );
+
+      await guardarLunesDe10a18(usuaria);
+
+      expect(await screen.findByText("No se pudieron cargar los turnos.")).toBeInTheDocument();
+    });
+
     it("si no se puede guardar la semana (409), muestra el mensaje y no cierra el formulario", async () => {
       server.use(
         http.post("*/api/admin/turnos/batch", () =>

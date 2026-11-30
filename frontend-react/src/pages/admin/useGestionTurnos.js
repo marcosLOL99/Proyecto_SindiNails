@@ -37,20 +37,29 @@ export function useGestionTurnos() {
     [trabajadorSeleccionado],
   );
 
+  // Al cambiar de trabajadora se quitan los turnos de la anterior, y si su respuesta llega
+  // tarde se descarta: nunca se ven (ni se borran) turnos de otra trabajadora.
   useEffect(() => {
-    if (trabajadorSeleccionado) {
-      setLoading(true);
-      cargarTurnos()
-        .catch(() => toast.error("No se pudieron cargar los turnos."))
-        .finally(() => setLoading(false));
+    if (!trabajadorSeleccionado) {
+      return;
     }
-  }, [trabajadorSeleccionado, cargarTurnos]);
+    let vigente = true;
+    setTurnosPorSemana({});
+    setLoading(true);
+    listarTurnosDe(trabajadorSeleccionado)
+      .then((turnos) => vigente && setTurnosPorSemana(agruparPorSemana(turnos)))
+      .catch(() => vigente && toast.error("No se pudieron cargar los turnos."))
+      .finally(() => vigente && setLoading(false));
+    return () => {
+      vigente = false;
+    };
+  }, [trabajadorSeleccionado]);
 
   // Guarda la semana y vuelve a cargar los turnos. Si el backend la rechaza, lanza el error.
   const guardarSemana = async (semana) => {
     await guardarSemanaDeTurnos(semana);
     if (trabajadorSeleccionado) {
-      cargarTurnos();
+      cargarTurnos().catch(() => toast.error("No se pudieron cargar los turnos."));
     }
   };
 
