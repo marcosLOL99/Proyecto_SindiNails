@@ -24,8 +24,8 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 2 | API y seguridad | `refactor/fase-2-api-seguridad` | ✅ Fusionada |
 | 3 | Resto del backend: caracterizar y corregir pendientes | `refactor/fase-3-backend-pendientes` | ✅ Fusionada |
 | 4 | Refactor del backend y base de datos con Flyway | `refactor/fase-4-refactor-backend-bd` | ✅ Fusionada |
-| **5** | **Frontend: lógica y tests (antes del rediseño)** | `refactor/fase-5-frontend-logica` | 🔄 **Siguiente** |
-| 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ⏳ Pendiente |
+| 5 | Frontend: lógica y tests (antes del rediseño) | `refactor/fase-5-frontend-logica` | ✅ Fusionada |
+| **6** | **Sistema de diseño (dirección visual y tokens)** | `feat/fase-6-sistema-diseno` | 🔄 **Siguiente** |
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ⏳ Pendiente |
 | 8 | Rediseño del panel de administración | `feat/fase-8-rediseno-admin` | ⏳ Pendiente |
 | 9 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-9-calidad` | ⏳ Pendiente |
@@ -43,24 +43,6 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [ ] Merge a `main` con un commit `Merge Fase N: …` que resuma la fase (con la aprobación del usuario).
 
 ---
-
-## Fase 5 — Frontend: lógica y tests (antes del rediseño)
-
-**Objetivo:** fijar con tests lo que puede hacer cada usuaria y sanear la lógica, para que el rediseño solo toque la presentación. Hoy el frontend tiene solo 2 archivos de test.
-
-- [x] 5.1 Tests de autenticación con MSW y providers reales: login, registro, cerrar sesión, `ProtectedRoute` y `AdminRoute`.
-- [x] 5.2 Corregir: `AuthContext` registra un interceptor de axios nuevo en cada render (peligro 7). Primero un test que lo detecte.
-- [x] 5.3 Corregir: con un token caducado, el interceptor 401 echa a la clienta a `/login` también desde las páginas públicas. Decidido con el usuario: un 401 cierra la sesión sin cambiar de página y avisa una vez (en el área privada, `ProtectedRoute` lleva al login); cerrar sesión desde el área privada lleva al inicio; un error de `/users/me` que no sea 401 mantiene la sesión.
-- [x] 5.4 Tests del flujo de la clienta: ver servicios, reservar (días no disponibles, huecos, confirmar, error 409 con mensaje), ver y cancelar sus citas, editar el perfil.
-  - Corregido: si fallaban los huecos de un día, toda la página se cambiaba por el error y la clienta perdía lo elegido. Ahora el error sale en el paso 3 y puede probar con otro día (`ReservarCita.test.jsx`).
-  - La reserva y la cancelación avisan con `window.alert` (el rediseño puede pasarlos a avisos de la página; los tests que los comprueban cambiarán con ellos).
-- [x] 5.5 Tests del panel de administración: citas, servicios, trabajadoras, turnos, ausencias y clientas (lo principal de cada una). **Prioridad:** la página de turnos (`AdminGestionTurnos.jsx`) solo escribe los errores en la consola; desde la Fase 3 guardar la semana o borrar un turno puede responder 400/409 con mensaje (por ejemplo, si deja citas fuera de turno) y la administración no ve nada: mostrar el mensaje. En clientas, al borrar, mostrar el mensaje del backend ("No se puede borrar una clienta con citas.") en vez de "No se pudo desactivar el cliente." (el texto habla de desactivar, pero se borra).
-  - Hecho: los turnos muestran el mensaje al fallar guardar la semana o borrar un turno; borrar una clienta muestra el mensaje del backend y el diálogo ya no dice "desactivar". Los botones de icono del panel (editar/eliminar) y los filtros sin etiqueta tienen nombre accesible.
-  - Decidido con el usuario y corregido (cada uno con su test): el panel ya no ofrece "Añadir Cliente" (el backend no tiene `POST /api/admin/clientes`; las clientas se registran ellas); "eliminar" una trabajadora pasa a llamarse desactivar, que es lo que hace; borrar un servicio o una cita muestra el mensaje del backend; la fecha de inicio por defecto de una ausencia es la de hoy en hora local (salía en UTC); borrar una ausencia o un festivo pide confirmación; turnos avisa si no puede cargar las trabajadoras o los turnos.
-- [x] 5.6 Refactor: todas las llamadas HTTP en `services/` sobre `apiClient`; formularios con react-hook-form + zod; lógica de las páginas en hooks, separada del markup. Incluye quitar el código muerto de crear clientas (rama `POST` de `ClienteForm` y el título "Añadir Cliente" del diálogo), que quedó sin uso al quitar el botón en el 5.5.
-  - Corregido: el resumen del panel calculaba "hoy" en UTC y entre las 00:00 y la 01:00 (02:00 en verano) contaba las citas de ayer.
-- [x] 5.7 `npm run lint` sin problemas (eran 24).
-- [ ] 5.8 Cierre de fase (StrykerJS).
 
 ## Fase 6 — Sistema de diseño
 
@@ -82,13 +64,13 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [ ] 7.2 Servicios.
 - [ ] 7.3 Contacto.
 - [ ] 7.4 Login y registro.
-- [ ] 7.5 Reservar cita (el flujo más importante: calendario, huecos, confirmación).
+- [ ] 7.5 Reservar cita (el flujo más importante: calendario, huecos, confirmación). La reserva y la cancelación avisan con `window.alert`: el rediseño puede pasarlos a avisos de la página (los tests que los comprueban cambiarán con ellos).
 - [ ] 7.6 Área de clienta: mis citas, cancelar, editar el perfil.
 - [ ] 7.7 Cierre de fase.
 
 ## Fase 8 — Rediseño del panel de administración
 
-- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal).
+- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal). La gráfica no tiene tests (Recharts no dibuja en jsdom): cubrirla con el E2E de la Fase 9 o comprobando sus datos de otra forma.
 - [ ] 8.2 Gestión de citas.
 - [ ] 8.3 Servicios.
 - [ ] 8.4 Trabajadoras.

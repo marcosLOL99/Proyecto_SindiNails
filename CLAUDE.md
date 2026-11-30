@@ -45,7 +45,7 @@ Frontend (desde `frontend-react/`, Node.js 26 LTS):
 - Si la terminal no encuentra `node`/`npm`, la ruta es `C:\Program Files\nodejs`.
 - npm 11 no ejecuta scripts de instalación sin aprobar (el aviso de `esbuild` es normal y no afecta).
 - Tests: `npm test` (modo watch) / `npm run test:run` (una vez) / `npx vitest run ruta/al/archivo.test.jsx`
-- Mutation testing (StrykerJS, al cierre de fase): `npm run test:mutation -- --mutate src/components/CitaForm.jsx` (admite rango de líneas: `archivo.jsx:79-105`). Configuración en `stryker.config.json`; informe en `reports/mutation/mutation.html`. Sin `--mutate` muta todo `src/` salvo tests y `components/ui/` (tarda mucho).
+- Mutation testing (StrykerJS, al cierre de fase): `npm run test:mutation -- --mutate src/components/CitaForm.jsx` (admite rango de líneas: `archivo.jsx:79-105`). Configuración en `stryker.config.json`; informe en `reports/mutation/mutation.html`. Sin `--mutate` muta todo `src/` salvo tests y `components/ui/` (tarda mucho: unas 3 h y media, casi todo clases CSS). Al cierre de fase conviene limitarlo a la lógica (`services/`, hooks, `context/`, `router/`, formularios): la Fase 5 tardó unos 66 minutos. Mientras corre, su copia en `.stryker-tmp` hace que `vitest run` coja también los archivos mutados: usa `npx vitest run --dir src` o borra `.stryker-tmp` al terminar. Algún superviviente del informe es falso: compruébalo a mano antes de escribir un test.
 
 Todo junto: `docker compose up --build` → http://localhost
 
