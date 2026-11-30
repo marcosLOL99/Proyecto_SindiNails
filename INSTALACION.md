@@ -66,7 +66,7 @@ cp .env.example .env
 openssl rand -base64 32
 ```
 
-Abre `.env` y pega el resultado de `openssl` en `JWT_SECRET_KEY=`. El resto de valores sirven tal cual para trabajar en local.
+Abre `.env` y pega el resultado de `openssl` en `JWT_SECRET_KEY=`. El resto de valores sirven tal cual para trabajar en local (con `DATOS_DE_EJEMPLO=true`, la base de datos nueva se llena con datos de ejemplo: ver el paso 6).
 
 - Usa un secreto **nuevo**; no copies el de otro equipo ni el antiguo que quedó en el historial de git.
 - Con un secreto distinto, las sesiones abiertas en el otro equipo no valen aquí: basta con volver a iniciar sesión en la web.
@@ -113,9 +113,11 @@ cd frontend-react
 npm install          # el aviso de que esbuild no ejecutó su script es normal
 cd ..
 
-# Base de datos (la primera vez carga backend-springboot/init-db/dump.sql)
+# Base de datos: MySQL vacío; las tablas las crea Flyway al arrancar el backend
 docker compose up -d db
 ```
+
+> **Si tu volumen de la base de datos es anterior a la Fase 4** (se creó con el antiguo `init-db/dump.sql`), el backend no arranca: Flyway encuentra tablas que no ha creado él ("Found non-empty schema(s) … but no schema history table"). Bórralo y créalo de nuevo, **perdiendo los datos locales** de ese equipo: `docker compose down -v` y después `docker compose up -d db`. Si tu `.env` es de antes, añádele la línea `DATOS_DE_EJEMPLO=true` (está en `.env.example`).
 
 Arranca cada parte en su propia terminal:
 
@@ -127,9 +129,19 @@ cd backend-springboot && ./mvnw spring-boot:run
 cd frontend-react && npm run dev
 ```
 
-Abre **http://localhost:5173**. Al arrancar el backend aparece un WARN sobre `fk_tipo_servicio`: es conocido (peligro nº 2 de `CLAUDE.md`) y no impide arrancar.
+Abre **http://localhost:5173**. Al arrancar, el backend aplica las migraciones que falten (en el log: `Successfully applied … migration`) y comprueba que el esquema coincide con las entidades.
 
-La base de datos de este equipo es nueva: solo tiene los datos del dump. Para tener un admin, regístrate en la web y después:
+Con `DATOS_DE_EJEMPLO=true` en el `.env`, el primer arranque llena la base de datos con datos de ejemplo (`backend-springboot/src/main/resources/db/datos-ejemplo`): el catálogo del salón, tres trabajadoras (una inactiva), turnos de lunes a sábado durante dos semanas desde ese día, unas citas y una ausencia. Cuentas, todas con la contraseña **`sindinails`** (solo para desarrollo):
+
+| Cuenta | Rol |
+|---|---|
+| `admin@sindinails.local` | Administración |
+| `laura@sindinails.local` | Clienta (con citas) |
+| `marta@sindinails.local` | Clienta |
+
+Los turnos se calculan el día de la primera carga: pasadas dos semanas ya no hay huecos libres. Para volver a empezar con datos frescos, `docker compose down -v` (borra los datos locales) y arranca otra vez. Actívalos sobre una base de datos nueva: si ya tiene filas con los mismos ids, esas no se tocan y los datos de ejemplo quedan a medias. Desactivarlos después (`DATOS_DE_EJEMPLO=false`) no impide arrancar: lo ya cargado se queda.
+
+Sin datos de ejemplo (`DATOS_DE_EJEMPLO=false`) la base de datos empieza vacía. Para tener un admin, regístrate en la web y después:
 
 ```bash
 docker exec -it sindinails-db mysql -uuser -ppassword sindinails_db -e "UPDATE usuarios SET role='ADMIN' WHERE email='tu@email.com';"
@@ -155,7 +167,8 @@ Todos los tests deben pasar. El lint tiene 24 problemas que ya existían (peligr
 | Código y `CLAUDE.md` | GitHub | `git push` en un equipo, `git pull` en el otro |
 | `.env` | Solo en cada equipo | Crearlo con el paso 4 |
 | Skills | `~/.claude/skills/` | Paso 5 |
-| Datos de la base de datos | Volumen de Docker de cada equipo | Cada equipo tiene los suyos; parten del dump |
+| Esquema de la base de datos | Migraciones de Flyway, en git | Se aplican solas al arrancar el backend |
+| Datos de la base de datos | Volumen de Docker de cada equipo | Cada equipo tiene los suyos; parten de los datos de ejemplo, que sí van en git |
 | Memoria de Claude Code | `~/.claude/projects/` | No se sincroniza. Las reglas del proyecto están en `CLAUDE.md`, que sí va en git |
 
 Al cambiar de equipo: haz `git push` antes de levantarte y `git pull` al sentarte en el otro.

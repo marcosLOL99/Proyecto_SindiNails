@@ -131,6 +131,23 @@ class TurnosAdminApiTest {
         assertThat(turnosDe(sindi)).containsExactly("2030-01-07 16:00-20:00");
     }
 
+    @Test
+    void un_lote_con_un_descanso_con_solo_una_de_sus_horas_responde_400_y_no_toca_la_semana() throws Exception {
+        datos.turno(sindi, LUNES, "16:00", "20:00");
+        for (String descanso : List.of(
+                "\"horaInicioDescanso\":\"12:00\",\"horaFinDescanso\":null",
+                "\"horaInicioDescanso\":null,\"horaFinDescanso\":\"13:00\"",
+                "\"horaInicioDescanso\":\"12:00\"")) {
+            var r = lote(sindi, """
+                    "0":{"activo":true,"horaInicio":"10:00","horaFin":"14:00",%s}
+                    """.formatted(descanso));
+
+            assertThat(r.getStatusCode()).as(descanso).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(mensaje(r)).isEqualTo("El descanso necesita hora de inicio y de fin.");
+        }
+        assertThat(turnosDe(sindi)).containsExactly("2030-01-07 16:00-20:00");
+    }
+
     // ---------------------------------------------------------------- turnos solapados
 
     @Test
@@ -410,6 +427,133 @@ class TurnosAdminApiTest {
 
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(turnosDe(sindi)).containsExactly("2030-01-07 09:00-14:00", "2030-01-07 15:00-18:00");
+    }
+
+    // ---------------------------------------------------------------- crear, editar y borrar
+
+    @Test
+    void crear_un_turno_responde_201_con_el_turno_y_el_nombre_de_la_trabajadora() throws Exception {
+        ResponseEntity<String> r = crear(sindi, LUNES, "10:00", "14:00");
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        JsonNode turno = json.readTree(r.getBody());
+        assertThat(turno.path("id").isNumber()).isTrue();
+        assertThat(turno.path("trabajadorId").asLong()).isEqualTo(sindi.getId());
+        assertThat(turno.path("trabajadorNombre").asText()).isEqualTo("Sindi");
+        assertThat(turno.path("fecha").asText()).isEqualTo("2030-01-07");
+        assertThat(turno.path("horaInicio").asText()).isEqualTo("10:00:00");
+        assertThat(turno.path("horaFin").asText()).isEqualTo("14:00:00");
+    }
+
+    @Test
+    void crear_un_turno_sin_datos_responde_400_diciendo_que_falta() throws Exception {
+        ResponseEntity<String> r = admin(HttpMethod.POST, "/api/admin/turnos", "{}");
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(mensaje(r)).isEqualTo("La fecha es obligatoria. La hora de fin es obligatoria. "
+                + "La hora de inicio es obligatoria. El ID del trabajador es obligatorio.");
+    }
+
+    @Test
+    void un_turno_en_el_pasado_o_de_una_trabajadora_inactiva_se_permite() throws Exception {
+        Trabajador inactiva = datos.trabajadoraInactiva("Lola");
+
+        assertThat(crear(sindi, LocalDate.of(2020, 1, 6), "10:00", "14:00").getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(crear(inactiva, LUNES, "10:00", "14:00").getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(turnosDe(inactiva)).containsExactly("2030-01-07 10:00-14:00");
+    }
+
+    @Test
+    void con_una_trabajadora_que_no_existe_listar_crear_o_rehacer_la_semana_responde_404() throws Exception {
+        String noExiste = "Trabajador no encontrado con id: 99999999";
+
+        var listar = admin(HttpMethod.GET, "/api/admin/trabajadores/99999999/turnos", null);
+        var crear = admin(HttpMethod.POST, "/api/admin/turnos", """
+                {"trabajadorId":99999999,"fecha":"2030-01-07","horaInicio":"10:00","horaFin":"14:00"}
+                """);
+        var semana = admin(HttpMethod.POST, "/api/admin/turnos/batch", """
+                {"trabajadorId":99999999,"fechaInicioSemana":"2030-01-07","horarios":{}}
+                """);
+
+        for (var r : List.of(listar, crear, semana)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(mensaje(r)).isEqualTo(noExiste);
+        }
+    }
+
+    @Test
+    void editar_un_turno_responde_200_con_el_turno_cambiado() throws Exception {
+        Long id = idDe(crear(sindi, LUNES, "10:00", "14:00"));
+
+        ResponseEntity<String> r = editar(id, sindi, LUNES.plusDays(1), "09:00", "13:00");
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode turno = json.readTree(r.getBody());
+        assertThat(turno.path("id").asLong()).isEqualTo(id);
+        assertThat(turno.path("fecha").asText()).isEqualTo("2030-01-08");
+        assertThat(turno.path("horaInicio").asText()).isEqualTo("09:00:00");
+        assertThat(turnosDe(sindi)).containsExactly("2030-01-08 09:00-13:00");
+    }
+
+    @Test
+    void editar_un_turno_puede_pasarlo_a_otra_trabajadora() throws Exception {
+        Trabajador ana = datos.trabajadora("Ana");
+        Long id = idDe(crear(sindi, LUNES, "10:00", "14:00"));
+
+        ResponseEntity<String> r = editar(id, ana, LUNES, "10:00", "14:00");
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(json.readTree(r.getBody()).path("trabajadorNombre").asText()).isEqualTo("Ana");
+        assertThat(turnosDe(sindi)).isEmpty();
+        assertThat(turnosDe(ana)).containsExactly("2030-01-07 10:00-14:00");
+    }
+
+    @Test
+    void borrar_un_turno_responde_204_y_lo_quita_del_listado() throws Exception {
+        Long id = idDe(crear(sindi, LUNES, "10:00", "14:00"));
+
+        assertThat(admin(HttpMethod.DELETE, "/api/admin/turnos/" + id, null).getStatusCode())
+                .isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(turnosDe(sindi)).isEmpty();
+    }
+
+    @Test
+    void editar_o_borrar_un_turno_que_no_existe_responde_404() throws Exception {
+        for (var r : List.of(editar(99999999L, sindi, LUNES, "10:00", "14:00"),
+                admin(HttpMethod.DELETE, "/api/admin/turnos/99999999", null))) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(mensaje(r)).isEqualTo("Turno no encontrado con id: 99999999");
+        }
+    }
+
+    @Test
+    void editar_un_turno_pasandolo_a_una_trabajadora_que_no_existe_responde_404_y_no_lo_cambia() throws Exception {
+        Long id = idDe(crear(sindi, LUNES, "10:00", "14:00"));
+
+        var r = admin(HttpMethod.PUT, "/api/admin/turnos/" + id, """
+                {"trabajadorId":99999999,"fecha":"2030-01-07","horaInicio":"10:00","horaFin":"14:00"}
+                """);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(mensaje(r)).isEqualTo("Trabajador no encontrado con id: 99999999");
+        assertThat(turnosDe(sindi)).containsExactly("2030-01-07 10:00-14:00");
+    }
+
+    @Test
+    void rehacer_la_semana_responde_201_con_los_turnos_creados_en_orden() throws Exception {
+        ResponseEntity<String> r = lote(sindi, """
+                "0":{"activo":true,"horaInicio":"10:00","horaFin":"14:00"},
+                "1":{"activo":true,"horaInicio":"09:00","horaFin":"18:00","horaInicioDescanso":"13:00","horaFinDescanso":"14:00"}
+                """);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        JsonNode creados = json.readTree(r.getBody());
+        assertThat(StreamSupport.stream(creados.spliterator(), false)
+                .map(n -> n.path("fecha").asText() + " " + n.path("horaInicio").asText() + "-" + n.path("horaFin").asText()
+                        + " " + n.path("trabajadorNombre").asText())
+                .toList())
+                .containsExactly("2030-01-07 10:00:00-14:00:00 Sindi", "2030-01-08 09:00:00-13:00:00 Sindi",
+                        "2030-01-08 14:00:00-18:00:00 Sindi");
     }
 
     // ---------------------------------------------------------------- utilidades

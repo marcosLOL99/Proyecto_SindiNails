@@ -1,5 +1,6 @@
 package com.SindiNails.backend.service;
 
+import com.SindiNails.backend.dto.EditarUsuarioDto;
 import com.SindiNails.backend.dto.UsuarioDto;
 import com.SindiNails.backend.exception.ReglaDeNegocioException;
 import com.SindiNails.backend.exception.ResourceNotFoundException;
@@ -21,6 +22,19 @@ public class UsuarioService {
 
     private final RepositorioUsuario repositorioUsuario;
     private final RepositorioCita repositorioCita;
+
+    /** Los datos de la usuaria que ha iniciado sesión (clienta o administradora). */
+    public UsuarioDto getPerfil(Usuario usuaria) {
+        return convertToDto(usuaria);
+    }
+
+    /** La usuaria cambia su nombre, apellidos y teléfono; el email y el rol no se cambian desde su perfil. */
+    public UsuarioDto editarPerfil(Usuario usuaria, EditarUsuarioDto datos) {
+        usuaria.setNombre(datos.getNombre());
+        usuaria.setApellidos(datos.getApellidos());
+        usuaria.setTelefono(datos.getTelefono());
+        return convertToDto(repositorioUsuario.save(usuaria));
+    }
 
     public List<UsuarioDto> getAllClientes() {
         return repositorioUsuario.findAllByRole(Role.USER).stream()

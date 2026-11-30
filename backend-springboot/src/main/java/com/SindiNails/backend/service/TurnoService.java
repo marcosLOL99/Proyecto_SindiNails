@@ -24,7 +24,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,7 +41,7 @@ public class TurnoService {
 
     public List<TurnoDto> getTurnosByTrabajador(Long trabajadorId) {
         if (!trabajadorRepository.existsById(trabajadorId)) {
-            throw new ResourceNotFoundException("No se encontró el trabajador con ID: " + trabajadorId);
+            throw new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId);
         }
         return turnoRepository.findByTrabajadorIdOrderByFechaAscHoraInicioAsc(trabajadorId).stream()
                 .map(this::mapToDto)
@@ -49,9 +51,7 @@ public class TurnoService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public TurnoDto createTurno(CreateUpdateTurnoDto turnoDto) {
         validarHoras(turnoDto.getHoraInicio(), turnoDto.getHoraFin());
-        bloquearTrabajadoras(turnoDto.getTrabajadorId());
-        Trabajador trabajador = trabajadorRepository.findById(turnoDto.getTrabajadorId())
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el trabajador con ID: " + turnoDto.getTrabajadorId()));
+        Trabajador trabajador = bloquearTrabajadoras(turnoDto.getTrabajadorId()).get(turnoDto.getTrabajadorId());
 
         validarSinSolape(trabajador, turnoDto, null);
 
@@ -70,12 +70,11 @@ public class TurnoService {
     public TurnoDto updateTurno(Long id, CreateUpdateTurnoDto turnoDto) {
         validarHoras(turnoDto.getHoraInicio(), turnoDto.getHoraFin());
         Turno turno = turnoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el turno con ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Turno no encontrado con id: " + id));
 
-        bloquearTrabajadoras(turno.getTrabajador().getId(), turnoDto.getTrabajadorId());
+        Trabajador trabajador = bloquearTrabajadoras(turno.getTrabajador().getId(), turnoDto.getTrabajadorId())
+                .get(turnoDto.getTrabajadorId());
         releerTrasBloquear(turno, turno.getTrabajador().getId(), turnoDto.getTrabajadorId());
-        Trabajador trabajador = trabajadorRepository.findById(turnoDto.getTrabajadorId())
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el trabajador con ID: " + turnoDto.getTrabajadorId()));
 
         validarSinSolape(trabajador, turnoDto, id);
 
@@ -100,7 +99,7 @@ public class TurnoService {
     public List<TurnoDto> createTurnoBatch(CreateTurnoBatchDto batchDto) {
         batchDto.getHorarios().forEach(TurnoService::validarDia);
         Trabajador trabajador = trabajadorRepository.findByIdBloqueando(batchDto.getTrabajadorId())
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el trabajador con ID: " + batchDto.getTrabajadorId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + batchDto.getTrabajadorId()));
 
         List<Turno> nuevosTurnos = new ArrayList<>();
         batchDto.getHorarios().forEach((diaIndex, horario) -> {
@@ -130,8 +129,7 @@ public class TurnoService {
         List<Turno> turnosExistentes = trabajador.getTurnos().stream()
                 .filter(t -> !t.getFecha().isBefore(batchDto.getFechaInicioSemana()) && !t.getFecha().isAfter(fechaFinSemana))
                 .collect(Collectors.toList());
-        trabajador.getTurnos().removeAll(turnosExistentes);
-        turnoRepository.deleteAll(turnosExistentes);
+        trabajador.getTurnos().removeAll(turnosExistentes); // orphanRemoval: se borran al guardar
 
         List<Turno> turnosGuardados = turnoRepository.saveAll(nuevosTurnos);
         return turnosGuardados.stream()
@@ -142,7 +140,7 @@ public class TurnoService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteTurno(Long id) {
         Turno turno = turnoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el turno con ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Turno no encontrado con id: " + id));
         Long trabajadorId = turno.getTrabajador().getId();
         bloquearTrabajadoras(trabajadorId);
         releerTrasBloquear(turno, trabajadorId);
@@ -157,11 +155,15 @@ public class TurnoService {
      * Las transacciones que lo usan son READ COMMITTED: leen el turno antes de saber qué trabajadora bloquear,
      * y con REPEATABLE READ esa primera lectura fijaría la foto de los datos y no verían la cita que una
      * reserva acaba de guardar mientras esperaban.
+     *
+     * @return las trabajadoras bloqueadas, por id (404 si alguna no existe)
      */
-    private void bloquearTrabajadoras(Long... trabajadorIds) {
+    private Map<Long, Trabajador> bloquearTrabajadoras(Long... trabajadorIds) {
+        Map<Long, Trabajador> bloqueadas = new HashMap<>();
         java.util.Arrays.stream(trabajadorIds).distinct().sorted().forEach(id ->
-                trabajadorRepository.findByIdBloqueando(id)
-                        .orElseThrow(() -> new ResourceNotFoundException("No se encontró el trabajador con ID: " + id)));
+                bloqueadas.put(id, trabajadorRepository.findByIdBloqueando(id)
+                        .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + id))));
+        return bloqueadas;
     }
 
     /**
@@ -173,7 +175,7 @@ public class TurnoService {
         try {
             entityManager.refresh(turno);
         } catch (EntityNotFoundException e) {
-            throw new ResourceNotFoundException("No se encontró el turno con ID: " + turno.getId());
+            throw new ResourceNotFoundException("Turno no encontrado con id: " + turno.getId());
         }
         if (!java.util.Arrays.asList(trabajadorasBloqueadas).contains(turno.getTrabajador().getId())) {
             throw new ReglaDeNegocioException("El turno ha cambiado mientras se guardaba. Vuelve a intentarlo.");
@@ -246,7 +248,10 @@ public class TurnoService {
             throw new PeticionNoValidaException("Un día activo necesita hora de inicio y de fin.");
         }
         validarHoras(dia.getHoraInicio(), dia.getHoraFin());
-        if (dia.getHoraInicioDescanso() != null && dia.getHoraFinDescanso() != null) {
+        if ((dia.getHoraInicioDescanso() == null) != (dia.getHoraFinDescanso() == null)) {
+            throw new PeticionNoValidaException("El descanso necesita hora de inicio y de fin.");
+        }
+        if (dia.getHoraInicioDescanso() != null) {
             boolean dentro = dia.getHoraInicioDescanso().isAfter(dia.getHoraInicio())
                     && dia.getHoraFinDescanso().isAfter(dia.getHoraInicioDescanso())
                     && dia.getHoraFin().isAfter(dia.getHoraFinDescanso());

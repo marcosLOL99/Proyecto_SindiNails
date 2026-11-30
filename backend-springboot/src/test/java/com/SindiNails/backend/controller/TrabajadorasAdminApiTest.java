@@ -58,6 +58,22 @@ class TrabajadorasAdminApiTest {
         return http.exchange(url, metodo, new HttpEntity<>(cuerpo, h), String.class);
     }
 
+    /** "Borrar" una trabajadora la desactiva: sigue en el panel (con sus citas) pero ya no se puede reservar con ella. */
+    @Test
+    void borrar_una_trabajadora_responde_204_la_desactiva_y_deja_de_salir_para_reservar() throws Exception {
+        var lola = datos.trabajadora("Lola");
+
+        var r = peticion(HttpMethod.DELETE, "/api/admin/trabajadores/" + lola.getId(), null);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        JsonNode enElPanel = java.util.stream.StreamSupport.stream(
+                        json.readTree(peticion(HttpMethod.GET, "/api/admin/trabajadores", null).getBody()).spliterator(), false)
+                .filter(n -> n.path("id").asLong() == lola.getId()).findFirst().orElseThrow();
+        assertThat(enElPanel.path("activo").asBoolean()).isFalse();
+        assertThat(http.getForEntity("/api/trabajadores", String.class).getBody())
+                .doesNotContain("\"id\":" + lola.getId() + ",");
+    }
+
     private JsonNode trabajadora(long id, String nombre, String apellidos, boolean activo) throws Exception {
         return json.readTree("""
                 {"id":%d,"nombre":"%s","apellidos":"%s","activo":%b}""".formatted(id, nombre, apellidos, activo));

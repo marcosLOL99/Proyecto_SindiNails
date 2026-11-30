@@ -201,4 +201,57 @@ class ErroresApiTest {
             assertThat(r.getStatusCode()).as("mes " + mes).isEqualTo(HttpStatus.OK);
         }
     }
+
+    @Test
+    void un_anio_fuera_de_rango_responde_400_con_el_mensaje() throws Exception {
+        for (int anio : new int[]{-5, 0, 9_999, 1_000_000_000}) {
+            var r = peticion(HttpMethod.GET,
+                    "/api/citas/dias-no-disponibles?trabajadorId=1&servicioId=1&mes=2&anio=" + anio, null, null);
+
+            assertThat(r.getStatusCode()).as("año " + anio).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(mensaje(r)).isEqualTo("El año debe estar entre 1 y 9998.");
+        }
+    }
+
+    /** Por lo mismo que en los días no disponibles: el fin del 9999-12-31 ya es 10000, que MySQL no admite. */
+    @Test
+    void pedir_huecos_o_reservar_en_el_anio_9999_responde_400_con_el_mensaje() throws Exception {
+        var sindi = datos.trabajadora("Sindi");
+        var servicio = datos.servicio("Semipermanente", 60);
+        datos.turno(sindi, java.time.LocalDate.of(9999, 12, 31), "10:00", "14:00");
+
+        var huecos = peticion(HttpMethod.GET, "/api/citas/disponibilidad?trabajadorId=" + sindi.getId()
+                + "&servicioId=" + servicio.getId() + "&fecha=9999-12-31", null, null);
+        var reserva = peticion(HttpMethod.POST, "/api/citas", usuario(Role.USER), """
+                {"idServicio":%d,"idTrabajador":%d,"fechaHoraInicio":"9999-12-31T10:00:00"}
+                """.formatted(servicio.getId(), sindi.getId()));
+
+        for (var r : java.util.List.of(huecos, reserva)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(mensaje(r)).isEqualTo("El año debe estar entre 1 y 9998.");
+        }
+    }
+
+    @Test
+    void pedir_huecos_el_ultimo_dia_de_9998_es_valido() {
+        var sindi = datos.trabajadora("Sindi");
+        var servicio = datos.servicio("Semipermanente", 60);
+
+        var r = peticion(HttpMethod.GET, "/api/citas/disponibilidad?trabajadorId=" + sindi.getId()
+                + "&servicioId=" + servicio.getId() + "&fecha=9998-12-31", null, null);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void los_anios_1_y_9998_son_validos() {
+        var sindi = datos.trabajadora("Sindi");
+        var servicio = datos.servicio("Semipermanente", 60);
+        for (String anioYMes : new String[]{"anio=1&mes=1", "anio=9998&mes=12"}) {
+            var r = peticion(HttpMethod.GET, "/api/citas/dias-no-disponibles?trabajadorId=" + sindi.getId()
+                    + "&servicioId=" + servicio.getId() + "&" + anioYMes, null, null);
+
+            assertThat(r.getStatusCode()).as(anioYMes).isEqualTo(HttpStatus.OK);
+        }
+    }
 }
