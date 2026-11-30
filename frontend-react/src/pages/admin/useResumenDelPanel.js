@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { format } from "date-fns";
 
 import { listarClientas } from "@/services/clientas";
 import { citasDeLaSemana, listarCitas } from "@/services/citas";
@@ -29,8 +30,8 @@ export function useResumenDelPanel() {
         ]);
 
         const ahora = new Date();
-        // Ojo: es la fecha en UTC (entre las 00:00 y la 01:00/02:00 todavía es ayer).
-        const hoy = new Date().toISOString().split("T")[0];
+        // Hoy en hora local (toISOString() daría la fecha en UTC: a las 00:30 todavía sería ayer).
+        const hoy = format(ahora, "yyyy-MM-dd");
         const citasHoy = citas
           .filter((c) => c && c.fechaHoraInicio && c.fechaHoraInicio.startsWith(hoy))
           .sort((a, b) => new Date(a.fechaHoraInicio) - new Date(b.fechaHoraInicio));

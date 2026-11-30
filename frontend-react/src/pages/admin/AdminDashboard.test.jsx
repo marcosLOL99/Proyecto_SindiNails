@@ -105,13 +105,13 @@ describe("Panel: resumen", () => {
     expect(screen.getByText("No hay más citas programadas para hoy.")).toBeInTheDocument();
   });
 
-  // CARACTERIZACIÓN — SOSPECHOSO: "hoy" sale de toISOString() (UTC). A las 00:30 de
-  // Madrid, para el panel "hoy" todavía es ayer.
-  it("caracteriza: a las 00:30, cuenta las citas de ayer como las de hoy", async () => {
+  // Antes "hoy" salía de toISOString() (UTC): a las 00:30 de Madrid todavía era ayer.
+  it("a las 00:30, las citas de hoy son las del día en el salón, no las de ayer", async () => {
     vi.setSystemTime(new Date("2030-01-14T00:30:00"));
     abrirPanelAdmin("/admin");
 
-    expect(await indicador("Citas para Hoy")).toBe("Citas para Hoy1");
-    expect(screen.getByText("No hay más citas programadas para hoy.")).toBeInTheDocument();
+    expect(await indicador("Citas para Hoy")).toBe("Citas para Hoy3");
+    expect(screen.getByText("Ana Pérez")).toBeInTheDocument();
+    expect(screen.queryByText("Rosa Pérez")).not.toBeInTheDocument();
   });
 });
