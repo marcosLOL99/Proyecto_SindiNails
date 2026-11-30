@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PlusCircle, Edit, Trash2, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 const initialHorarioState = Array(7).fill(null).map(() => ({
@@ -97,7 +98,7 @@ export default function AdminGestionTurnos() {
             });
         }
       })
-      .catch(error => console.error("Error al guardar los turnos:", error));
+      .catch(error => toast.error(error.response?.data?.message || 'No se pudieron guardar los turnos.'));
   };
 
   const handleEliminarTurno = (id) => {
@@ -112,7 +113,7 @@ export default function AdminGestionTurnos() {
         }
         setTurnosPorSemana(newTurnosPorSemana);
       })
-      .catch(error => console.error("Error al eliminar el turno:", error));
+      .catch(error => toast.error(error.response?.data?.message || 'No se pudo eliminar el turno.'));
   };
 
   const [semanaSeleccionada, setSemanaSeleccionada] = useState(new Date());

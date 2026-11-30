@@ -154,4 +154,101 @@ describe("Panel: turnos", () => {
     expect(filaCon("martes, 15 de enero")).toBeInTheDocument();
   });
 
+  describe("errores (antes solo se escribían en la consola)", () => {
+    const guardarLunesDe10a18 = async (usuaria) => {
+      await usuaria.click(screen.getByRole("button", { name: /Añadir\/Editar Turnos de una Semana/ }));
+      const dialogo = await screen.findByRole("dialog", { name: "Gestionar Turnos para la Semana" });
+      await usuaria.click(diaDeLaSemana("lunes"));
+      await usuaria.type(within(dialogo).getAllByLabelText("Inicio")[0], "10:00");
+      await usuaria.type(within(dialogo).getAllByLabelText("Fin")[0], "18:00");
+      await usuaria.click(within(dialogo).getByRole("button", { name: "Guardar" }));
+    };
+
+    const borrarElTurnoDelLunes = async (usuaria) => {
+      await usuaria.click(
+        screen.getByRole("button", { name: "Eliminar turno del lunes, 14 de enero" }),
+      );
+      await usuaria.click(await screen.findByRole("button", { name: "Eliminar" }));
+    };
+
+    it("si no se puede guardar la semana (409), muestra el mensaje y no cierra el formulario", async () => {
+      server.use(
+        http.post("*/api/admin/turnos/batch", () =>
+          HttpResponse.json(
+            {
+              message:
+                "Hay citas sin cancelar que quedarían fuera del horario de la trabajadora. Muévelas o cancélalas antes.",
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+      const usuaria = userEvent.setup();
+      abrirPanelAdmin("/admin/turnos");
+      await screen.findByRole("heading", { name: "Semana del 14 de enero" });
+
+      await guardarLunesDe10a18(usuaria);
+
+      expect(
+        await screen.findByText(
+          "Hay citas sin cancelar que quedarían fuera del horario de la trabajadora. Muévelas o cancélalas antes.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("dialog", { name: "Gestionar Turnos para la Semana" }),
+      ).toBeInTheDocument();
+    });
+
+    it("si guardar la semana falla sin mensaje, muestra uno genérico", async () => {
+      server.use(
+        http.post("*/api/admin/turnos/batch", () => new HttpResponse(null, { status: 500 })),
+      );
+      const usuaria = userEvent.setup();
+      abrirPanelAdmin("/admin/turnos");
+      await screen.findByRole("heading", { name: "Semana del 14 de enero" });
+
+      await guardarLunesDe10a18(usuaria);
+
+      expect(await screen.findByText("No se pudieron guardar los turnos.")).toBeInTheDocument();
+    });
+
+    it("si no se puede borrar un turno (409), muestra el mensaje y el turno sigue", async () => {
+      server.use(
+        http.delete("*/api/admin/turnos/:id", () =>
+          HttpResponse.json(
+            {
+              message:
+                "Hay citas sin cancelar que quedarían fuera del horario de la trabajadora. Muévelas o cancélalas antes.",
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+      const usuaria = userEvent.setup();
+      abrirPanelAdmin("/admin/turnos");
+      await screen.findByRole("heading", { name: "Semana del 14 de enero" });
+
+      await borrarElTurnoDelLunes(usuaria);
+
+      expect(
+        await screen.findByText(
+          "Hay citas sin cancelar que quedarían fuera del horario de la trabajadora. Muévelas o cancélalas antes.",
+        ),
+      ).toBeInTheDocument();
+      expect(filaCon("lunes, 14 de enero")).toBeInTheDocument();
+    });
+
+    it("si borrar un turno falla sin mensaje, muestra uno genérico", async () => {
+      server.use(
+        http.delete("*/api/admin/turnos/:id", () => new HttpResponse(null, { status: 500 })),
+      );
+      const usuaria = userEvent.setup();
+      abrirPanelAdmin("/admin/turnos");
+      await screen.findByRole("heading", { name: "Semana del 14 de enero" });
+
+      await borrarElTurnoDelLunes(usuaria);
+
+      expect(await screen.findByText("No se pudo eliminar el turno.")).toBeInTheDocument();
+    });
+  });
 });
