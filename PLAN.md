@@ -48,9 +48,11 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 **Objetivo:** fijar con tests lo que puede hacer cada usuaria y sanear la lógica, para que el rediseño solo toque la presentación. Hoy el frontend tiene solo 2 archivos de test.
 
-- [ ] 5.1 Tests de autenticación con MSW y providers reales: login, registro, cerrar sesión, `ProtectedRoute` y `AdminRoute`.
+- [x] 5.1 Tests de autenticación con MSW y providers reales: login, registro, cerrar sesión, `ProtectedRoute` y `AdminRoute`.
 - [ ] 5.2 Corregir: `AuthContext` registra un interceptor de axios nuevo en cada render (peligro 7). Primero un test que lo detecte.
-- [ ] 5.3 Corregir: con un token caducado, el interceptor 401 echa a la clienta a `/login` también desde las páginas públicas (decidir con el usuario qué debe pasar).
+- [ ] 5.3 Corregir: con un token caducado, el interceptor 401 echa a la clienta a `/login` también desde las páginas públicas (decidir con el usuario qué debe pasar). Decidir también los dos casos que fijó el 5.1 como sospechosos:
+  - Cerrar sesión desde el área privada acaba en `/login` y no en el inicio (`ProtectedRoute` redirige antes que el `navigate("/")` de la `Navbar`). Test en `Navbar.test.jsx`.
+  - Con un token guardado y `/users/me` fallando con algo que no es 401 (por ejemplo 500), la sesión sigue "iniciada" sin datos de la usuaria (saludo "Hola, "). Test en `ProtectedRoute.test.jsx`.
 - [ ] 5.4 Tests del flujo de la clienta: ver servicios, reservar (días no disponibles, huecos, confirmar, error 409 con mensaje), ver y cancelar sus citas, editar el perfil.
 - [ ] 5.5 Tests del panel de administración: citas, servicios, trabajadoras, turnos, ausencias y clientas (lo principal de cada una). **Prioridad:** la página de turnos (`AdminGestionTurnos.jsx`) solo escribe los errores en la consola; desde la Fase 3 guardar la semana o borrar un turno puede responder 400/409 con mensaje (por ejemplo, si deja citas fuera de turno) y la administración no ve nada: mostrar el mensaje. En clientas, al borrar, mostrar el mensaje del backend ("No se puede borrar una clienta con citas.") en vez de "No se pudo desactivar el cliente." (el texto habla de desactivar, pero se borra).
 - [ ] 5.6 Refactor: todas las llamadas HTTP en `services/` sobre `apiClient`; formularios con react-hook-form + zod; lógica de las páginas en hooks, separada del markup.

@@ -1,0 +1,70 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+
+import {
+  administradora,
+  clienta,
+  iniciarSesionComo,
+  renderizarApp,
+} from "../test/autenticacion.jsx";
+
+let usuariaActual;
+
+const server = setupServer(http.get("*/api/users/me", () => HttpResponse.json(usuariaActual)));
+
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => {
+  server.resetHandlers();
+  usuariaActual = undefined;
+});
+afterAll(() => server.close());
+
+describe("AdminRoute (panel de administración)", () => {
+  it("sin sesión iniciada, lleva al inicio", async () => {
+    renderizarApp("/admin");
+
+    expect(await screen.findByRole("heading", { name: "Inicio" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Panel de administración" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("una clienta no entra: la lleva al inicio", async () => {
+    usuariaActual = clienta;
+    iniciarSesionComo("USER");
+    renderizarApp("/admin");
+
+    expect(await screen.findByRole("heading", { name: "Inicio" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Panel de administración" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("la administradora entra en el panel y ve el enlace al panel de administración", async () => {
+    usuariaActual = administradora;
+    iniciarSesionComo("ADMIN");
+    const usuaria = userEvent.setup();
+    renderizarApp("/admin");
+
+    expect(
+      await screen.findByRole("heading", { name: "Panel de administración" }),
+    ).toBeInTheDocument();
+
+    await usuaria.click(await screen.findByRole("button", { name: /Hola, Sindi/ }));
+    expect(await screen.findByRole("menuitem", { name: "Panel Admin" })).toBeInTheDocument();
+  });
+
+  it("la clienta no ve el enlace al panel de administración en su menú", async () => {
+    usuariaActual = clienta;
+    iniciarSesionComo("USER");
+    const usuaria = userEvent.setup();
+    renderizarApp("/dashboard");
+
+    await usuaria.click(await screen.findByRole("button", { name: /Hola, Laura/ }));
+    expect(await screen.findByRole("menuitem", { name: "Mi Panel" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Panel Admin" })).not.toBeInTheDocument();
+  });
+});
