@@ -268,20 +268,20 @@ public class CitaService {
         if (anio < 1 || anio > 9998) {
             throw new PeticionNoValidaException("El año debe estar entre 1 y 9998.");
         }
+        Trabajador trabajador = repositorioTrabajador.findById(trabajadorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId));
+        ServicioLocal servicio = repositorioServicios.findById(servicioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Servicio no encontrado con id: " + servicioId));
         LocalDate primerDia = LocalDate.of(anio, mes, 1).with(DayOfWeek.MONDAY);
         LocalDate finDeLaRejilla = primerDia.plusDays(DIAS_DE_LA_REJILLA); // exclusivo
         LocalDate hoy = LocalDate.now(clock);
         LocalDate primerDiaPorMirar = primerDia.isBefore(hoy) ? hoy : primerDia;
         if (!primerDiaPorMirar.isBefore(finDeLaRejilla)) {
-            // Toda la rejilla ya ha pasado: no se consulta nada (ni siquiera si la trabajadora existe).
+            // Toda la rejilla ya ha pasado: no hace falta consultar turnos, citas ni bloqueos.
             return primerDia.datesUntil(finDeLaRejilla).toList();
         }
         List<LocalDate> diasNoDisponibles = new ArrayList<>(primerDia.datesUntil(primerDiaPorMirar).toList());
 
-        Trabajador trabajador = repositorioTrabajador.findById(trabajadorId)
-                .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId));
-        ServicioLocal servicio = repositorioServicios.findById(servicioId)
-                .orElseThrow(() -> new ResourceNotFoundException("Servicio no encontrado con id: " + servicioId));
         LocalDateTime desde = primerDiaPorMirar.atStartOfDay();
         LocalDateTime hasta = finDeLaRejilla.atStartOfDay();
         Map<LocalDate, List<Turno>> turnosPorDia = turnoRepository

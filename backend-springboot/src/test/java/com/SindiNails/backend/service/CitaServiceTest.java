@@ -739,10 +739,21 @@ class CitaServiceTest {
                     .hasMessage("Trabajador no encontrado con id: 999999");
         }
 
-        /** Comportamiento actual, poco lógico: en un mes ya pasado no se comprueba la trabajadora (ver PLAN 4.4b). */
         @Test
-        void en_un_mes_pasado_no_comprueba_si_la_trabajadora_existe() {
-            assertThat(citaService.getDiasNoDisponibles(999_999L, manicura60.getId(), 2029, 10)).hasSize(42);
+        void en_un_mes_pasado_una_trabajadora_o_un_servicio_que_no_existen_tambien_responden_404() {
+            assertThatThrownBy(() -> citaService.getDiasNoDisponibles(999_999L, manicura60.getId(), 2029, 10))
+                    .isExactlyInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage("Trabajador no encontrado con id: 999999");
+            assertThatThrownBy(() -> citaService.getDiasNoDisponibles(sindi.getId(), 999_999L, 2029, 10))
+                    .isExactlyInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage("Servicio no encontrado con id: 999999");
+        }
+
+        @Test
+        void en_un_mes_pasado_todos_los_dias_de_la_rejilla_estan_no_disponibles() {
+            datos.turno(sindi, LocalDate.of(2029, 10, 10), "10:00", "12:00");
+
+            assertThat(citaService.getDiasNoDisponibles(sindi.getId(), manicura60.getId(), 2029, 10)).hasSize(42);
         }
 
         private List<LocalDate> diasDisponibles(Trabajador trabajadora, int anio, int mes) {
