@@ -131,6 +131,23 @@ class TurnosAdminApiTest {
         assertThat(turnosDe(sindi)).containsExactly("2030-01-07 16:00-20:00");
     }
 
+    @Test
+    void un_lote_con_un_descanso_con_solo_una_de_sus_horas_responde_400_y_no_toca_la_semana() throws Exception {
+        datos.turno(sindi, LUNES, "16:00", "20:00");
+        for (String descanso : List.of(
+                "\"horaInicioDescanso\":\"12:00\",\"horaFinDescanso\":null",
+                "\"horaInicioDescanso\":null,\"horaFinDescanso\":\"13:00\"",
+                "\"horaInicioDescanso\":\"12:00\"")) {
+            var r = lote(sindi, """
+                    "0":{"activo":true,"horaInicio":"10:00","horaFin":"14:00",%s}
+                    """.formatted(descanso));
+
+            assertThat(r.getStatusCode()).as(descanso).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(mensaje(r)).isEqualTo("El descanso necesita hora de inicio y de fin.");
+        }
+        assertThat(turnosDe(sindi)).containsExactly("2030-01-07 16:00-20:00");
+    }
+
     // ---------------------------------------------------------------- turnos solapados
 
     @Test

@@ -248,7 +248,10 @@ public class TurnoService {
             throw new PeticionNoValidaException("Un día activo necesita hora de inicio y de fin.");
         }
         validarHoras(dia.getHoraInicio(), dia.getHoraFin());
-        if (dia.getHoraInicioDescanso() != null && dia.getHoraFinDescanso() != null) {
+        if ((dia.getHoraInicioDescanso() == null) != (dia.getHoraFinDescanso() == null)) {
+            throw new PeticionNoValidaException("El descanso necesita hora de inicio y de fin.");
+        }
+        if (dia.getHoraInicioDescanso() != null) {
             boolean dentro = dia.getHoraInicioDescanso().isAfter(dia.getHoraInicio())
                     && dia.getHoraFinDescanso().isAfter(dia.getHoraInicioDescanso())
                     && dia.getHoraFin().isAfter(dia.getHoraFinDescanso());
