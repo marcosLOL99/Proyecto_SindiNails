@@ -36,7 +36,6 @@ const AdminGestionTrabajadores = () => {
     nombreFiltro,
     setNombreFiltro,
     recargar,
-    recargarFestivos,
     seleccionada: selectedTrabajadorAusencias,
     ausencias,
     verAusencias,
@@ -72,7 +71,6 @@ const AdminGestionTrabajadores = () => {
     if (selectedTrabajadorAusencias) {
       handleViewAusencias(selectedTrabajadorAusencias);
     }
-    recargarFestivos();
   };
 
   const handleFestivoSave = () => {

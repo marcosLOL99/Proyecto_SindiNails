@@ -65,10 +65,6 @@ export function useGestionTrabajadoras() {
     setAusencias([]);
   };
 
-  const recargarFestivos = async () => {
-    setFestivosGlobales(await listarFestivos());
-  };
-
   // La deja inactiva y recarga la lista. Si el backend lo rechaza, lanza el error.
   const desactivar = async (id) => {
     await desactivarTrabajadora(id);
@@ -93,7 +89,6 @@ export function useGestionTrabajadoras() {
     nombreFiltro,
     setNombreFiltro,
     recargar,
-    recargarFestivos,
     seleccionada,
     ausencias,
     verAusencias,
