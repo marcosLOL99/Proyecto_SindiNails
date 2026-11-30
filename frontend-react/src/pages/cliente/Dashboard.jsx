@@ -18,10 +18,19 @@ export default function Dashboard() {
 
   const { proximasCitas, historialCitas, loadingCitas, errorCitas, cancelar } = useMisCitas(user);
 
-  if (loading || !user) {
+  if (loading) {
     return (
       <div className="flex justify-center items-center h-screen">
         <Loader2 className="h-12 w-12 animate-spin text-cyan-600" />
+      </div>
+    );
+  }
+
+  // Con sesión pero sin sus datos (falló /users/me con algo que no es 401).
+  if (!user) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <p className="text-red-600">No se pudieron cargar tus datos. Recarga la página o inténtalo más tarde.</p>
       </div>
     );
   }

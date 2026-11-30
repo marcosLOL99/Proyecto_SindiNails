@@ -83,6 +83,15 @@ describe("Panel de la clienta", () => {
     expect(screen.getByText("600111222")).toBeInTheDocument();
   });
 
+  it("si no se pueden cargar sus datos (error que no es 401), lo dice en vez de quedarse cargando", async () => {
+    server.use(http.get("*/api/users/me", () => new HttpResponse(null, { status: 500 })));
+    abrirPanel();
+
+    expect(
+      await screen.findByText("No se pudieron cargar tus datos. Recarga la página o inténtalo más tarde."),
+    ).toBeInTheDocument();
+  });
+
   it("separa las próximas citas del historial (las pasadas y las canceladas)", async () => {
     abrirPanel();
     await screen.findByText("Semipermanente");
