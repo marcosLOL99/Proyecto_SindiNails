@@ -17,8 +17,9 @@ apiClient.interceptors.request.use(
   }
 );
 
+// Registra el interceptor de sesión caducada y devuelve la función que lo retira.
 export const setupInterceptors = (logout) => {
-  apiClient.interceptors.response.use(
+  const id = apiClient.interceptors.response.use(
     (response) => {
       return response;
     },
@@ -32,4 +33,5 @@ export const setupInterceptors = (logout) => {
       return Promise.reject(error);
     }
   );
+  return () => apiClient.interceptors.response.eject(id);
 };

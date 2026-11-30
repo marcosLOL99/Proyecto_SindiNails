@@ -1,5 +1,6 @@
 // Utilidades comunes de los tests de autenticación: tokens de prueba, usuarias y la
 // aplicación montada con los providers y los componentes de rutas reales.
+import { StrictMode } from "react";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 
@@ -38,8 +39,8 @@ export const administradora = {
 
 export const iniciarSesionComo = (role) => localStorage.setItem("token", tokenDe(role));
 
-// Las páginas de inicio, de la clienta y del panel se sustituyen por un encabezado:
-// estos tests solo prueban quién llega a cada sitio.
+// Se monta como en main.jsx, con StrictMode. Las páginas de inicio, de la clienta y del
+// panel se sustituyen por un encabezado: estos tests solo prueban quién llega a cada sitio.
 export const renderizarApp = (rutaInicial) => {
   const router = createMemoryRouter(
     [
@@ -69,9 +70,11 @@ export const renderizarApp = (rutaInicial) => {
   );
 
   render(
-    <AuthProvider>
-      <RouterProvider router={router} />
-    </AuthProvider>,
+    <StrictMode>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </StrictMode>,
   );
 
   return router;

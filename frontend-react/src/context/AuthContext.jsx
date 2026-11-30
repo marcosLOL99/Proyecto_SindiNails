@@ -70,9 +70,7 @@ export const AuthProvider = ({ children }) => {
     setUser(response.data);
   };
 
-  useEffect(() => {
-    setupInterceptors(logout);
-  }, [logout]);
+  useEffect(() => setupInterceptors(logout), [logout]);
 
   const value = {
     token,
