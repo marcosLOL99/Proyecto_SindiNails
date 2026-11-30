@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { toast } from 'sonner';
+import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 
 const baseSchema = {
@@ -34,7 +35,8 @@ const FormularioAusencia = ({ onSave, onCancel, tipoBloqueo = 'TRABAJADOR' }) =>
     resolver: zodResolver(formSchema),
     defaultValues: {
       trabajadorId: '',
-      fechaInicio: new Date().toISOString().split('T')[0],
+      // Hoy en hora local (toISOString() daría la fecha en UTC).
+      fechaInicio: format(new Date(), 'yyyy-MM-dd'),
       horaInicio: '09:00',
       fechaFin: '',
       horaFin: '20:00',

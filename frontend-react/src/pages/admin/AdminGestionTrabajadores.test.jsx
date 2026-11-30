@@ -293,9 +293,9 @@ describe("Panel: trabajadoras", () => {
     expect(screen.getByRole("dialog", { name: "Registrar Nueva Ausencia" })).toBeInTheDocument();
   });
 
-  // CARACTERIZACIÓN — SOSPECHOSO: la fecha de inicio por defecto sale de toISOString(), en
-  // UTC: entre las 00:00 y la 01:00 (02:00 en verano) propone el día anterior.
-  it("caracteriza: a las 00:30, la fecha de inicio por defecto es la del día anterior", async () => {
+  // Antes salía de toISOString() (UTC): entre las 00:00 y la 01:00 (02:00 en verano)
+  // proponía el día anterior.
+  it("la fecha de inicio por defecto es la de hoy en el salón, también a las 00:30", async () => {
     vi.setSystemTime(new Date("2030-01-14T00:30:00"));
     const usuaria = userEvent.setup();
     abrirPanelAdmin("/admin/trabajadores");
@@ -303,7 +303,7 @@ describe("Panel: trabajadoras", () => {
     await usuaria.click(await screen.findByRole("button", { name: "Añadir Ausencia" }));
     const dialogo = await screen.findByRole("dialog", { name: "Registrar Nueva Ausencia" });
 
-    expect(within(dialogo).getByLabelText("Fecha Inicio")).toHaveValue("2030-01-13");
+    expect(within(dialogo).getByLabelText("Fecha Inicio")).toHaveValue("2030-01-14");
   });
 
   it("registra un festivo para todo el salón (sin trabajadora)", async () => {
