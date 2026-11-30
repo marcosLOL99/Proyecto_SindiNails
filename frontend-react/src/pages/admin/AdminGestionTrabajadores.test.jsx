@@ -58,7 +58,6 @@ const server = setupServer(
     );
     return HttpResponse.json({});
   }),
-  // El backend no la borra: la desactiva.
   http.delete("*/api/admin/trabajadores/:id", ({ params }) => {
     borrados.push(`trabajadora ${params.id}`);
     trabajadoras = trabajadoras.map((t) =>
@@ -149,22 +148,50 @@ describe("Panel: trabajadoras", () => {
     await waitFor(() => expect(filaCon("Marta López")).toHaveTextContent("Inactivo"));
   });
 
-  // CARACTERIZACIÓN — SOSPECHOSO: el diálogo dice que se elimina permanentemente, pero el
-  // backend solo la desactiva (sigue en la lista como "Inactivo").
-  it("caracteriza: 'eliminar' una trabajadora la deja inactiva", async () => {
+  it("desactiva una trabajadora tras confirmarlo (sigue en la lista como inactiva)", async () => {
     const usuaria = userEvent.setup();
     abrirPanelAdmin("/admin/trabajadores");
 
-    await usuaria.click(await screen.findByRole("button", { name: "Eliminar Marta López" }));
+    await usuaria.click(await screen.findByRole("button", { name: "Desactivar Marta López" }));
     const confirmacion = await screen.findByRole("alertdialog", { name: "¿Estás seguro?" });
     expect(
-      within(confirmacion).getByText("Esta acción eliminará permanentemente al trabajador."),
+      within(confirmacion).getByText(
+        "La trabajadora quedará inactiva y no se podrá reservar con ella.",
+      ),
     ).toBeInTheDocument();
-    await usuaria.click(within(confirmacion).getByRole("button", { name: "Eliminar" }));
+    await usuaria.click(within(confirmacion).getByRole("button", { name: "Desactivar" }));
 
-    expect(await screen.findByText("Trabajador eliminado con éxito")).toBeInTheDocument();
+    expect(await screen.findByText("Trabajadora desactivada.")).toBeInTheDocument();
     expect(borrados).toEqual(["trabajadora 4"]);
     await waitFor(() => expect(filaCon("Marta López")).toHaveTextContent("Inactivo"));
+  });
+
+  it("si no se puede desactivar, muestra el mensaje del backend", async () => {
+    server.use(
+      http.delete("*/api/admin/trabajadores/:id", () =>
+        HttpResponse.json({ message: "Trabajador no encontrado con id: 4" }, { status: 404 }),
+      ),
+    );
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/trabajadores");
+
+    await usuaria.click(await screen.findByRole("button", { name: "Desactivar Marta López" }));
+    await usuaria.click(await screen.findByRole("button", { name: "Desactivar" }));
+
+    expect(await screen.findByText("Trabajador no encontrado con id: 4")).toBeInTheDocument();
+  });
+
+  it("si desactivar falla sin mensaje, muestra uno genérico", async () => {
+    server.use(
+      http.delete("*/api/admin/trabajadores/:id", () => new HttpResponse(null, { status: 500 })),
+    );
+    const usuaria = userEvent.setup();
+    abrirPanelAdmin("/admin/trabajadores");
+
+    await usuaria.click(await screen.findByRole("button", { name: "Desactivar Marta López" }));
+    await usuaria.click(await screen.findByRole("button", { name: "Desactivar" }));
+
+    expect(await screen.findByText("No se pudo desactivar la trabajadora.")).toBeInTheDocument();
   });
 
   it("al elegir una trabajadora, muestra sus ausencias", async () => {

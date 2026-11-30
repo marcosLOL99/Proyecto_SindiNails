@@ -117,11 +117,11 @@ const AdminGestionTrabajadores = () => {
     if (!deletingTrabajadorId) return;
     try {
       await apiClient.delete(`/admin/trabajadores/${deletingTrabajadorId}`);
-      toast.success('Trabajador eliminado con éxito');
+      toast.success('Trabajadora desactivada.');
       setDeletingTrabajadorId(null);
       fetchData();
     } catch (error) {
-      toast.error('No se pudo eliminar el trabajador.');
+      toast.error(error.response?.data?.message || 'No se pudo desactivar la trabajadora.');
       setDeletingTrabajadorId(null);
     }
   };
@@ -194,7 +194,7 @@ const AdminGestionTrabajadores = () => {
                     </TableCell>
                     <TableCell className="text-right">
                       <Button onClick={(e) => { e.stopPropagation(); handleOpenForm(trabajador); }} aria-label={`Editar ${trabajador.nombre} ${trabajador.apellidos}`} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800"><Edit size={18} /></Button>
-                      <Button onClick={(e) => { e.stopPropagation(); setDeletingTrabajadorId(trabajador.id); }} aria-label={`Eliminar ${trabajador.nombre} ${trabajador.apellidos}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800"><Trash2 size={18} /></Button>
+                      <Button onClick={(e) => { e.stopPropagation(); setDeletingTrabajadorId(trabajador.id); }} aria-label={`Desactivar ${trabajador.nombre} ${trabajador.apellidos}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800"><Trash2 size={18} /></Button>
                     </TableCell>
                   </TableRow>
                 ))
@@ -292,10 +292,10 @@ const AdminGestionTrabajadores = () => {
         <AlertDialogContent className="bg-white">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-            <AlertDialogDescription>Esta acción eliminará permanentemente al trabajador.</AlertDialogDescription>
+            <AlertDialogDescription>La trabajadora quedará inactiva y no se podrá reservar con ella.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Eliminar</AlertDialogAction>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Desactivar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent></AlertDialog>
     </div>
