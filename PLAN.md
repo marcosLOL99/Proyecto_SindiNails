@@ -52,7 +52,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [x] 4.2 Sustituir `CitaServiceCharacterisationTest` por tests de comportamiento permanentes y borrarlo. Lo mismo con el resto de `*CharacterisationTest` que ya estén cubiertos.
 - [x] 4.3 Revisar los controladores: `AdminController` (184 líneas, todos los recursos) ¿se divide por recurso? Controladores solo HTTP.
 - [x] 4.4 Erratas y nombres: `RopositorioPeriodoNoDisp` → `RepositorioPeriodoNoDisponible`. Unificar el estilo de los mensajes de 404 ("No se encontró el turno con ID: X" frente a "Trabajador no encontrado con id: X"). Quitar lo que quedó inalcanzable tras los bloqueos de la Fase 3 (los "trabajadora no encontrada" después de bloquearla en `TurnoService`) y el `deleteAll` redundante del lote (ya lo hace `orphanRemoval`).
-- [ ] 4.4b Pendientes menores de la Fase 3 (con `tdd`): un descanso del lote con una sola de sus horas se ignora en silencio (debería ser 400); un año fuera de rango en los días no disponibles da 500; crear o editar un servicio con un tipo o un id que no existen no tiene test (PIT: sin cobertura).
+- [x] 4.4b Pendientes menores de la Fase 3 (con `tdd`): un descanso del lote con una sola de sus horas se ignora en silencio (debería ser 400); un año fuera de rango en los días no disponibles da 500; crear o editar un servicio con un tipo o un id que no existen no tiene test (PIT: sin cobertura).
 - [ ] 4.5 Flyway: migración `V1` con el esquema que esperan las entidades, `ddl-auto=validate` y fuera `ddl-auto=update`.
 - [ ] 4.6 Datos de ejemplo para desarrollo local (sustituyen a `init-db/dump.sql`), separados del esquema y sin contraseñas reales. Ajustar `docker-compose.yml` e `INSTALACION.md`.
 - [ ] 4.7 Cierre de fase.
