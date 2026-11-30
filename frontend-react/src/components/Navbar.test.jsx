@@ -41,17 +41,15 @@ describe("Navbar: sesión", () => {
     expect(screen.queryByRole("heading", { name: "Mi panel" })).not.toBeInTheDocument();
   });
 
-  // CARACTERIZACIÓN — SOSPECHOSO: handleLogout navega a "/", pero al perder la sesión
-  // ProtectedRoute redirige antes al login, y ahí se queda.
-  it("caracteriza: al cerrar sesión desde el área privada, acaba en el login en vez de en el inicio", async () => {
+  it("al cerrar sesión desde el área privada, también lleva al inicio", async () => {
     iniciarSesionComo("USER");
     const router = renderizarApp("/dashboard");
 
     await cerrarSesion();
 
-    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/login");
-    expect(screen.queryByRole("heading", { name: "Inicio" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Inicio" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+    expect(screen.getByRole("link", { name: "Iniciar Sesión" })).toBeInTheDocument();
     expect(localStorage.getItem("token")).toBeNull();
   });
 });
