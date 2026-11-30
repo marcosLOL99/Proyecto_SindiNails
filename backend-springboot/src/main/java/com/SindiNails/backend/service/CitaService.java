@@ -129,10 +129,21 @@ public class CitaService {
     }
 
     private Reserva prepararReserva(CreateCitaDto dto) {
+        validarAnio(dto.getFechaHoraInicio().getYear());
         ServicioLocal servicio = repositorioServicios.findById(dto.getIdServicio())
                 .orElseThrow(() -> new ResourceNotFoundException("Servicio no encontrado con id: " + dto.getIdServicio()));
         LocalDateTime inicio = dto.getFechaHoraInicio();
         return new Reserva(servicio, inicio, inicio.plusMinutes(servicio.getDuracionEnMinutos()));
+    }
+
+    /**
+     * Hasta 9998: las consultas de un día llegan hasta el comienzo del siguiente (la rejilla de diciembre, hasta enero),
+     * y MySQL no admite fechas del año 10000.
+     */
+    private static void validarAnio(int anio) {
+        if (anio < 1 || anio > 9998) {
+            throw new PeticionNoValidaException("El año debe estar entre 1 y 9998.");
+        }
     }
 
     /**
@@ -240,6 +251,7 @@ public class CitaService {
     }
 
     public List<String> getHorariosDisponibles(Long trabajadorId, Long servicioId, LocalDate fecha) {
+        validarAnio(fecha.getYear());
         Trabajador trabajador = repositorioTrabajador.findById(trabajadorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId));
         ServicioLocal servicio = repositorioServicios.findById(servicioId)
@@ -264,10 +276,7 @@ public class CitaService {
         if (mes < 1 || mes > 12) {
             throw new PeticionNoValidaException("El mes debe estar entre 1 y 12.");
         }
-        // Hasta 9998: la rejilla de diciembre de 9999 llega a 10000, que MySQL no puede guardar ni consultar.
-        if (anio < 1 || anio > 9998) {
-            throw new PeticionNoValidaException("El año debe estar entre 1 y 9998.");
-        }
+        validarAnio(anio);
         Trabajador trabajador = repositorioTrabajador.findById(trabajadorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId));
         ServicioLocal servicio = repositorioServicios.findById(servicioId)
