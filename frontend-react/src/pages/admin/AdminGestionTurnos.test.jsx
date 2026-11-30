@@ -171,6 +171,24 @@ describe("Panel: turnos", () => {
       await usuaria.click(await screen.findByRole("button", { name: "Eliminar" }));
     };
 
+    it("si no se pueden cargar las trabajadoras, lo dice", async () => {
+      server.use(
+        http.get("*/api/admin/trabajadores", () => new HttpResponse(null, { status: 500 })),
+      );
+      abrirPanelAdmin("/admin/turnos");
+
+      expect(await screen.findByText("No se pudieron cargar las trabajadoras.")).toBeInTheDocument();
+    });
+
+    it("si no se pueden cargar los turnos, lo dice", async () => {
+      server.use(
+        http.get("*/api/admin/trabajadores/:id/turnos", () => new HttpResponse(null, { status: 500 })),
+      );
+      abrirPanelAdmin("/admin/turnos");
+
+      expect(await screen.findByText("No se pudieron cargar los turnos.")).toBeInTheDocument();
+    });
+
     it("si no se puede guardar la semana (409), muestra el mensaje y no cierra el formulario", async () => {
       server.use(
         http.post("*/api/admin/turnos/batch", () =>

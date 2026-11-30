@@ -38,7 +38,7 @@ export default function AdminGestionTurnos() {
           setTrabajadorSeleccionado(response.data[0].id.toString());
         }
       })
-      .catch(error => console.error("Error al cargar trabajadores:", error));
+      .catch(() => toast.error('No se pudieron cargar las trabajadoras.'));
   }, []);
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function AdminGestionTurnos() {
           }, {});
           setTurnosPorSemana(grouped);
         })
-        .catch(error => console.error("Error al cargar turnos:", error))
+        .catch(() => toast.error('No se pudieron cargar los turnos.'))
         .finally(() => setLoading(false));
     }
   }, [trabajadorSeleccionado]);
