@@ -9,7 +9,7 @@ import com.SindiNails.backend.model.PeriodoNoDisponible;
 import com.SindiNails.backend.model.TipoBloqueo;
 import com.SindiNails.backend.model.Trabajador;
 import com.SindiNails.backend.repository.RepositorioCita;
-import com.SindiNails.backend.repository.RopositorioPeriodoNoDisp;
+import com.SindiNails.backend.repository.RepositorioPeriodoNoDisponible;
 import com.SindiNails.backend.repository.RepositorioTrabajador;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PeriodoNoDisponibleService {
 
-    private final RopositorioPeriodoNoDisp periodoNoDisponibleRepository;
+    private final RepositorioPeriodoNoDisponible periodoNoDisponibleRepository;
     private final RepositorioTrabajador trabajadorRepository;
     private final RepositorioCita citaRepository;
     private final Clock clock;

@@ -21,12 +21,12 @@ public class DatosDePrueba {
     private final RepositorioTrabajador trabajadores;
     private final RepositorioUsuario usuarios;
     private final RepositorioTurno turnos;
-    private final RopositorioPeriodoNoDisp periodos;
+    private final RepositorioPeriodoNoDisponible periodos;
     private final RepositorioCita citas;
 
     public DatosDePrueba(RepositorioTipoServicio tipos, RepositorioServicios servicios,
                          RepositorioTrabajador trabajadores, RepositorioUsuario usuarios,
-                         RepositorioTurno turnos, RopositorioPeriodoNoDisp periodos, RepositorioCita citas) {
+                         RepositorioTurno turnos, RepositorioPeriodoNoDisponible periodos, RepositorioCita citas) {
         this.tipos = tipos;
         this.servicios = servicios;
         this.trabajadores = trabajadores;

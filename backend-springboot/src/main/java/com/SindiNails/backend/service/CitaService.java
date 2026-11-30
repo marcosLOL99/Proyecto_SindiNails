@@ -9,7 +9,7 @@ import com.SindiNails.backend.model.*;
 import com.SindiNails.backend.repository.RepositorioCita;
 import com.SindiNails.backend.repository.RepositorioServicios;
 import com.SindiNails.backend.repository.RepositorioTrabajador;
-import com.SindiNails.backend.repository.RopositorioPeriodoNoDisp;
+import com.SindiNails.backend.repository.RepositorioPeriodoNoDisponible;
 import com.SindiNails.backend.repository.RepositorioUsuario;
 import com.SindiNails.backend.repository.RepositorioTurno;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -38,7 +38,7 @@ public class CitaService {
     private final RepositorioTrabajador repositorioTrabajador;
     private final RepositorioServicios repositorioServicios;
     private final RepositorioUsuario repositorioUsuario;
-    private final RopositorioPeriodoNoDisp periodoNoDisponibleRepository;
+    private final RepositorioPeriodoNoDisponible periodoNoDisponibleRepository;
     private final RepositorioTurno turnoRepository;
     private final Clock clock;
 

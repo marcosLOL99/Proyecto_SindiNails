@@ -68,7 +68,7 @@ Todo junto: `docker compose up --build` → http://localhost
     - ~~Email duplicado → 500~~: **resuelto** en la Fase 3. El registro y la edición de clientas responden 409 "El email ya está en uso.", también en una carrera (traducen la `DataIntegrityViolationException` del `unique`; `ManejadorDeErrores` no la traduce de forma genérica a propósito, para no dar un mensaje falso con otras restricciones). Fijado en `EmailUnicoApiTest`.
     - ~~Los 404 sin `message`~~: **resuelto** en la Fase 3 (ver 6).
     - ~~`@Data` de Lombok en las entidades~~: **resuelto** en la Fase 3. `toString()` de una trabajadora con turnos (o de un turno) daba `StackOverflowError` y el de un usuario o una cita mostraba el hash de la contraseña (`hashCode()` no desbordaba). Las entidades usan `@Getter @Setter`: sin `toString`/`equals`/`hashCode` generados (igualdad por instancia, la que garantiza Hibernate en una sesión). Fijado en `EntidadesTest`. No vuelvas a poner `@Data` en una entidad JPA.
-9. Detalles menores: `RopositorioPeriodoNoDisp` (errata); `tailwind.config.cjs` usa `export default` (sintaxis ESM) con extensión `.cjs`, y `components.json` apunta a `tailwind.config.js`; `README.md` está en UTF-16.
+9. Detalles menores: ~~`RopositorioPeriodoNoDisp` (errata)~~ (resuelto en la Fase 4: `RepositorioPeriodoNoDisponible`); `tailwind.config.cjs` usa `export default` (sintaxis ESM) con extensión `.cjs`, y `components.json` apunta a `tailwind.config.js`; `README.md` está en UTF-16.
 
 No te conectes a la base de datos antigua de Railway ni a ningún servicio remoto. Todo se ejecuta contra el MySQL de docker en local.
 
