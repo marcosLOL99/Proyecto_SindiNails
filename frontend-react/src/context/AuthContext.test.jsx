@@ -53,6 +53,16 @@ describe("AuthContext: sesión caducada (401)", () => {
     expect(localStorage.getItem("token")).toBeNull();
   });
 
+  it("en el panel de administración, cierra la sesión, avisa y lleva al login", async () => {
+    server.use(tokenCaducado());
+    iniciarSesionComo("ADMIN");
+    const router = renderizarApp("/admin");
+
+    expect(await screen.findByText(AVISO)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/login");
+  });
+
   it("varias peticiones que fallan a la vez con 401 dan un solo aviso", async () => {
     iniciarSesionComo("USER");
     renderizarApp("/");

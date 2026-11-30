@@ -45,7 +45,7 @@ export const AuthProvider = ({ children }) => {
     setIsAdmin(false);
   }, []);
 
-  // Se queda en la página: si es privada, ProtectedRoute ya lleva al login. Solo el primer
+  // Se queda en la página: si es privada, ProtectedRoute o AdminRoute llevan al login. Solo el primer
   // 401 avisa (con varias peticiones a la vez, las demás encuentran la sesión ya cerrada).
   const cerrarSesionCaducada = useCallback(() => {
     if (!localStorage.getItem('token')) {

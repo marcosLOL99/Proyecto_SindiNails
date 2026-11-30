@@ -8,7 +8,11 @@ const AdminRoute = ({ children }) => {
     return <div>Cargando...</div>;
   }
 
-  return isAuthenticated && isAdmin ? children : <Navigate to="/" />;
+  // Sin sesión (o con la sesión caducada), al login; con sesión pero sin ser administradora, al inicio.
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return isAdmin ? children : <Navigate to="/" />;
 };
 
 export default AdminRoute;
