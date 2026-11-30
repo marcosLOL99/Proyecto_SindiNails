@@ -30,10 +30,15 @@ La regla "el hueco cabe" (pasado → trabajadora inactiva → fuera de turno →
 
 Los días no disponibles cargan todo el rango de una vez (turnos, citas, ausencias y bloqueos globales: 4 consultas) y comprueban cada día con su `AgendaDelDia`; fijados en `CitaServiceTest`.
 
+## Esquema de la base de datos — Flyway
+
+- El esquema está en `src/main/resources/db/migration` y Flyway lo aplica al arrancar (también en cada test con Testcontainers). Hibernate no crea ni cambia tablas: `ddl-auto=validate` comprueba que el esquema coincide con las entidades y, si no, la aplicación no arranca.
+- **Cambiar el esquema** (una columna, una tabla, un `enum` con un valor nuevo): migración nueva `V<n>__descripcion.sql`, con los tipos que Hibernate espera en MySQL 8 (`enum(...)` para `@Enumerated(STRING)`, `bit` para `boolean`, `datetime(6)`/`time(6)`, `float(53)` para `double`). **Nunca se edita una migración ya aplicada**: Flyway guarda su checksum y dejaría de arrancar.
+
 ## Testing — JUnit 5 + Spring Boot Test + Testcontainers (MySQL 8)
 
 - Todo test de Spring lleva `@ActiveProfiles("test")` + `@Import(TestcontainersConfiguration.class)`. Así usa un MySQL 8 desechable (`@ServiceConnection`) y los valores fijos de `src/test/resources/application-test.properties` (incluido un secreto JWT solo para tests). No depende del `.env`.
-- Los tests de integración nunca usan el MySQL de desarrollo ni ninguna base de datos remota. La base de datos del contenedor empieza vacía (sin `dump.sql`): cada test crea sus propios datos.
+- Los tests de integración nunca usan el MySQL de desarrollo ni ninguna base de datos remota. La base de datos del contenedor empieza con el esquema de las migraciones y sin datos: cada test crea los suyos.
 - `testcontainers.version` está fijada a 1.21.4 en el `pom.xml`, porque la 1.21.3 que trae Spring Boot no funciona con Docker Engine 29. No la quites al actualizar Spring Boot salvo que este ya traiga una versión igual o superior.
 - Prioridad de caracterización: `CitaService` (disponibilidad de horarios, días no disponibles, solapes con turnos y ausencias, cancelación), autenticación/JWT y permisos por rol (`/api/admin/**` solo para ADMIN).
 - Para endpoints: `@SpringBootTest` + MockMvc, comprobando estado HTTP, cuerpo JSON y seguridad (401/403).

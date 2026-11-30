@@ -12,8 +12,9 @@ services:
       # Solo accesible desde este ordenador (127.0.0.1), no desde la red
       - "127.0.0.1:${DB_PORT:-3307}:3306"
     volumes:
+      # La base de datos empieza vacía: las tablas las crea Flyway al arrancar el backend
+      # (backend-springboot/src/main/resources/db/migration).
       - db_data:/var/lib/mysql
-      - ./backend-springboot/init-db:/docker-entrypoint-initdb.d
     networks:
       - sindinails-net
     healthcheck:

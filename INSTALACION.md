@@ -113,9 +113,11 @@ cd frontend-react
 npm install          # el aviso de que esbuild no ejecutó su script es normal
 cd ..
 
-# Base de datos (la primera vez carga backend-springboot/init-db/dump.sql)
+# Base de datos: MySQL vacío; las tablas las crea Flyway al arrancar el backend
 docker compose up -d db
 ```
+
+> **Si tu volumen de la base de datos es anterior a la Fase 4** (se creó con `backend-springboot/init-db/dump.sql`), el backend no arranca: Flyway encuentra tablas que no ha creado él ("Found non-empty schema(s) … but no schema history table"). Bórralo y créalo de nuevo, **perdiendo los datos locales** de ese equipo: `docker compose down -v` y después `docker compose up -d db`.
 
 Arranca cada parte en su propia terminal:
 
@@ -127,9 +129,9 @@ cd backend-springboot && ./mvnw spring-boot:run
 cd frontend-react && npm run dev
 ```
 
-Abre **http://localhost:5173**. Al arrancar el backend aparece un WARN sobre `fk_tipo_servicio`: es conocido (peligro nº 2 de `CLAUDE.md`) y no impide arrancar.
+Abre **http://localhost:5173**. Al arrancar, el backend aplica las migraciones que falten (en el log: `Successfully applied … migration`) y comprueba que el esquema coincide con las entidades.
 
-La base de datos de este equipo es nueva: solo tiene los datos del dump. Para tener un admin, regístrate en la web y después:
+La base de datos de este equipo es nueva y está vacía (los datos de ejemplo llegarán con el paso 4.6 del plan). Para tener un admin, regístrate en la web y después:
 
 ```bash
 docker exec -it sindinails-db mysql -uuser -ppassword sindinails_db -e "UPDATE usuarios SET role='ADMIN' WHERE email='tu@email.com';"
@@ -155,7 +157,8 @@ Todos los tests deben pasar. El lint tiene 24 problemas que ya existían (peligr
 | Código y `CLAUDE.md` | GitHub | `git push` en un equipo, `git pull` en el otro |
 | `.env` | Solo en cada equipo | Crearlo con el paso 4 |
 | Skills | `~/.claude/skills/` | Paso 5 |
-| Datos de la base de datos | Volumen de Docker de cada equipo | Cada equipo tiene los suyos; parten del dump |
+| Esquema de la base de datos | Migraciones de Flyway, en git | Se aplican solas al arrancar el backend |
+| Datos de la base de datos | Volumen de Docker de cada equipo | Cada equipo tiene los suyos |
 | Memoria de Claude Code | `~/.claude/projects/` | No se sincroniza. Las reglas del proyecto están en `CLAUDE.md`, que sí va en git |
 
 Al cambiar de equipo: haz `git push` antes de levantarte y `git pull` al sentarte en el otro.
