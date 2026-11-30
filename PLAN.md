@@ -51,7 +51,9 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [x] 5.1 Tests de autenticación con MSW y providers reales: login, registro, cerrar sesión, `ProtectedRoute` y `AdminRoute`.
 - [x] 5.2 Corregir: `AuthContext` registra un interceptor de axios nuevo en cada render (peligro 7). Primero un test que lo detecte.
 - [x] 5.3 Corregir: con un token caducado, el interceptor 401 echa a la clienta a `/login` también desde las páginas públicas. Decidido con el usuario: un 401 cierra la sesión sin cambiar de página y avisa una vez (en el área privada, `ProtectedRoute` lleva al login); cerrar sesión desde el área privada lleva al inicio; un error de `/users/me` que no sea 401 mantiene la sesión.
-- [ ] 5.4 Tests del flujo de la clienta: ver servicios, reservar (días no disponibles, huecos, confirmar, error 409 con mensaje), ver y cancelar sus citas, editar el perfil.
+- [x] 5.4 Tests del flujo de la clienta: ver servicios, reservar (días no disponibles, huecos, confirmar, error 409 con mensaje), ver y cancelar sus citas, editar el perfil.
+  - Sospechoso, fijado en `ReservarCita.test.jsx` para decidirlo con el usuario: si fallan los huecos de un día, toda la página se cambia por el error y la clienta pierde lo elegido.
+  - La reserva y la cancelación avisan con `window.alert` (el rediseño puede pasarlos a avisos de la página; los tests que los comprueban cambiarán con ellos).
 - [ ] 5.5 Tests del panel de administración: citas, servicios, trabajadoras, turnos, ausencias y clientas (lo principal de cada una). **Prioridad:** la página de turnos (`AdminGestionTurnos.jsx`) solo escribe los errores en la consola; desde la Fase 3 guardar la semana o borrar un turno puede responder 400/409 con mensaje (por ejemplo, si deja citas fuera de turno) y la administración no ve nada: mostrar el mensaje. En clientas, al borrar, mostrar el mensaje del backend ("No se puede borrar una clienta con citas.") en vez de "No se pudo desactivar el cliente." (el texto habla de desactivar, pero se borra).
 - [ ] 5.6 Refactor: todas las llamadas HTTP en `services/` sobre `apiClient`; formularios con react-hook-form + zod; lógica de las páginas en hooks, separada del markup.
 - [ ] 5.7 `npm run lint` sin problemas (hoy, 24).
@@ -72,6 +74,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 **Objetivo:** las páginas que usan las clientas, rediseñadas con móvil primero. Los tests de la Fase 5 deben seguir en verde sin cambios (prueban comportamiento, no markup).
 
+- [ ] 7.0 Accesibilidad encontrada al escribir los tests de la Fase 5 (hacerla con el rediseño de cada página): los botones "Reservar" de Servicios y "Cancelar" de Mis citas no dicen de qué servicio o cita son; las secciones del panel de la clienta ("Mi Perfil", "Próximas Citas", "Historial de Citas") no son encabezados ni regiones; el botón del menú móvil no tiene nombre; los botones de mes del calendario están en inglés ("Go to the Previous Month"). Al corregirlos, simplificar los helpers `filaDe` y `seccion` de los tests.
 - [ ] 7.1 Inicio (`Home`, carrusel, testimonios, Instagram).
 - [ ] 7.2 Servicios.
 - [ ] 7.3 Contacto.

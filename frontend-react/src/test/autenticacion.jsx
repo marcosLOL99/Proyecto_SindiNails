@@ -10,6 +10,8 @@ import AdminRoute from "../context/AdminRoute.jsx";
 import Login from "../pages/publico/Login.jsx";
 import Registro from "../pages/publico/Registro.jsx";
 import ProtectedRoute from "../router/ProtectedRoute.jsx";
+import Servicios from "../pages/publico/Servicios.jsx";
+import ReservarCita from "../pages/cliente/ReservarCita.jsx";
 
 const base64Url = (objeto) =>
   btoa(JSON.stringify(objeto)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -39,9 +41,10 @@ export const administradora = {
 
 export const iniciarSesionComo = (role) => localStorage.setItem("token", tokenDe(role));
 
-// Se monta como en main.jsx, con StrictMode. Las páginas de inicio, de la clienta y del
-// panel se sustituyen por un encabezado: estos tests solo prueban quién llega a cada sitio.
-export const renderizarApp = (rutaInicial) => {
+// Se monta como en main.jsx, con StrictMode. Las páginas de inicio, del panel de la clienta
+// y del de administración se sustituyen por un encabezado (los tests de autenticación solo
+// prueban quién llega a cada sitio); quien necesite el panel real lo pasa en `dashboard`.
+export const renderizarApp = (rutaInicial, { dashboard = <h1>Mi panel</h1> } = {}) => {
   const router = createMemoryRouter(
     [
       {
@@ -51,9 +54,13 @@ export const renderizarApp = (rutaInicial) => {
           { index: true, element: <h1>Inicio</h1> },
           { path: "login", element: <Login /> },
           { path: "registro", element: <Registro /> },
+          { path: "servicios", element: <Servicios /> },
           {
             element: <ProtectedRoute />,
-            children: [{ path: "dashboard", element: <h1>Mi panel</h1> }],
+            children: [
+              { path: "dashboard", element: dashboard },
+              { path: "reservar/:servicioId", element: <ReservarCita /> },
+            ],
           },
           {
             path: "admin",

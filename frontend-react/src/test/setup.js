@@ -18,6 +18,19 @@ if (!window.matchMedia) {
   });
 }
 
+// jsdom tampoco tiene IntersectionObserver, que usa whileInView de framer-motion.
+// Nunca avisa: en jsdom no hay nada que se vea en pantalla.
+if (!window.IntersectionObserver) {
+  window.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  };
+}
+
 beforeEach(() => {
   // La sesión vive en localStorage: cada test empieza sin sesión.
   localStorage.clear();
