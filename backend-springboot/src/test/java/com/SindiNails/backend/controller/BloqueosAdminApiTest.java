@@ -187,6 +187,72 @@ class BloqueosAdminApiTest {
         assertThat(ausencia(sindi, pasado, pasado.plusHours(4)).getStatusCode()).isEqualTo(HttpStatus.CREATED);
     }
 
+    // ---------------------------------------------------------------- crear y borrar
+
+    @Test
+    void crear_una_ausencia_responde_201_con_el_periodo_y_su_trabajadora() throws Exception {
+        ResponseEntity<String> r = ausencia(sindi, DIA.withHour(10), DIA.withHour(12));
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        JsonNode creada = json.readTree(r.getBody());
+        assertThat(creada.path("id").isNumber()).isTrue();
+        assertThat(creada.path("fechaHoraInicio").asText()).isEqualTo("2030-01-07T10:00:00");
+        assertThat(creada.path("fechaHoraFin").asText()).isEqualTo("2030-01-07T12:00:00");
+        assertThat(creada.path("motivo").asText()).isEqualTo(motivo);
+        assertThat(creada.path("tipo").asText()).isEqualTo("TRABAJADOR");
+        assertThat(creada.path("trabajadorId").asLong()).isEqualTo(sindi.getId());
+    }
+
+    @Test
+    void un_bloqueo_global_no_guarda_trabajadora_aunque_se_envie_una() throws Exception {
+        ResponseEntity<String> r = admin(HttpMethod.POST, "/api/admin/bloqueos", """
+                {"fechaHoraInicio":"2031-05-05T10:00:00","fechaHoraFin":"2031-05-05T12:00:00",
+                 "motivo":"%s","tipo":"GLOBAL","trabajadorId":%d}
+                """.formatted(motivo, sindi.getId()));
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        JsonNode creado = json.readTree(r.getBody());
+        assertThat(creado.path("tipo").asText()).isEqualTo("GLOBAL");
+        assertThat(creado.path("fechaHoraInicio").asText()).isEqualTo("2031-05-05T10:00:00");
+        assertThat(creado.path("trabajadorId").isNull()).isTrue();
+    }
+
+    @Test
+    void una_ausencia_en_el_pasado_o_que_pisa_otra_ausencia_se_permite() {
+        assertThat(ausencia(sindi, LocalDateTime.of(2020, 1, 6, 10, 0), LocalDateTime.of(2020, 1, 6, 12, 0))
+                .getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ausencia(sindi, DIA.withHour(10), DIA.withHour(14));
+        assertThat(ausencia(sindi, DIA.withHour(12), DIA.withHour(16)).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void una_ausencia_de_una_trabajadora_que_no_existe_responde_404() throws Exception {
+        ResponseEntity<String> r = admin(HttpMethod.POST, "/api/admin/bloqueos", """
+                {"fechaHoraInicio":"2030-01-07T10:00:00","fechaHoraFin":"2030-01-07T12:00:00",
+                 "motivo":"%s","tipo":"TRABAJADOR","trabajadorId":99999999}
+                """.formatted(motivo));
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(mensaje(r)).isEqualTo("Trabajador no encontrado con id: 99999999");
+    }
+
+    @Test
+    void borrar_una_ausencia_responde_204_y_la_quita_del_listado() throws Exception {
+        long id = json.readTree(ausencia(sindi, DIA.withHour(10), DIA.withHour(12)).getBody()).path("id").asLong();
+
+        assertThat(admin(HttpMethod.DELETE, "/api/admin/bloqueos/" + id, null).getStatusCode())
+                .isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(inicios(admin(HttpMethod.GET, "/api/admin/bloqueos/trabajador/" + sindi.getId(), null))).isEmpty();
+    }
+
+    @Test
+    void borrar_un_periodo_que_no_existe_responde_404() throws Exception {
+        ResponseEntity<String> r = admin(HttpMethod.DELETE, "/api/admin/bloqueos/99999999", null);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(mensaje(r)).isEqualTo("Periodo de bloqueo no encontrado con id: 99999999");
+    }
+
     // ---------------------------------------------------------------- utilidades
 
     private void cita(Trabajador t, LocalDateTime inicio, EstadoCita estado) {
