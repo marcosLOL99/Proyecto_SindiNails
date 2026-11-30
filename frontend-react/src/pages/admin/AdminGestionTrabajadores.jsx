@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '../../router/api';
+import { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -25,60 +24,46 @@ import {
 import { toast } from 'sonner';
 import TrabajadorForm from '../../components/TrabajadorForm.jsx';
 import FormularioAusencia from '../../components/FormularioAusencia.jsx';
+import { useGestionTrabajadoras } from './useGestionTrabajadoras';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const AdminGestionTrabajadores = () => {
-  const [trabajadores, setTrabajadores] = useState([]);
-  const [filteredTrabajadores, setFilteredTrabajadores] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const [nombreFiltro, setNombreFiltro] = useState('');
+  const {
+    filteredTrabajadores,
+    festivosGlobales,
+    loading,
+    error,
+    nombreFiltro,
+    setNombreFiltro,
+    recargar,
+    seleccionada: selectedTrabajadorAusencias,
+    ausencias,
+    verAusencias,
+    cerrarAusencias: handleCloseAusencias,
+    desactivar,
+    borrarPeriodo,
+  } = useGestionTrabajadoras();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTrabajador, setEditingTrabajador] = useState(null);
   const [deletingTrabajadorId, setDeletingTrabajadorId] = useState(null);
   const [isAusenciaFormOpen, setIsAusenciaFormOpen] = useState(false);
-  const [selectedTrabajadorAusencias, setSelectedTrabajadorAusencias] = useState(null);
-  const [ausencias, setAusencias] = useState([]);
   const [isFestivoFormOpen, setIsFestivoFormOpen] = useState(false);
-  const [festivosGlobales, setFestivosGlobales] = useState([]);
+  // Ausencia o festivo pendiente de confirmar antes de borrarlo.
+  const [borrandoAusencia, setBorrandoAusencia] = useState(null);
 
-  const fetchData = async () => {
+  const handleViewAusencias = async (trabajador) => {
     try {
-      setLoading(true);
-      const [trabajadoresRes, festivosRes] = await Promise.all([
-        apiClient.get('/admin/trabajadores'),
-        apiClient.get('/admin/bloqueos/globales')
-      ]);
-      setTrabajadores(trabajadoresRes.data);
-      setFilteredTrabajadores(trabajadoresRes.data);
-      setFestivosGlobales(festivosRes.data);
-      setError(null);
-    } catch (err) {
-      setError('No se pudieron cargar los trabajadores.');
-      console.error(err);
-    } finally {
-      setLoading(false);
+      await verAusencias(trabajador);
+    } catch {
+      toast.error("No se pudieron cargar las ausencias.");
     }
   };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  useEffect(() => {
-    let result = trabajadores;
-    if (nombreFiltro) {
-      result = result.filter(t => t.nombre.toLowerCase().includes(nombreFiltro.toLowerCase()) || t.apellidos.toLowerCase().includes(nombreFiltro.toLowerCase()));
-    }
-    setFilteredTrabajadores(result);
-  }, [nombreFiltro, trabajadores]);
 
   const handleSave = () => {
     setIsFormOpen(false);
     setEditingTrabajador(null);
-    fetchData();
+    recargar();
   };
 
   const handleAusenciaSave = () => {
@@ -86,26 +71,11 @@ const AdminGestionTrabajadores = () => {
     if (selectedTrabajadorAusencias) {
       handleViewAusencias(selectedTrabajadorAusencias);
     }
-    apiClient.get('/admin/bloqueos/globales').then(res => setFestivosGlobales(res.data));
   };
+
   const handleFestivoSave = () => {
     setIsFestivoFormOpen(false);
-    fetchData();
-  };
-
-  const handleViewAusencias = async (trabajador) => {
-    setSelectedTrabajadorAusencias(trabajador);
-    try {
-      const response = await apiClient.get(`/admin/bloqueos/trabajador/${trabajador.id}`);
-      setAusencias(response.data);
-    } catch (error) {
-      toast.error("No se pudieron cargar las ausencias.");
-    }
-  };
-
-  const handleCloseAusencias = () => {
-    setSelectedTrabajadorAusencias(null);
-    setAusencias([]);
+    recargar();
   };
 
   const handleOpenForm = (trabajador = null) => {
@@ -116,25 +86,23 @@ const AdminGestionTrabajadores = () => {
   const handleDelete = async () => {
     if (!deletingTrabajadorId) return;
     try {
-      await apiClient.delete(`/admin/trabajadores/${deletingTrabajadorId}`);
-      toast.success('Trabajador eliminado con éxito');
-      setDeletingTrabajadorId(null);
-      fetchData();
+      await desactivar(deletingTrabajadorId);
+      toast.success('Trabajadora desactivada.');
     } catch (error) {
-      toast.error('No se pudo eliminar el trabajador.');
+      toast.error(error.response?.data?.message || 'No se pudo desactivar la trabajadora.');
+    } finally {
       setDeletingTrabajadorId(null);
     }
   };
 
   const handleDeleteAusencia = async (id) => {
     try {
-      await apiClient.delete(`/admin/bloqueos/${id}`);
+      await borrarPeriodo(id);
       toast.success('El periodo de ausencia ha sido eliminado.');
-      fetchData();
       if (selectedTrabajadorAusencias) {
         handleViewAusencias(selectedTrabajadorAusencias);
       }
-    } catch (error) {
+    } catch {
       toast.error("No se pudo eliminar el periodo de ausencia.");
     }
   };
@@ -193,8 +161,8 @@ const AdminGestionTrabajadores = () => {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button onClick={(e) => { e.stopPropagation(); handleOpenForm(trabajador); }} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800"><Edit size={18} /></Button>
-                      <Button onClick={(e) => { e.stopPropagation(); setDeletingTrabajadorId(trabajador.id); }} variant="ghost" size="icon" className="text-red-600 hover:text-red-800"><Trash2 size={18} /></Button>
+                      <Button onClick={(e) => { e.stopPropagation(); handleOpenForm(trabajador); }} aria-label={`Editar ${trabajador.nombre} ${trabajador.apellidos}`} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800"><Edit size={18} /></Button>
+                      <Button onClick={(e) => { e.stopPropagation(); setDeletingTrabajadorId(trabajador.id); }} aria-label={`Desactivar ${trabajador.nombre} ${trabajador.apellidos}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800"><Trash2 size={18} /></Button>
                     </TableCell>
                   </TableRow>
                 ))
@@ -219,7 +187,7 @@ const AdminGestionTrabajadores = () => {
                       <p className="text-sm text-gray-600">
                         {new Date(festivo.fechaHoraInicio).toLocaleDateString('es-ES')} - {new Date(festivo.fechaHoraFin).toLocaleDateString('es-ES')}
                       </p>
-                      <Button onClick={() => handleDeleteAusencia(festivo.id)} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
+                      <Button onClick={() => setBorrandoAusencia(festivo)} aria-label={`Eliminar festivo ${festivo.motivo}`} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
                     </li>
                   ))}
                 </ul>
@@ -246,7 +214,7 @@ const AdminGestionTrabajadores = () => {
                         <p className="text-sm text-gray-600">
                           Hasta: {new Date(ausencia.fechaHoraFin).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
                         </p>
-                        <Button onClick={() => handleDeleteAusencia(ausencia.id)} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
+                        <Button onClick={() => setBorrandoAusencia(ausencia)} aria-label={`Eliminar ausencia ${ausencia.motivo}`} variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={16} /></Button>
                       </li>
                     ))}
                   </ul>
@@ -292,12 +260,24 @@ const AdminGestionTrabajadores = () => {
         <AlertDialogContent className="bg-white">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-            <AlertDialogDescription>Esta acción eliminará permanentemente al trabajador.</AlertDialogDescription>
+            <AlertDialogDescription>La trabajadora quedará inactiva y no se podrá reservar con ella.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Eliminar</AlertDialogAction>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Desactivar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent></AlertDialog>
+      <AlertDialog open={!!borrandoAusencia} onOpenChange={() => setBorrandoAusencia(null)}>
+        <AlertDialogContent className="bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+            <AlertDialogDescription>Se eliminará «{borrandoAusencia?.motivo}».</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => handleDeleteAusencia(borrandoAusencia.id)} className="bg-red-600 hover:bg-red-700">Eliminar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

@@ -1,13 +1,12 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '../../router/api';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Gem, ShieldCheck } from 'lucide-react';
 import HeroCarousel from '../../components/HeroCarousel';
 import Testimonios from '../../components/Testimonios';
 import InstagramFeed from '../../components/InstagramFeed';
+import { useServiciosDeInicio } from './useServiciosDeInicio';
 
 import imgServicio1 from '../../assets/imgServicio/servicio1.jpeg';
 import imgServicio2 from '../../assets/imgServicio/servicio2.jpeg';
@@ -17,34 +16,7 @@ import imgServicio4 from '../../assets/imgServicio/servicio4.jpeg';
 const servicioImages = [imgServicio1, imgServicio2, imgServicio3, imgServicio4];
 
 export default function Home() {
-  const [servicios, setServicios] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    apiClient.get('/servicios')
-      .then(response => {
-        // Nos aseguramos de que la respuesta sea un array antes de actualizar el estado.
-        if (Array.isArray(response.data)) {
-          setServicios(response.data);
-        } else {
-          // Si la API devuelve un objeto con una propiedad 'content' (común en paginación)
-          if (response.data && Array.isArray(response.data.content)) {
-            setServicios(response.data.content);
-          } else {
-            console.error("La respuesta de la API para servicios no es un array:", response.data);
-            // Opcional: podrías querer mostrar un error al usuario.
-            setError("El formato de los datos de servicios es incorrecto.");
-          }
-        }
-        setLoading(false);
-      })
-      .catch(error => {
-        console.error("Hubo un error al obtener los servicios:", error);
-        setError("No se pudieron cargar los servicios. ¿El backend está funcionando?");
-        setLoading(false);
-      });
-  }, []);
+  const { servicios, loading, error } = useServiciosDeInicio();
 
   const renderServicios = () => {
     if (loading) {

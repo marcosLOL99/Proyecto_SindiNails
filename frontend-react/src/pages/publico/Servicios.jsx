@@ -1,40 +1,14 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '../../router/api';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '@/context/useAuth';
 import { motion } from 'framer-motion';
 import { Button } from "@/components/ui/button";
-import { Loader2, Euro, Clock, PlusCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { useCatalogo } from './useCatalogo';
 
 export default function Servicios() {
-  const [servicios, setServicios] = useState([]);
-  const [tiposServicios, setTiposServicios] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { tiposServicios, serviciosDelTipo, loading, error } = useCatalogo();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const [serviciosRes, tiposRes] = await Promise.all([
-          apiClient.get('/servicios'),
-          apiClient.get('/tiposervicios')
-        ]);
-        setServicios(serviciosRes.data);
-        setTiposServicios(tiposRes.data);
-        setError(null);
-      } catch (error) {
-        console.error("Hubo un error al obtener los datos:", error);
-        setError("No se pudieron cargar los servicios. Por favor, inténtalo más tarde.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
 
   const handleScrollToType = (tipoId) => {
     document.getElementById(`tipo-${tipoId}`).scrollIntoView({ behavior: 'smooth' });
@@ -64,7 +38,7 @@ export default function Servicios() {
     return (
       <div className="space-y-12">
         {tiposServicios.map(tipo => {
-          const serviciosDeEsteTipo = servicios.filter(s => s.tipoServicio.id === tipo.id);
+          const serviciosDeEsteTipo = serviciosDelTipo(tipo.id);
           if (serviciosDeEsteTipo.length === 0) return null;
 
           return (

@@ -24,8 +24,8 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 2 | API y seguridad | `refactor/fase-2-api-seguridad` | ✅ Fusionada |
 | 3 | Resto del backend: caracterizar y corregir pendientes | `refactor/fase-3-backend-pendientes` | ✅ Fusionada |
 | 4 | Refactor del backend y base de datos con Flyway | `refactor/fase-4-refactor-backend-bd` | ✅ Fusionada |
-| **5** | **Frontend: lógica y tests (antes del rediseño)** | `refactor/fase-5-frontend-logica` | 🔄 **Siguiente** |
-| 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ⏳ Pendiente |
+| 5 | Frontend: lógica y tests (antes del rediseño) | `refactor/fase-5-frontend-logica` | ✅ Fusionada |
+| **6** | **Sistema de diseño (dirección visual y tokens)** | `feat/fase-6-sistema-diseno` | 🔄 **Siguiente** |
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ⏳ Pendiente |
 | 8 | Rediseño del panel de administración | `feat/fase-8-rediseno-admin` | ⏳ Pendiente |
 | 9 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-9-calidad` | ⏳ Pendiente |
@@ -44,19 +44,6 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 ---
 
-## Fase 5 — Frontend: lógica y tests (antes del rediseño)
-
-**Objetivo:** fijar con tests lo que puede hacer cada usuaria y sanear la lógica, para que el rediseño solo toque la presentación. Hoy el frontend tiene solo 2 archivos de test.
-
-- [ ] 5.1 Tests de autenticación con MSW y providers reales: login, registro, cerrar sesión, `ProtectedRoute` y `AdminRoute`.
-- [ ] 5.2 Corregir: `AuthContext` registra un interceptor de axios nuevo en cada render (peligro 7). Primero un test que lo detecte.
-- [ ] 5.3 Corregir: con un token caducado, el interceptor 401 echa a la clienta a `/login` también desde las páginas públicas (decidir con el usuario qué debe pasar).
-- [ ] 5.4 Tests del flujo de la clienta: ver servicios, reservar (días no disponibles, huecos, confirmar, error 409 con mensaje), ver y cancelar sus citas, editar el perfil.
-- [ ] 5.5 Tests del panel de administración: citas, servicios, trabajadoras, turnos, ausencias y clientas (lo principal de cada una). **Prioridad:** la página de turnos (`AdminGestionTurnos.jsx`) solo escribe los errores en la consola; desde la Fase 3 guardar la semana o borrar un turno puede responder 400/409 con mensaje (por ejemplo, si deja citas fuera de turno) y la administración no ve nada: mostrar el mensaje. En clientas, al borrar, mostrar el mensaje del backend ("No se puede borrar una clienta con citas.") en vez de "No se pudo desactivar el cliente." (el texto habla de desactivar, pero se borra).
-- [ ] 5.6 Refactor: todas las llamadas HTTP en `services/` sobre `apiClient`; formularios con react-hook-form + zod; lógica de las páginas en hooks, separada del markup.
-- [ ] 5.7 `npm run lint` sin problemas (hoy, 24).
-- [ ] 5.8 Cierre de fase (StrykerJS).
-
 ## Fase 6 — Sistema de diseño
 
 **Objetivo:** una identidad visual nueva y totalmente distinta de la actual, definida como tokens antes de rediseñar páginas. Reglas en `frontend-react/CLAUDE.md`.
@@ -72,17 +59,18 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 **Objetivo:** las páginas que usan las clientas, rediseñadas con móvil primero. Los tests de la Fase 5 deben seguir en verde sin cambios (prueban comportamiento, no markup).
 
+- [ ] 7.0 Accesibilidad encontrada al escribir los tests de la Fase 5 (hacerla con el rediseño de cada página): los botones "Reservar" de Servicios y "Cancelar" de Mis citas no dicen de qué servicio o cita son; las secciones del panel de la clienta ("Mi Perfil", "Próximas Citas", "Historial de Citas") no son encabezados ni regiones; el botón del menú móvil no tiene nombre; los botones de mes del calendario están en inglés ("Go to the Previous Month"); los calendarios del panel (filtro de citas, formulario de cita y semana de turnos) no tienen `locale` y salen enteros en inglés; la lista de clientas del panel no tiene nombre y cada clienta se elige pulsando un `<li>` (no es un botón ni se usa con teclado); en el formulario de turnos, los campos "Inicio"/"Fin" se repiten en los 7 días sin decir de qué día son. Al corregirlos, simplificar los helpers `filaDe` y `seccion` de los tests.
 - [ ] 7.1 Inicio (`Home`, carrusel, testimonios, Instagram).
 - [ ] 7.2 Servicios.
 - [ ] 7.3 Contacto.
 - [ ] 7.4 Login y registro.
-- [ ] 7.5 Reservar cita (el flujo más importante: calendario, huecos, confirmación).
+- [ ] 7.5 Reservar cita (el flujo más importante: calendario, huecos, confirmación). La reserva y la cancelación avisan con `window.alert`: el rediseño puede pasarlos a avisos de la página (los tests que los comprueban cambiarán con ellos).
 - [ ] 7.6 Área de clienta: mis citas, cancelar, editar el perfil.
 - [ ] 7.7 Cierre de fase.
 
 ## Fase 8 — Rediseño del panel de administración
 
-- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal).
+- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal). La gráfica no tiene tests (Recharts no dibuja en jsdom): cubrirla con el E2E de la Fase 9 o comprobando sus datos de otra forma.
 - [ ] 8.2 Gestión de citas.
 - [ ] 8.3 Servicios.
 - [ ] 8.4 Trabajadoras.
@@ -95,7 +83,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [ ] 9.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita.
 - [ ] 9.2 Auditoría de accesibilidad (axe/Lighthouse, teclado, lector de pantalla) y corrección de lo que salga.
 - [ ] 9.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
-- [ ] 9.4 Detalles menores: `README.md` a UTF-8 y actualizado, `tailwind.config.cjs`/`components.json` coherentes.
+- [ ] 9.4 Detalles menores: `README.md` a UTF-8 y actualizado.
 - [ ] 9.5 Cierre de fase.
 
 ## Fase 10 — Preparar la publicación

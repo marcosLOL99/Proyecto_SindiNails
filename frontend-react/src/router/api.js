@@ -17,19 +17,20 @@ apiClient.interceptors.request.use(
   }
 );
 
-export const setupInterceptors = (logout) => {
-  apiClient.interceptors.response.use(
+// Registra el interceptor de sesión caducada y devuelve la función que lo retira.
+// Un 401 (salvo el del propio login) significa que el token ya no vale.
+export const setupInterceptors = (alCaducarLaSesion) => {
+  const id = apiClient.interceptors.response.use(
     (response) => {
       return response;
     },
     (error) => {
       if (error.response && error.response.status === 401 && error.config.url !== '/auth/login') {
-        console.log("Sesión expirada o token inválido. Cerrando sesión.");
-        logout();
-        window.location.href = '/login'; 
+        alCaducarLaSesion();
       }
 
       return Promise.reject(error);
     }
   );
+  return () => apiClient.interceptors.response.eject(id);
 };

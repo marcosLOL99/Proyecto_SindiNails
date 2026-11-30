@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useAuth } from "@/context/useAuth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,9 +25,11 @@ export default function Navbar() {
     { name: "Contacto", path: "/contacto", icon: <Phone size={18} /> },
   ];
 
-  const handleLogout = () => {
+  // Primero se sale al inicio: si se cerrara antes la sesión, la ruta privada en la que
+  // estuviera la usuaria la mandaría al login.
+  const handleLogout = async () => {
+    await navigate("/");
     logout();
-    navigate("/");
   };
 
   return (

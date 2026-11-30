@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { apiClient } from '../router/api';
+import { actualizarClienta } from '@/services/clientas';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -17,6 +17,7 @@ const formSchema = z.object({
   activo: z.boolean().default(true),
 });
 
+// Edita una clienta (las clientas se dan de alta ellas mismas al registrarse).
 const ClienteForm = ({ cliente, onSave, onCancel }) => {
   const form = useForm({
     resolver: zodResolver(formSchema),
@@ -38,20 +39,13 @@ const ClienteForm = ({ cliente, onSave, onCancel }) => {
         telefono: cliente.telefono || '',
         activo: cliente.activo ?? true,
       });
-    } else {
-      form.reset({ nombre: '', apellidos: '', email: '', telefono: '', activo: true });
     }
   }, [cliente, form]);
 
   const onSubmit = async (values) => {
     try {
-      if (cliente) {
-        await apiClient.put(`/admin/clientes/${cliente.id}`, values);
-        toast.success('Cliente actualizado con éxito');
-      } else {
-        await apiClient.post('/admin/clientes', values);
-        toast.success('Cliente creado con éxito');
-      }
+      await actualizarClienta(cliente.id, values);
+      toast.success('Cliente actualizado con éxito');
       onSave();
     } catch (error) {
       console.error('Error guardando el cliente:', error);

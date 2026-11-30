@@ -1,6 +1,9 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "@/context/useAuth";
 import { motion } from "framer-motion";
 
 import { Button } from "@/components/ui/button";
@@ -15,18 +18,41 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export default function Registro() {
-  const [formData, setFormData] = useState({
-    nombre: "",
-    apellidos: "",
-    email: "",
-    telefono: "",
-    password: "",
-    confirmPassword: "",
+// Los campos obligatorios ya los exige el navegador ("required"); aquí, además, que las
+// dos contraseñas coincidan.
+const esquema = z
+  .object({
+    nombre: z.string().min(1),
+    apellidos: z.string().min(1),
+    email: z.string().min(1),
+    telefono: z.string().min(1),
+    password: z.string().min(1),
+    confirmPassword: z.string().min(1),
+  })
+  .refine((datos) => datos.password === datos.confirmPassword, {
+    message: "Las contraseñas no coinciden.",
+    path: ["confirmPassword"],
   });
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const { register, isAuthenticated } = useAuth(); // Añadimos register del contexto
+
+export default function Registro() {
+  const {
+    register: campo,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(esquema),
+    reValidateMode: "onSubmit",
+    defaultValues: {
+      nombre: "",
+      apellidos: "",
+      email: "",
+      telefono: "",
+      password: "",
+      confirmPassword: "",
+    },
+  });
+  const { register, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   // Si el usuario ya está logueado, lo redirigimos para que no vea esta página
@@ -36,36 +62,17 @@ export default function Registro() {
     }
   }, [isAuthenticated, navigate]);
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.id]: e.target.value });
-  };
-
-  const handleRegister = async (e) => {
-    e.preventDefault();
-    setError("");
-
-    if (formData.password !== formData.confirmPassword) {
-      setError("Las contraseñas no coinciden.");
-      return;
-    }
-
-    setLoading(true);
+  const registrarse = async ({ nombre, apellidos, email, telefono, password }) => {
     try {
-      await register(
-        formData.nombre,
-        formData.apellidos,
-        formData.email,
-        formData.telefono,
-        formData.password
-      );
+      await register(nombre, apellidos, email, telefono, password);
       navigate("/dashboard");
     } catch (err) {
-      const errorMessage = err.response?.data?.message || "Error al registrar la cuenta. Inténtalo más tarde.";
-      setError(errorMessage);
-    } finally {
-      setLoading(false);
+      setError("root.servidor", {
+        message: err.response?.data?.message || "Error al registrar la cuenta. Inténtalo más tarde.",
+      });
     }
   };
+  const error = errors.confirmPassword?.message || errors.root?.servidor?.message;
 
 
   return (
@@ -83,21 +90,21 @@ export default function Registro() {
               Introduce tus datos para registrarte en SindiNails.
             </CardDescription>
           </CardHeader>
-          <form onSubmit={handleRegister}>
+          <form onSubmit={handleSubmit(registrarse)}>
             <CardContent className="grid gap-4">
               <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2"><Label htmlFor="nombre">Nombre</Label><Input id="nombre" required onChange={handleChange} /></div>
-                <div className="grid gap-2"><Label htmlFor="apellidos">Apellidos</Label><Input id="apellidos" required onChange={handleChange} /></div>
+                <div className="grid gap-2"><Label htmlFor="nombre">Nombre</Label><Input id="nombre" required {...campo("nombre")} /></div>
+                <div className="grid gap-2"><Label htmlFor="apellidos">Apellidos</Label><Input id="apellidos" required {...campo("apellidos")} /></div>
               </div>
-              <div className="grid gap-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" required onChange={handleChange} /></div>
-              <div className="grid gap-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" type="tel" required onChange={handleChange} /></div>
-              <div className="grid gap-2"><Label htmlFor="password">Contraseña</Label><Input id="password" type="password" required onChange={handleChange} /></div>
-              <div className="grid gap-2"><Label htmlFor="confirmPassword">Confirmar Contraseña</Label><Input id="confirmPassword" type="password" required onChange={handleChange} /></div>
+              <div className="grid gap-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" required {...campo("email")} /></div>
+              <div className="grid gap-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" type="tel" required {...campo("telefono")} /></div>
+              <div className="grid gap-2"><Label htmlFor="password">Contraseña</Label><Input id="password" type="password" required {...campo("password")} /></div>
+              <div className="grid gap-2"><Label htmlFor="confirmPassword">Confirmar Contraseña</Label><Input id="confirmPassword" type="password" required {...campo("confirmPassword")} /></div>
               {error && <p className="text-sm font-medium text-destructive">{error}</p>}
             </CardContent>
             <CardFooter className="flex flex-col">
-              <Button className="w-full bg-cyan-600 hover:bg-cyan-700" type="submit" disabled={loading}>
-                {loading ? "Creando cuenta..." : "Registrarse"}
+              <Button className="w-full bg-cyan-600 hover:bg-cyan-700" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Creando cuenta..." : "Registrarse"}
               </Button>
               <div className="mt-4 text-center text-sm">
                 ¿Ya tienes una cuenta?{" "}

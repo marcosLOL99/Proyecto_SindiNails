@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '../../router/api';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -14,9 +13,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from '@/components/ui/button';
 import { Input } from "@/components/ui/input";
-import { Loader2, Mail, Phone, Edit, Trash2, Users, PlusCircle, FilterX } from 'lucide-react';
+import { Loader2, Mail, Phone, Edit, Trash2, Users, FilterX } from 'lucide-react';
 import ClienteForm from '../../components/ClienteForm';
 import { toast } from 'sonner';
+import { useGestionClientas } from './useGestionClientas';
 
 const Avatar = ({ nombre, apellidos }) => {
   const iniciales = `${nombre?.[0] || ''}${apellidos?.[0] || ''}`.toUpperCase();
@@ -28,60 +28,24 @@ const Avatar = ({ nombre, apellidos }) => {
 };
 
 const AdminGestionClientes = () => {
-  const [clientes, setClientes] = useState([]);
-  const [filteredClientes, setFilteredClientes] = useState([]);
-  const [filtro, setFiltro] = useState('');
+  const { filteredClientes, filtro, setFiltro, loading, error, recargar, borrar } = useGestionClientas();
   const [selectedCliente, setSelectedCliente] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCliente, setEditingCliente] = useState(null);
   const [deletingClienteId, setDeletingClienteId] = useState(null);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
-      try {
-        setLoading(true);
-        const response = await apiClient.get('/admin/clientes');
-        const sortedClientes = response.data.sort((a, b) => a.nombre.localeCompare(b.nombre));
-        setClientes(sortedClientes);
-        setFilteredClientes(sortedClientes);
-        setError(null);
-      } catch (err) {
-        setError('No se pudieron cargar los clientes.');
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-  
-  useEffect(() => {
-    let result = clientes;
-    if (filtro) {
-      const lowercasedFilter = filtro.toLowerCase();
-      result = clientes.filter(cliente =>
-        cliente.nombre.toLowerCase().includes(lowercasedFilter) ||
-        cliente.apellidos.toLowerCase().includes(lowercasedFilter) ||
-        cliente.email.toLowerCase().includes(lowercasedFilter)
-      );
-    }
-    setFilteredClientes(result);
-  }, [filtro, clientes]);
-  
   const handleSave = () => {
     setIsFormOpen(false);
     setEditingCliente(null);
-    fetchData();
+    recargar();
+    // Si se ha editado la clienta que estaba elegida, el detalle se cierra.
     if (selectedCliente && editingCliente && selectedCliente.id === editingCliente.id) {
       setSelectedCliente(null);
     }
   };
 
-  const handleOpenForm = (cliente = null) => {
+  const handleOpenForm = (cliente) => {
     setEditingCliente(cliente);
     setIsFormOpen(true);
   };
@@ -89,13 +53,12 @@ const AdminGestionClientes = () => {
   const handleDelete = async () => {
     if (!deletingClienteId) return;
     try {
-      await apiClient.delete(`/admin/clientes/${deletingClienteId}`);
-      toast.success('Cliente desactivado con éxito');
-      setDeletingClienteId(null);
+      await borrar(deletingClienteId);
+      toast.success('Cliente eliminado con éxito');
       setSelectedCliente(null);
-      fetchData();
     } catch (error) {
-      toast.error('No se pudo desactivar el cliente.');
+      toast.error(error.response?.data?.message || 'No se pudo eliminar el cliente.');
+    } finally {
       setDeletingClienteId(null);
     }
   };
@@ -107,7 +70,6 @@ const AdminGestionClientes = () => {
     <div className="p-4">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-gray-800">Gestión de Clientes</h1>
-        <Button onClick={() => handleOpenForm()} className="bg-cyan-600 hover:bg-cyan-700 text-white flex items-center gap-2"><PlusCircle size={20} />Añadir Cliente</Button>
       </div>
 
       {/* Sección de Filtros */}
@@ -168,8 +130,8 @@ const AdminGestionClientes = () => {
                 <div className="flex items-center gap-3"><Mail className="text-gray-400" size={20} /><p>{selectedCliente.email}</p></div>
                 <div className="flex items-center gap-3"><Phone className="text-gray-400" size={20} /><p>{selectedCliente.telefono || 'No especificado'}</p></div>
                 <div className="flex gap-1">
-                  <Button onClick={() => handleOpenForm(selectedCliente)} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800 h-8 w-8"><Edit size={16} /></Button>
-                  <Button onClick={() => setDeletingClienteId(selectedCliente.id)} variant="ghost" size="icon" className="text-red-600 hover:text-red-800 h-8 w-8"><Trash2 size={16} /></Button>
+                  <Button onClick={() => handleOpenForm(selectedCliente)} aria-label={`Editar ${selectedCliente.nombre} ${selectedCliente.apellidos}`} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800 h-8 w-8"><Edit size={16} /></Button>
+                  <Button onClick={() => setDeletingClienteId(selectedCliente.id)} aria-label={`Eliminar ${selectedCliente.nombre} ${selectedCliente.apellidos}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800 h-8 w-8"><Trash2 size={16} /></Button>
                 </div>
               </CardContent>
             </Card>
@@ -184,7 +146,7 @@ const AdminGestionClientes = () => {
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="sm:max-w-[425px] bg-white">
           <DialogHeader>
-            <DialogTitle>{editingCliente ? 'Editar Cliente' : 'Añadir Cliente'}</DialogTitle>
+            <DialogTitle>Editar Cliente</DialogTitle>
           </DialogHeader>
           <ClienteForm cliente={editingCliente} onSave={handleSave} onCancel={() => setIsFormOpen(false)} />
         </DialogContent>
@@ -194,10 +156,10 @@ const AdminGestionClientes = () => {
         <AlertDialogContent className="bg-white">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-            <AlertDialogDescription>Esta acción marcará al cliente como inactivo. No se eliminará permanentemente.</AlertDialogDescription>
+            <AlertDialogDescription>Esta acción eliminará permanentemente al cliente.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Desactivar</AlertDialogAction>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Eliminar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

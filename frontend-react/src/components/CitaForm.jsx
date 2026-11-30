@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { apiClient } from '../router/api.js';
+import { actualizarCita, crearCita } from '@/services/citas';
+import { useOpcionesDeCita } from './useOpcionesDeCita';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -22,12 +22,6 @@ const formSchema = z.object({
 });
 
 const CitaForm = ({ cita, onSave, onCancel }) => {
-  const [clientes, setClientes] = useState([]);
-  const [servicios, setServicios] = useState([]);
-  const [trabajadores, setTrabajadores] = useState([]);
-  const [horarios, setHorarios] = useState([]);
-  const [loadingHorarios, setLoadingHorarios] = useState(false);
-
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -43,38 +37,11 @@ const CitaForm = ({ cita, onSave, onCancel }) => {
   const idTrabajador = form.watch('idTrabajador');
   const fecha = form.watch('fecha');
 
-  useEffect(() => {
-    const fetchData = async () => {
-      const [clientesRes, serviciosRes, trabajadoresRes] = await Promise.all([
-        apiClient.get('/admin/clientes'),
-        apiClient.get('/servicios'),
-        apiClient.get('/admin/trabajadores'),
-      ]);
-      setClientes(clientesRes.data);
-      setServicios(serviciosRes.data);
-      setTrabajadores(trabajadoresRes.data);
-    };
-    fetchData();
-  }, []);
-
-  useEffect(() => {
-    if (idServicio && idTrabajador && fecha) {
-      const fetchHorarios = async () => {
-        setLoadingHorarios(true);
-        try {
-          const formattedDate = format(fecha, 'yyyy-MM-dd');
-          const res = await apiClient.get(`/citas/disponibilidad?servicioId=${idServicio}&trabajadorId=${idTrabajador}&fecha=${formattedDate}`);
-          setHorarios(res.data);
-        } catch (error) {
-          console.error("Error fetching horarios", error);
-          setHorarios([]);
-        } finally {
-          setLoadingHorarios(false);
-        }
-      };
-      fetchHorarios();
-    }
-  }, [idServicio, idTrabajador, fecha]);
+  const { clientes, servicios, trabajadores, horarios, loadingHorarios } = useOpcionesDeCita({
+    idServicio,
+    idTrabajador,
+    fecha,
+  });
 
   const onSubmit = async (values) => {
     try {
@@ -91,10 +58,10 @@ const CitaForm = ({ cita, onSave, onCancel }) => {
       };
 
       if (cita) {
-        await apiClient.put(`/admin/citas/${cita.id}`, payload);
+        await actualizarCita(cita.id, payload);
         toast.success('Cita actualizada con éxito');
       } else {
-        await apiClient.post('/admin/citas', payload);
+        await crearCita(payload);
         toast.success('Cita creada con éxito');
       }
       onSave();

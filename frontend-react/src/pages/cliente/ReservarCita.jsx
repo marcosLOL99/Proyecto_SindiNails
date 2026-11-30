@@ -1,7 +1,4 @@
-import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { apiClient } from '../../router/api.js';
-import { useAuth } from '../../context/AuthContext';
 import { motion } from 'framer-motion';
 import { format, parse, addMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -10,143 +7,48 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Loader2, User, Calendar as CalendarIcon, Clock, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
+import { useReserva } from './useReserva';
 
 export default function ReservarCita() {
   const { servicioId } = useParams();
   const navigate = useNavigate();
-
-  const [servicio, setServicio] = useState(null);
-  const [trabajadores, setTrabajadores] = useState([]);
-  const [horasDisponibles, setHorasDisponibles] = useState([]);
-  const [diasNoDisponibles, setDiasNoDisponibles] = useState([]);
-  const [currentMonth, setCurrentMonth] = useState(new Date());
-  
-  const [selectedTrabajador, setSelectedTrabajador] = useState(null);
-  const [selectedDate, setSelectedDate] = useState(null);
-  const [selectedTime, setSelectedTime] = useState(null);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [loadingHoras, setLoadingHoras] = useState(false);
-  const [loadingDias, setLoadingDias] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  
-  useEffect(() => {
-    const fetchInitialData = async () => {
-      try {
-        setLoading(true);
-        const [servicioRes, trabajadoresRes] = await Promise.all([
-          apiClient.get(`/servicios/${servicioId}`),
-          apiClient.get('/trabajadores')
-        ]);
-
-        setServicio(servicioRes.data);
-        setTrabajadores(trabajadoresRes.data);
-        setError(null);
-      } catch (err) {
-        console.error("Error al cargar datos para la reserva:", err);
-        setError("No se pudo cargar la información para la reserva. Por favor, vuelve a intentarlo.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchInitialData();
-  }, [servicioId]);
-
-  useEffect(() => {
-    if (selectedTrabajador) {
-      const fetchDiasNoDisponibles = async () => {
-        setLoadingDias(true);
-        const mesParaConsultar = currentMonth;
-        try {
-          const params = new URLSearchParams({
-            trabajadorId: selectedTrabajador.id,
-            servicioId: servicioId,
-            anio: mesParaConsultar.getFullYear(),
-            mes: mesParaConsultar.getMonth() + 1,
-          });
-          const res = await apiClient.get(`/citas/dias-no-disponibles?${params.toString()}`);
-          const disabledDates = res.data.map(dateStr => {
-            return new Date(dateStr + 'T00:00:00');
-          });
-          setDiasNoDisponibles(disabledDates);
-        } catch (err) {
-          console.error("Error al cargar días no disponibles:", err);
-        } finally {
-          setLoadingDias(false);
-        }
-      };
-      fetchDiasNoDisponibles();
-    }
-  }, [selectedTrabajador, servicioId, currentMonth]);
-
-  useEffect(() => {
-    if (selectedTrabajador && selectedDate) {
-      const fetchHorasDisponibles = async () => {
-        setLoadingHoras(true);
-        setHorasDisponibles([]);
-        setSelectedTime(null);
-        try {
-          const fechaFormateada = format(selectedDate, 'yyyy-MM-dd');
-          const params = new URLSearchParams({
-            trabajadorId: selectedTrabajador.id,
-            servicioId: servicioId,
-            fecha: fechaFormateada,
-          });
-          const res = await apiClient.get(`/citas/disponibilidad?${params.toString()}`);
-          setHorasDisponibles(res.data);
-        } catch (err) {
-          console.error("Error al cargar horas disponibles:", err);
-          setError("No se pudieron cargar los horarios. Inténtalo de nuevo.");
-        } finally {
-          setLoadingHoras(false);
-        }
-      };
-      fetchHorasDisponibles();
-    }
-  }, [selectedTrabajador, selectedDate, servicioId]);
-
-  const handleSelectTrabajador = (trabajador) => {
-    setSelectedTrabajador(trabajador);
-    setSelectedDate(null);
-    setSelectedTime(null);
-    setHorasDisponibles([]);
-  };
-
-  const handleSelectTime = (hora) => {
-    setSelectedTime(hora);
-  };
+  const {
+    servicio,
+    trabajadores,
+    diasBloqueados,
+    mesVisible,
+    setMesVisible,
+    horasDisponibles,
+    trabajadora: selectedTrabajador,
+    elegirTrabajadora,
+    dia: selectedDate,
+    setDia,
+    hora: selectedTime,
+    setHora,
+    loading,
+    error,
+    loadingHoras,
+    errorHoras,
+    loadingDias,
+    enviando: isSubmitting,
+    confirmar,
+  } = useReserva(servicioId);
 
   const handleConfirmBooking = async () => {
     if (!selectedTrabajador || !selectedDate || !selectedTime) {
       alert("Por favor, completa todos los pasos para reservar.");
       return;
     }
-    setIsSubmitting(true);
     try {
-      const [horas, minutos] = selectedTime.split(':');
-      const fechaHoraInicio = new Date(selectedDate);
-      fechaHoraInicio.setHours(parseInt(horas, 10));
-      fechaHoraInicio.setMinutes(parseInt(minutos, 10));
-
-      const payload = {
-        idServicio: servicio.id,
-        idTrabajador: selectedTrabajador.id,
-        fechaHoraInicio: `${format(selectedDate, 'yyyy-MM-dd')}T${selectedTime}:00`,
-      };
-
-      await apiClient.post('/citas', payload);
-
+      await confirmar();
       alert("¡Cita reservada con éxito!");
       navigate('/dashboard');
     } catch (err) {
       console.error("Error al confirmar la reserva:", err);
       alert(err.response?.data?.message || "No se pudo confirmar la reserva. El horario podría no estar ya disponible.");
-    } finally {
-      setIsSubmitting(false);
     }
   };
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-50">
@@ -211,7 +113,7 @@ export default function ReservarCita() {
             </CardHeader>
             <CardContent className="flex flex-wrap gap-4">
               {trabajadores.map(t => (
-                <Button key={t.id} variant={selectedTrabajador?.id === t.id ? 'default' : 'outline'} onClick={() => handleSelectTrabajador(t)}>
+                <Button key={t.id} variant={selectedTrabajador?.id === t.id ? 'default' : 'outline'} onClick={() => elegirTrabajadora(t)}>
                   {t.nombre}
                 </Button>
               ))}
@@ -232,13 +134,13 @@ export default function ReservarCita() {
                   <Calendar
                     mode="single"
                     selected={selectedDate}
-                    onSelect={setSelectedDate}
+                    onSelect={setDia}
                     disabled={[
-                      ...diasNoDisponibles,
+                      ...diasBloqueados,
                       { before: new Date() }
                     ]}
-                    month={currentMonth}
-                    onMonthChange={setCurrentMonth}
+                    month={mesVisible}
+                    onMonthChange={setMesVisible}
                     footer={loadingDias ? <p className="text-center text-sm text-gray-500 py-2">Actualizando calendario...</p> : null}
                     className="rounded-md border [cell-padding:0] w-full max-w-md"
                     locale={es}
@@ -261,12 +163,14 @@ export default function ReservarCita() {
                 <CardContent>
                   {loadingHoras ? (
                     <div className="flex items-center gap-2 text-gray-500"><Loader2 className="h-5 w-5 animate-spin" /> Buscando horas...</div>
+                  ) : errorHoras ? (
+                    <div className="flex items-center gap-2 text-red-600"><AlertCircle size={18} /> {errorHoras}</div>
                   ) : horasDisponibles.length > 0 ? (
                     <div className="flex gap-3 overflow-x-auto pb-4">
                       {horasDisponibles.map(horaInicio => {
                         const displayTime = horaInicio;
                         return (
-                          <Button key={horaInicio} variant={selectedTime === horaInicio ? 'default' : 'outline'} onClick={() => handleSelectTime(horaInicio)} className="flex-shrink-0">
+                          <Button key={horaInicio} variant={selectedTime === horaInicio ? 'default' : 'outline'} onClick={() => setHora(horaInicio)} className="flex-shrink-0">
                             {displayTime}
                           </Button>
                         );

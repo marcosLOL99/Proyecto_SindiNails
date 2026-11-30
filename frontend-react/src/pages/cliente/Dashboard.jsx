@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { useState } from "react";
+import { useAuth } from "@/context/useAuth";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { apiClient } from "../../router/api.js";
-import { format, parseISO, isBefore, subHours } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,55 +10,38 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { User, Mail, Phone, Calendar, History, PlusCircle, Edit, Loader2, Briefcase, AlertCircle, XCircle } from "lucide-react";
 import EditProfileModal from "../../components/EditProfileModal";
+import { sePuedeCancelar, useMisCitas } from "./useMisCitas";
 
 export default function Dashboard() {
   const { user, loading } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [citas, setCitas] = useState([]);
-  const [loadingCitas, setLoadingCitas] = useState(true);
-  const [errorCitas, setErrorCitas] = useState(null);
+  const { proximasCitas, historialCitas, loadingCitas, errorCitas, cancelar } = useMisCitas(user);
 
-  const fetchCitas = async () => {
-    try {
-      setLoadingCitas(true);
-      const response = await apiClient.get('/citas/mis-citas');
-      setCitas(response.data);
-      setErrorCitas(null);
-    } catch (error) {
-      console.error("Error al obtener las citas:", error);
-      setErrorCitas("No se pudieron cargar tus citas. Inténtalo de nuevo más tarde.");
-    } finally {
-      setLoadingCitas(false);
-    }
-  };
-
-  useEffect(() => {
-    if (user) {
-      fetchCitas();
-    }
-  }, [user]);
-
-  if (loading || !user) {
+  if (loading) {
     return (
       <div className="flex justify-center items-center h-screen">
         <Loader2 className="h-12 w-12 animate-spin text-cyan-600" />
       </div>
     );
   }
-  
-  const ahora = new Date();
-  const proximasCitas = citas.filter(cita => parseISO(cita.fechaHoraInicio) > ahora && cita.estado !== 'CANCELADA');
-  const historialCitas = citas.filter(cita => parseISO(cita.fechaHoraInicio) <= ahora || cita.estado === 'CANCELADA');
 
+  // Con sesión pero sin sus datos (falló /users/me con algo que no es 401).
+  if (!user) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <p className="text-red-600">No se pudieron cargar tus datos. Recarga la página o inténtalo más tarde.</p>
+      </div>
+    );
+  }
+  
   const CitaCard = ({ cita, esProxima = false }) => {
     const fechaCita = parseISO(cita.fechaHoraInicio);
-    const esCancelable = isBefore(new Date(), subHours(fechaCita, 12));
+    const esCancelable = sePuedeCancelar(cita);
 
     const handleCancelarCita = async () => {
       try {
-        await apiClient.patch(`/citas/${cita.id}/cancelar`);
-        fetchCitas();
+        await cancelar(cita);
       } catch (error) {
         console.error("Error al cancelar la cita:", error);
         alert(error.response?.data?.message || "No se pudo cancelar la cita.");

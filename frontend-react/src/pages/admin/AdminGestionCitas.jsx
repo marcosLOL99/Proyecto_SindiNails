@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
-import { apiClient } from '../../router/api';
+import { useState } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -29,87 +28,57 @@ import { Badge } from '@/components/ui/badge';
 import { PlusCircle, Edit, Trash2, Loader2, CalendarIcon, FilterX } from 'lucide-react';
 import CitaForm from '../../components/CitaForm';
 import { toast } from 'sonner';
+import { useGestionCitas } from './useGestionCitas';
+
+const formatDate = (dateString) => {
+  const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+  return new Date(dateString).toLocaleDateString('es-ES', options);
+};
 
 const AdminGestionCitas = () => {
-  const [citas, setCitas] = useState([]);
-  const [filteredCitas, setFilteredCitas] = useState([]);
-  const [trabajadores, setTrabajadores] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const [selectedDate, setSelectedDate] = useState(null);
-  const [selectedTrabajador, setSelectedTrabajador] = useState('');
+  const {
+    filteredCitas,
+    trabajadores,
+    loading,
+    error,
+    selectedDate,
+    setSelectedDate,
+    selectedTrabajador,
+    setSelectedTrabajador,
+    limpiarFiltros,
+    recargar,
+    borrar,
+  } = useGestionCitas();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCita, setEditingCita] = useState(null);
   const [deletingCitaId, setDeletingCitaId] = useState(null);
 
-  useEffect(() => {
-    let result = citas;
-    if (selectedDate) {
-      result = result.filter(cita => format(new Date(cita.fechaHoraInicio), 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd'));
-    }
-    if (selectedTrabajador) {
-      result = result.filter(cita => cita.trabajador.id === parseInt(selectedTrabajador));
-    }
-    setFilteredCitas(result);
-  }, [selectedDate, selectedTrabajador, citas]);
- 
-  const formatDate = (dateString) => {
-    const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
-    return new Date(dateString).toLocaleDateString('es-ES', options);
-  };
-
-  const fetchData = useCallback(async (showToast = false) => {
-    try {
-      setLoading(true);
-      const [citasResponse, trabajadoresResponse] = await Promise.all([
-        apiClient.get('/admin/citas'),
-        apiClient.get('/admin/trabajadores')
-      ]);
-      setCitas(citasResponse.data);
-      setFilteredCitas(citasResponse.data);
-      setTrabajadores(trabajadoresResponse.data);
-      setError(null);
-      if (showToast) {
-        toast.success("Lista de citas actualizada.");
-      }
-    } catch (err) {
-      setError('No se pudieron cargar los datos. Por favor, inténtalo de nuevo más tarde.');
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const handleSave = useCallback(() => {
+  const handleSave = async () => {
     setIsFormOpen(false);
     setEditingCita(null);
-    fetchData(true);
-  }, [fetchData]);
+    if (await recargar()) {
+      toast.success("Lista de citas actualizada.");
+    }
+  };
 
-  const handleOpenForm = useCallback((cita = null) => {
+  const handleOpenForm = (cita = null) => {
     setEditingCita(cita);
     setIsFormOpen(true);
-  }, []);
+  };
 
-  const handleDelete = useCallback(async () => {
+  const handleDelete = async () => {
     if (!deletingCitaId) return;
     try {
-      await apiClient.delete(`/admin/citas/${deletingCitaId}`);
+      await borrar(deletingCitaId);
       toast.success('Cita eliminada con éxito');
-      setDeletingCitaId(null);
-      fetchData();
     } catch (error) {
-      toast.error('No se pudo eliminar la cita.');
+      toast.error(error.response?.data?.message || 'No se pudo eliminar la cita.');
       console.error(error);
+    } finally {
       setDeletingCitaId(null);
     }
-  }, [deletingCitaId, fetchData]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  };
 
   if (loading) {
     return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin text-cyan-600" /></div>;
@@ -166,7 +135,7 @@ const AdminGestionCitas = () => {
         </Popover>
 
         <Select value={selectedTrabajador} onValueChange={setSelectedTrabajador}>
-          <SelectTrigger className="w-[280px]">
+          <SelectTrigger className="w-[280px]" aria-label="Filtrar por trabajador">
             <SelectValue placeholder="Filtrar por trabajador..." />
           </SelectTrigger>
           <SelectContent className="w-[280px] bg-white">
@@ -174,7 +143,7 @@ const AdminGestionCitas = () => {
           </SelectContent>
         </Select>
 
-        <Button variant="ghost" onClick={() => { setSelectedDate(null); setSelectedTrabajador(''); }} className="flex items-center gap-2 text-gray-600">
+        <Button variant="ghost" onClick={limpiarFiltros} className="flex items-center gap-2 text-gray-600">
           <FilterX size={16} /> Limpiar Filtros
         </Button>
       </div>
@@ -203,10 +172,10 @@ const AdminGestionCitas = () => {
                     <EstadoBadge estado={cita.estado} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button onClick={() => handleOpenForm(cita)} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800">
+                    <Button onClick={() => handleOpenForm(cita)} aria-label={`Editar cita de ${cita.cliente.nombre} ${cita.cliente.apellidos} el ${formatDate(cita.fechaHoraInicio)}`} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800">
                       <Edit size={18} />
                     </Button>
-                    <Button onClick={() => setDeletingCitaId(cita.id)} variant="ghost" size="icon" className="text-red-600 hover:text-red-800">
+                    <Button onClick={() => setDeletingCitaId(cita.id)} aria-label={`Eliminar cita de ${cita.cliente.nombre} ${cita.cliente.apellidos} el ${formatDate(cita.fechaHoraInicio)}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800">
                       <Trash2 size={18} />
                     </Button>
                   </TableCell>

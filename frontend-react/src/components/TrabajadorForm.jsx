@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { apiClient } from '../router/api';
+import { actualizarTrabajadora, crearTrabajadora } from '@/services/trabajadoras';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -45,10 +45,10 @@ const TrabajadorForm = ({ trabajador, onSave, onCancel }) => {
   const onSubmit = async (values) => {
     try {
       if (trabajador) {
-        await apiClient.put(`/admin/trabajadores/${trabajador.id}`, values); 
+        await actualizarTrabajadora(trabajador.id, values);
         toast.success('Trabajador actualizado con éxito');
       } else {
-        await apiClient.post('/admin/trabajadores', values);
+        await crearTrabajadora(values);
         toast.success('Trabajador creado con éxito');
       }
       onSave();
