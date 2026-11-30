@@ -57,13 +57,13 @@ export const AuthProvider = ({ children }) => {
     return response;
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem('token');
     setToken(null);
     setUser(null);
     setIsAuthenticated(false);
     setIsAdmin(false);
-  };
+  }, []);
 
   const updateUser = async (userData) => {
     const response = await apiClient.put('/users/me', userData);
