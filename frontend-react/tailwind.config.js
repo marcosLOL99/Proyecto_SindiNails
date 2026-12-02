@@ -42,6 +42,16 @@ export default {
           5: color("chart-5"),
         },
       },
+      // El trazo del círculo de carga (components/estados): se dibuja y se borra.
+      keyframes: {
+        trazo: {
+          "0%": { strokeDashoffset: "100" },
+          "100%": { strokeDashoffset: "0" },
+        },
+      },
+      animation: {
+        trazo: "trazo 1.4s ease-in-out infinite alternate",
+      },
     },
   },
   plugins: [tailwindcssAnimate],

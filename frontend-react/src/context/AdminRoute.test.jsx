@@ -44,6 +44,29 @@ describe("AdminRoute (panel de administración)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("mientras comprueba la sesión, avisa de que está cargando y aún no enseña el panel", async () => {
+    let responder;
+    server.use(
+      http.get("*/api/users/me", async () => {
+        await new Promise((resolver) => (responder = resolver));
+        return HttpResponse.json(administradora);
+      }),
+    );
+    iniciarSesionComo("ADMIN");
+    renderizarApp("/admin");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Comprobando tu sesión…");
+    expect(
+      screen.queryByRole("heading", { name: "Panel de administración" }),
+    ).not.toBeInTheDocument();
+
+    responder();
+    expect(
+      await screen.findByRole("heading", { name: "Panel de administración" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("la administradora entra en el panel y ve el enlace al panel de administración", async () => {
     usuariaActual = administradora;
     iniciarSesionComo("ADMIN");
