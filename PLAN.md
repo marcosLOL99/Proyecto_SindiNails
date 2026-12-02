@@ -51,7 +51,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [x] 6.0 Skills de diseño: además de `ui-ux-pro-max`, instaladas `frontend-design`, `shadcn` y `web-design-guidelines` (papel de cada una en `frontend-react/CLAUDE.md`, instalación en `INSTALACION.md`).
 - [x] 6.1 Investigar con `ui-ux-pro-max` (estilo, paleta, tipografía, patrones para un salón de uñas con reservas desde el móvil).
 - [x] 6.2 Proponer al usuario la dirección visual (2–3 opciones con muestras) con el proceso de `frontend-design`, y elegir una. **No se implementa nada antes.** Elegida "Trazo" (`frontend-react/DISENO.md`).
-- [ ] 6.3 Tokens: colores (claro y, si se decide, oscuro), tipografía, radios, sombras y espaciado como variables CSS en Tailwind y shadcn. Contraste 4.5:1 comprobado.
+- [x] 6.3 Tokens: colores (claro y, si se decide, oscuro), tipografía, radios, sombras y espaciado como variables CSS en Tailwind y shadcn. Contraste 4.5:1 comprobado.
 - [ ] 6.4 Componentes base: los de `components/ui/` regenerados o tematizados con la CLI de shadcn (skill `shadcn`); foco visible y `prefers-reduced-motion`.
 - [ ] 6.5 Layout común: cabecera y navegación (móvil primero), pie de página, estados de carga, vacío y error.
 - [ ] 6.6 Cierre de fase.
