@@ -5,7 +5,7 @@ Complementa el `CLAUDE.md` de la raíz (peligros, comandos, skills, convenciones
 ## Rediseño visual
 
 - La web debe quedar **totalmente distinta a la actual**. No conserves el aspecto existente por inercia.
-- **Dirección elegida: "Muestrario"**, descrita en [`DISENO.md`](DISENO.md) (paleta, tipografía, formas y texto). Todo el rediseño la sigue.
+- **Dirección elegida: "Trazo"**, descrita en [`DISENO.md`](DISENO.md) (paleta, tipografía, formas y texto). Todo el rediseño la sigue.
 - Antes de diseñar una página o una sección, propón la dirección visual al usuario **antes** de implementarla. Cada skill tiene su papel:
   - **`ui-ux-pro-max`**: investigación y datos (estilos, paletas, parejas de fuentes, reglas de UX). Sus resultados son un punto de partida, no la decisión.
   - **`frontend-design`**: manda en la dirección estética. Sigue su proceso (plan de tokens → revisar que no sea la opción genérica → construir → autocrítica) y evita los "defaults" que lista. Si choca con lo que sugiere `ui-ux-pro-max`, gana `frontend-design`.
