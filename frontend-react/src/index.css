@@ -47,4 +47,21 @@
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
+  /* Foco visible para lo que no lo trae de serie (enlaces, elementos propios). Los componentes de ui/ usan su anillo. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+/* Movimiento reducido: animaciones y transiciones CSS casi instantáneas para quien lo pide en su sistema. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
