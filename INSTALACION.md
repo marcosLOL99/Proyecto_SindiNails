@@ -169,7 +169,7 @@ cd backend-springboot && ./mvnw test        # con Docker abierto; tarda 1-2 minu
 cd ../frontend-react && npm run test:run && npm run lint
 ```
 
-Todos los tests deben pasar. El lint tiene 24 problemas que ya existían (peligro nº 8 de `CLAUDE.md`).
+Todos los tests deben pasar y `npm run lint` no debe dar ningún problema.
 
 ---
 
