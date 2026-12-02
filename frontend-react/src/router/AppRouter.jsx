@@ -6,6 +6,7 @@ import Servicios from '../pages/publico/Servicios.jsx';
 import Contacto from '../pages/publico/Contacto.jsx';
 import Login from '../pages/publico/Login.jsx';
 import Registro from '../pages/publico/Registro.jsx';
+import PaginaNoEncontrada from '../pages/publico/PaginaNoEncontrada.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import AdminRoute from '../context/AdminRoute.jsx';
 import Dashboard from '../pages/cliente/Dashboard.jsx';
@@ -47,6 +48,8 @@ export const rutas = [
           { path: 'turnos', element: <AdminGestionTurnos /> },
         ],
       },
+      // Cualquier otra dirección, con la cabecera y el pie de siempre.
+      { path: '*', element: <PaginaNoEncontrada /> },
     ],
   },
 ];
