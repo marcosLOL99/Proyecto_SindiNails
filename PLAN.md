@@ -48,10 +48,11 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 **Objetivo:** una identidad visual nueva y totalmente distinta de la actual, definida como tokens antes de rediseñar páginas. Reglas en `frontend-react/CLAUDE.md`.
 
+- [x] 6.0 Skills de diseño: además de `ui-ux-pro-max`, instaladas `frontend-design`, `shadcn` y `web-design-guidelines` (papel de cada una en `frontend-react/CLAUDE.md`, instalación en `INSTALACION.md`).
 - [ ] 6.1 Investigar con `ui-ux-pro-max` (estilo, paleta, tipografía, patrones para un salón de uñas con reservas desde el móvil).
-- [ ] 6.2 Proponer al usuario la dirección visual (2–3 opciones con muestras) y elegir una. **No se implementa nada antes.**
+- [ ] 6.2 Proponer al usuario la dirección visual (2–3 opciones con muestras) con el proceso de `frontend-design`, y elegir una. **No se implementa nada antes.**
 - [ ] 6.3 Tokens: colores (claro y, si se decide, oscuro), tipografía, radios, sombras y espaciado como variables CSS en Tailwind y shadcn. Contraste 4.5:1 comprobado.
-- [ ] 6.4 Componentes base: los de `components/ui/` regenerados o tematizados con la CLI de shadcn; foco visible y `prefers-reduced-motion`.
+- [ ] 6.4 Componentes base: los de `components/ui/` regenerados o tematizados con la CLI de shadcn (skill `shadcn`); foco visible y `prefers-reduced-motion`.
 - [ ] 6.5 Layout común: cabecera y navegación (móvil primero), pie de página, estados de carga, vacío y error.
 - [ ] 6.6 Cierre de fase.
 
@@ -81,7 +82,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 ## Fase 9 — Calidad final
 
 - [ ] 9.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita.
-- [ ] 9.2 Auditoría de accesibilidad (axe/Lighthouse, teclado, lector de pantalla) y corrección de lo que salga.
+- [ ] 9.2 Auditoría de accesibilidad (axe/Lighthouse, `web-design-guidelines`, teclado, lector de pantalla) y corrección de lo que salga.
 - [ ] 9.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
 - [ ] 9.4 Detalles menores: `README.md` a UTF-8 y actualizado.
 - [ ] 9.5 Cierre de fase.

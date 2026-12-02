@@ -5,7 +5,11 @@ Complementa el `CLAUDE.md` de la raíz (peligros, comandos, skills, convenciones
 ## Rediseño visual
 
 - La web debe quedar **totalmente distinta a la actual**. No conserves el aspecto existente por inercia.
-- Antes de diseñar una página o una sección, consulta `ui-ux-pro-max` (sistema de diseño, paleta, tipografía, patrones) y propón la dirección visual al usuario **antes** de implementarla.
+- Antes de diseñar una página o una sección, propón la dirección visual al usuario **antes** de implementarla. Cada skill tiene su papel:
+  - **`ui-ux-pro-max`**: investigación y datos (estilos, paletas, parejas de fuentes, reglas de UX). Sus resultados son un punto de partida, no la decisión.
+  - **`frontend-design`**: manda en la dirección estética. Sigue su proceso (plan de tokens → revisar que no sea la opción genérica → construir → autocrítica) y evita los "defaults" que lista. Si choca con lo que sugiere `ui-ux-pro-max`, gana `frontend-design`.
+  - **`shadcn`**: para todo lo que toque `components/ui/` (añadir, tematizar, variantes `cva`). El proyecto usa **JavaScript (`tsx: false`) y Tailwind v3** (`tailwind.config.js`, tokens en `src/App.css`): adapta los ejemplos en TSX y de Tailwind v4 de la skill. No uses `--overwrite` ni `apply` de presets sin aprobación del usuario. Al cargarse ejecuta `npx shadcn@latest info --json`.
+  - **`web-design-guidelines`**: revisión al terminar cada página. Sus reglas de texto están pensadas para inglés: en español, mayúscula solo en la primera palabra ("Reservar cita", no "Reservar Cita"). Las reglas pensadas para SSR (hidratación) no aplican.
 - Los colores y la tipografía van como **tokens** (variables CSS en Tailwind/shadcn), nunca como hex sueltos en los componentes.
 - Requisitos mínimos: accesibilidad (contraste 4.5:1, foco visible, navegación con teclado, labels reales), diseño mobile-first (la mayoría de clientas reservará desde el móvil) y `prefers-reduced-motion` en las animaciones.
 - Separa el rediseño de la lógica: los tests prueban **comportamiento** (qué puede hacer el usuario), no markup ni clases CSS. Así sobreviven al rediseño.

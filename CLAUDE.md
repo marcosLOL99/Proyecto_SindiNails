@@ -87,7 +87,10 @@ Están en `~/.claude/skills/`. Este es el orden de trabajo:
 | Reestructurar sin cambiar comportamiento, con los tests en verde | `refactoring` |
 | Añadir o cambiar comportamiento, o corregir un bug | `tdd` (RED → GREEN → REFACTOR) |
 | Diseñar o rehacer la interfaz de un módulo o servicio | `codebase-design` |
-| Cualquier trabajo visual: páginas, componentes, colores, tipografía, accesibilidad | `ui-ux-pro-max` |
+| Investigar estilos, paletas, fuentes y requisitos de UX (contraste, tamaño táctil, movimiento) | `ui-ux-pro-max` |
+| Decidir la dirección visual y el carácter de páginas y componentes (que no parezca una plantilla) | `frontend-design` |
+| Añadir, tematizar o componer componentes de `components/ui/` (CLI, tokens, variantes) | `shadcn` |
+| Revisar la interfaz ya hecha (accesibilidad, foco, formularios, estados) al terminar cada página | `web-design-guidelines` |
 | Tests del frontend | `front-end-testing` + `react-testing` |
 
 Herramientas integradas: `/code-review` antes de cerrar cada fase y `/security-review` en todo lo que toque autenticación, JWT, roles o `SecurityConfig`.

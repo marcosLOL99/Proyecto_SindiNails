@@ -91,11 +91,22 @@ cp -r "$TMP/uiux/.claude/skills/ui-ux-pro-max" ~/.claude/skills/
 # Su SKILL.md da la ruta del script para instalarla como plugin; instalada a mano, la ruta es $HOME/.claude/skills/...
 sed -i 's#\${CLAUDE_PLUGIN_ROOT}/\.claude/skills/ui-ux-pro-max#$HOME/.claude/skills/ui-ux-pro-max#g' ~/.claude/skills/ui-ux-pro-max/SKILL.md
 
+# frontend-design (Anthropic), web-design-guidelines (Vercel) y shadcn (shadcn/ui): una skill de cada repositorio
+git clone --depth 1 --filter=blob:none --sparse https://github.com/anthropics/skills "$TMP/anthropic"
+git -C "$TMP/anthropic" sparse-checkout set skills/frontend-design
+cp -r "$TMP/anthropic/skills/frontend-design" ~/.claude/skills/
+git clone --depth 1 --filter=blob:none --sparse https://github.com/vercel-labs/agent-skills "$TMP/vercel"
+git -C "$TMP/vercel" sparse-checkout set skills/web-design-guidelines
+cp -r "$TMP/vercel/skills/web-design-guidelines" ~/.claude/skills/
+git clone --depth 1 --filter=blob:none --sparse https://github.com/shadcn-ui/ui "$TMP/shadcn"
+git -C "$TMP/shadcn" sparse-checkout set skills/shadcn
+cp -r "$TMP/shadcn/skills/shadcn" ~/.claude/skills/
+
 rm -rf "$TMP"
 ls ~/.claude/skills
 ```
 
-Deben aparecer las siete: `characterisation-tests`, `codebase-design`, `front-end-testing`, `react-testing`, `refactoring`, `tdd` y `ui-ux-pro-max`. Para qué sirve cada una está en `CLAUDE.md` ("Skills y cuándo usar cada una").
+Deben aparecer las diez: `characterisation-tests`, `codebase-design`, `frontend-design`, `front-end-testing`, `react-testing`, `refactoring`, `shadcn`, `tdd`, `ui-ux-pro-max` y `web-design-guidelines`. Si ya tenías las siete primeras, basta con ejecutar el bloque entero otra vez (sobrescribe las existentes con su última versión). Para qué sirve cada una está en `CLAUDE.md` ("Skills y cuándo usar cada una").
 
 Comprueba el buscador de `ui-ux-pro-max`:
 
@@ -103,7 +114,9 @@ Comprueba el buscador de `ui-ux-pro-max`:
 python "$HOME/.claude/skills/ui-ux-pro-max/scripts/search.py" "beauty salon booking" --design-system
 ```
 
-> Se instalaron y revisaron en las versiones `cd4028d` (citypaul/.dotfiles) y `6ae86f6` (ui-ux-pro-max-skill). El bloque descarga la versión más reciente: si ha cambiado mucho, revísala antes de usarla.
+La skill `shadcn` ejecuta `npx shadcn@latest info --json` cada vez que se carga (necesita Node y conexión la primera vez).
+
+> Se instalaron y revisaron en las versiones `cd4028d` (citypaul/.dotfiles), `6ae86f6` (ui-ux-pro-max-skill), `6e83444` (anthropics/skills), `5a37a63` (vercel-labs/agent-skills) y `c1ead5c` (shadcn-ui/ui). El bloque descarga la versión más reciente: si ha cambiado mucho, revísala antes de usarla.
 
 ## 6. Dependencias y primer arranque
 
