@@ -40,7 +40,7 @@ describe("ProtectedRoute (área de clienta)", () => {
 
     expect(await screen.findByRole("heading", { name: "Mi panel" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /^Hola/ })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Iniciar Sesión" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Iniciar sesión" })).not.toBeInTheDocument();
     expect(localStorage.getItem("token")).not.toBeNull();
   });
 });

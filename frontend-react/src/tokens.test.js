@@ -45,6 +45,9 @@ describe("tokens de color", () => {
     ["destructive-foreground", "destructive"],
     ["destructive", "background"],
     ["destello-foreground", "destello"],
+    // Pie de página: fondo de tinta.
+    ["background", "foreground"],
+    ["secondary", "foreground"],
   ])("el texto %s sobre %s tiene un contraste de al menos 4,5:1", (texto, fondo) => {
     expect(contraste(texto, fondo)).toBeGreaterThanOrEqual(4.5);
   });
@@ -53,6 +56,7 @@ describe("tokens de color", () => {
     ["input", "background"],
     ["ring", "background"],
     ["trazo", "background"],
+    ["destello", "foreground"], // foco de los enlaces del pie
   ])("el elemento gráfico %s sobre %s tiene un contraste de al menos 3:1", (grafico, fondo) => {
     expect(contraste(grafico, fondo)).toBeGreaterThanOrEqual(3);
   });

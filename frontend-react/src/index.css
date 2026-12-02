@@ -44,6 +44,10 @@
   * {
     @apply border-border;
   }
+  /* La cabecera es fija (64 px): lo que recibe el foco o un ancla no queda tapado por ella. */
+  html {
+    scroll-padding-top: 5rem;
+  }
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }

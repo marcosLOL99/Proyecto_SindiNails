@@ -78,7 +78,7 @@ describe("AdminRoute (panel de administración)", () => {
     ).toBeInTheDocument();
 
     await usuaria.click(await screen.findByRole("button", { name: /Hola, Sindi/ }));
-    expect(await screen.findByRole("menuitem", { name: "Panel Admin" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "Panel de administración" })).toBeInTheDocument();
   });
 
   it("la clienta no ve el enlace al panel de administración en su menú", async () => {
@@ -88,7 +88,7 @@ describe("AdminRoute (panel de administración)", () => {
     renderizarApp("/dashboard");
 
     await usuaria.click(await screen.findByRole("button", { name: /Hola, Laura/ }));
-    expect(await screen.findByRole("menuitem", { name: "Mi Panel" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Panel Admin" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "Mi panel" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Panel de administración" })).not.toBeInTheDocument();
   });
 });
