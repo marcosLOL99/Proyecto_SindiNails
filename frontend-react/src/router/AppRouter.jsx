@@ -18,7 +18,7 @@ import AdminGestionTrabajadores from '../pages/admin/AdminGestionTrabajadores.js
 import AdminGestionClientes from '../pages/admin/AdminGestionClientes.jsx';
 import AdminGestionTurnos from '../pages/admin/AdminGestionTurnos.jsx';
 
-const router = createBrowserRouter([
+export const rutas = [
   {
     path: '/',
     element: <App />,
@@ -49,6 +49,8 @@ const router = createBrowserRouter([
       },
     ],
   },
-]);
+];
+
+const router = createBrowserRouter(rutas);
 
 export default router;
