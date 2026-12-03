@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/context/useAuth";
 import {
@@ -37,6 +37,15 @@ export default function Navbar() {
   const [abierto, setAbierto] = useState(false);
   const botonDelMenu = useRef(null);
   const { isAuthenticated, user, logout, isAdmin } = useAuth();
+
+  // Al cambiar de página por cualquier vía (Atrás, un enlace de la página, una redirección)
+  // el menú del móvil se cierra.
+  const { pathname } = useLocation();
+  const [paginaDelMenu, setPaginaDelMenu] = useState(pathname);
+  if (pathname !== paginaDelMenu) {
+    setPaginaDelMenu(pathname);
+    setAbierto(false);
+  }
 
   const cerrarMenu = () => setAbierto(false);
 

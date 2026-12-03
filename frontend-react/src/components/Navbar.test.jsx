@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -117,6 +117,20 @@ describe("Navbar: menú del móvil", () => {
 
     expect(screen.queryByRole("navigation", { name: "Menú" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Abrir menú" })).toHaveFocus();
+  });
+
+  it("se cierra si se cambia de página sin usarlo (por ejemplo, con Atrás)", async () => {
+    const usuaria = userEvent.setup();
+    const router = renderizarApp("/login");
+    await screen.findByRole("button", { name: "Iniciar Sesión" });
+    await act(() => router.navigate("/"));
+    await abrirMenuMovil(usuaria);
+
+    await act(() => router.navigate(-1));
+
+    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Menú" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Abrir menú" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("al elegir una página, va a ella y se cierra", async () => {
