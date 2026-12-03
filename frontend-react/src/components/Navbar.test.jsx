@@ -73,6 +73,15 @@ describe("Navbar: navegación", () => {
     expect(within(principal).getByRole("link", { name: "Servicios" })).not.toHaveAttribute("aria-current");
   });
 
+  it("cada enlace lleva a su página", async () => {
+    renderizarApp("/");
+
+    const principal = await screen.findByRole("navigation", { name: "Principal" });
+    expect(within(principal).getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/");
+    expect(within(principal).getByRole("link", { name: "Servicios" })).toHaveAttribute("href", "/servicios");
+    expect(within(principal).getByRole("link", { name: "Contacto" })).toHaveAttribute("href", "/contacto");
+  });
+
   it("ofrece reservar cita, que empieza eligiendo un servicio", async () => {
     renderizarApp("/");
 
@@ -83,7 +92,10 @@ describe("Navbar: navegación", () => {
     renderizarApp("/");
 
     expect(await screen.findByRole("link", { name: "Saltar al contenido" })).toHaveAttribute("href", "#contenido");
-    expect(screen.getByRole("main")).toHaveAttribute("id", "contenido");
+    const contenido = screen.getByRole("main");
+    expect(contenido).toHaveAttribute("id", "contenido");
+    // Recibe el foco al saltar, pero no entra en el orden del tabulador.
+    expect(contenido).toHaveAttribute("tabindex", "-1");
   });
 });
 
@@ -117,6 +129,29 @@ describe("Navbar: menú del móvil", () => {
 
     expect(screen.queryByRole("navigation", { name: "Menú" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Abrir menú" })).toHaveFocus();
+  });
+
+  it("otras teclas no lo cierran", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/");
+    await abrirMenuMovil(usuaria);
+
+    await usuaria.keyboard("a");
+
+    expect(screen.getByRole("navigation", { name: "Menú" })).toBeInTheDocument();
+  });
+
+  it("cerrado, Escape no le roba el foco a la página", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/");
+    await abrirMenuMovil(usuaria);
+    await usuaria.click(screen.getByRole("button", { name: "Cerrar menú" }));
+    const registrarse = screen.getByRole("link", { name: "Registrarse" });
+    act(() => registrarse.focus());
+
+    await usuaria.keyboard("{Escape}");
+
+    expect(registrarse).toHaveFocus();
   });
 
   it("se cierra si se cambia de página sin usarlo (por ejemplo, con Atrás)", async () => {
