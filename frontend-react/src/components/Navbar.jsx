@@ -159,7 +159,11 @@ export default function Navbar() {
       </div>
 
       {abierto && (
-        <nav id="menu-movil" aria-label="Menú" className="border-t border-border pb-4 md:hidden">
+        <nav
+          id="menu-movil"
+          aria-label="Menú"
+          className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border pb-4 md:hidden"
+        >
           <ul className="py-2">
             {paginas.map((pagina) => (
               <li key={pagina.ruta}>
