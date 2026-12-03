@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/useAuth";
 import { motion } from "framer-motion";
 
@@ -37,17 +37,20 @@ export default function Login() {
   });
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  // La página privada que se pedía (la deja ProtectedRoute); sin ella, el panel.
+  const desde = useLocation().state?.desde;
+  const destino = desde ?? "/dashboard";
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/dashboard");
+      navigate(destino, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, destino]);
 
   const entrar = async ({ email, password }) => {
     try {
       await login(email, password);
-      navigate("/dashboard");
+      navigate(destino, { replace: true });
     } catch (err) {
       setError("root.servidor", {
         message:
@@ -91,7 +94,7 @@ export default function Login() {
             </Button>
             <div className="mt-4 text-center text-sm">
               ¿No tienes una cuenta?{" "}
-              <Link to="/registro" className="underline">
+              <Link to="/registro" state={{ desde }} className="underline">
                 Regístrate
               </Link>
             </div>

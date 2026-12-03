@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Cargando, EstadoError, EstadoVacio } from "@/components/estados/Estados";
-import { useAuth } from "@/context/useAuth";
 import { formatearPrecio } from "@/lib/formato";
 import { useCatalogo } from "./useCatalogo";
 
@@ -52,7 +51,6 @@ function Servicio({ servicio, onReservar }) {
 
 export default function Servicios() {
   const { secciones, loading, error } = useCatalogo();
-  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const { hash } = useLocation();
 
@@ -63,7 +61,8 @@ export default function Servicios() {
     document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
   }, [loading, hash]);
 
-  const reservar = (servicioId) => navigate(isAuthenticated ? `/reservar/${servicioId}` : "/login");
+  // Sin sesión, ProtectedRoute lleva al login, que vuelve a esta reserva al entrar.
+  const reservar = (servicioId) => navigate(`/reservar/${servicioId}`);
 
   const contenido = () => {
     if (loading) return <Cargando>Cargando los servicios…</Cargando>;

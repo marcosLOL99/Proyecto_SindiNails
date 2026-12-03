@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
-import { clienta, iniciarSesionComo, renderizarApp } from "../../test/autenticacion.jsx";
+import { clienta, iniciarSesionComo, renderizarApp, tokenDe } from "../../test/autenticacion.jsx";
 
 const manos = { id: 1, nombre: "Manos" };
 const pies = { id: 2, nombre: "Pies" };
@@ -98,13 +98,23 @@ describe("Servicios", () => {
     expect(within(fila).getByRole("button", { name: "Reservar Pedicura completa" })).toBeInTheDocument();
   });
 
-  it("sin sesión, reservar lleva al login", async () => {
+  it("sin sesión, reservar lleva al login y, al iniciar sesión, a la reserva de ese servicio", async () => {
+    server.use(
+      http.post("*/api/auth/login", () => HttpResponse.json({ token: tokenDe("USER") })),
+    );
     const router = renderizarApp("/servicios");
+    const usuaria = userEvent.setup();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Reservar Semipermanente" }));
-
+    await usuaria.click(await screen.findByRole("button", { name: "Reservar Semipermanente" }));
     expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
+
+    await usuaria.type(screen.getByLabelText("Email"), "laura@example.com");
+    await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
+    await usuaria.click(screen.getByRole("button", { name: "Iniciar Sesión" }));
+
+    expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/reservar/10");
   });
 
   it("con sesión, reservar lleva a la reserva de ese servicio", async () => {
