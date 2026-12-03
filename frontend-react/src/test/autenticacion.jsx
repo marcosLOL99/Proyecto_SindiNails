@@ -70,6 +70,7 @@ export const renderizarApp = (rutaInicial, { dashboard = <h1>Mi panel</h1> } = {
               </AdminRoute>
             ),
           },
+          { path: "*", element: <h1>Página no encontrada</h1> },
         ],
       },
     ],

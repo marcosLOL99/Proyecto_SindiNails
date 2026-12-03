@@ -1,11 +1,11 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useMatch } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Pie from './components/Pie';
 import { Toaster } from "@/components/ui/sonner"
 
 function App() {
   // El panel de administración no lleva pie: su layout se rediseña en la Fase 8.
-  const enElPanel = useLocation().pathname.startsWith('/admin');
+  const enElPanel = useMatch('/admin/*') !== null;
 
   return (
     <>

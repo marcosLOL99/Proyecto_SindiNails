@@ -34,4 +34,11 @@ describe("Pie de página", () => {
     expect(await screen.findByRole("heading", { name: "Panel de administración" })).toBeInTheDocument();
     expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
   });
+
+  it("sí aparece en una dirección que solo empieza como el panel", async () => {
+    renderizarApp("/administracion");
+
+    expect(await screen.findByRole("heading", { name: "Página no encontrada" })).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+  });
 });
