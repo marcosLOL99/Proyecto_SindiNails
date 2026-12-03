@@ -49,7 +49,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 **Objetivo:** las páginas que usan las clientas, rediseñadas con móvil primero. Los tests de la Fase 5 deben seguir en verde sin cambios (prueban comportamiento, no markup).
 
 - [ ] 7.0 Accesibilidad encontrada al escribir los tests de la Fase 5 (hacerla con el rediseño de cada página): los botones "Reservar" de Servicios y "Cancelar" de Mis citas no dicen de qué servicio o cita son; las secciones del panel de la clienta ("Mi Perfil", "Próximas Citas", "Historial de Citas") no son encabezados ni regiones; el botón del menú móvil no tiene nombre; los botones de mes del calendario están en inglés ("Go to the Previous Month"); los calendarios del panel (filtro de citas, formulario de cita y semana de turnos) no tienen `locale` y salen enteros en inglés; la lista de clientas del panel no tiene nombre y cada clienta se elige pulsando un `<li>` (no es un botón ni se usa con teclado); en el formulario de turnos, los campos "Inicio"/"Fin" se repiten en los 7 días sin decir de qué día son. Al corregirlos, simplificar los helpers `filaDe` y `seccion` de los tests.
-- [ ] 7.1 Inicio (`Home`, carrusel, testimonios, Instagram).
+- [x] 7.1 Inicio (`Home`, carrusel, testimonios, Instagram). Pendiente: cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón.
 - [ ] 7.2 Servicios.
 - [ ] 7.3 Contacto. Que use `lib/datosDelSalon.js` (dirección, teléfono, email y horario, ya los usa el pie) en vez de sus propios textos.
 - [ ] 7.4 Login y registro. Quitar su `min-h-screen` (con la cabecera y el pie la página siempre ocupa más de una pantalla) y las clases `dark:` (solo hay modo claro).

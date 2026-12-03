@@ -4,6 +4,7 @@ export const datosDelSalon = {
   direccion: "Av. Elduayen, 16, 36380 Gondomar, Pontevedra",
   telefono: { texto: "674 13 22 33", enlace: "tel:+34674132233" },
   email: "Sindinails2022@gmail.com",
+  instagram: "https://www.instagram.com/sindi_nails_beauty_studio",
   horario: [
     { dias: "Lunes a jueves", horas: "9:00–14:00 y 15:00–18:00" },
     { dias: "Viernes", horas: "9:00–14:00 y 15:00–19:00" },
