@@ -1,159 +1,216 @@
-import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Menu, X } from "lucide-react";
 import { useAuth } from "@/context/useAuth";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Home, Hammer, Phone, LogIn, User, LogOut, LayoutDashboard, UserPlus, ShieldCheck } from "lucide-react";
-import logo from '../assets/SindiNailsLogoBooksy.JPG';
+import { cn } from "@/lib/utils";
+
+const paginas = [
+  { nombre: "Inicio", ruta: "/" },
+  { nombre: "Servicios", ruta: "/servicios" },
+  { nombre: "Contacto", ruta: "/contacto" },
+];
+
+// Escritorio: la página actual lleva debajo el trazo violeta, sobre la línea de la cabecera.
+const enlaceDeEscritorio = ({ isActive }) =>
+  cn(
+    "relative flex h-16 items-center px-3 font-semibold transition-colors hover:text-primary",
+    isActive && "after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-trazo",
+  );
+
+// Móvil: enlaces grandes; la página actual, con el trazo a la izquierda.
+const enlaceDelMenu = ({ isActive } = {}) =>
+  cn(
+    "flex min-h-12 w-full items-center border-l-2 px-4 text-lg font-semibold transition-colors hover:bg-accent",
+    isActive ? "border-trazo bg-accent" : "border-transparent",
+  );
 
 export default function Navbar() {
-  const location = useLocation();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  const botonDelMenu = useRef(null);
   const { isAuthenticated, user, logout, isAdmin } = useAuth();
 
-  const navItems = [
-    { name: "Inicio", path: "/", icon: <Home size={18} /> },
-    { name: "Servicios", path: "/servicios", icon: <Hammer size={18} /> },
-    { name: "Contacto", path: "/contacto", icon: <Phone size={18} /> },
-  ];
+  // Al cambiar de página por cualquier vía (Atrás, un enlace de la página, una redirección)
+  // el menú del móvil se cierra.
+  const { pathname } = useLocation();
+  const [paginaDelMenu, setPaginaDelMenu] = useState(pathname);
+  if (pathname !== paginaDelMenu) {
+    setPaginaDelMenu(pathname);
+    setAbierto(false);
+  }
+
+  const cerrarMenu = () => setAbierto(false);
+
+  // Escape cierra el menú del móvil y devuelve el foco al botón que lo abrió.
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const alPulsarTecla = (evento) => {
+      if (evento.key === "Escape") {
+        setAbierto(false);
+        botonDelMenu.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", alPulsarTecla);
+    return () => document.removeEventListener("keydown", alPulsarTecla);
+  }, [abierto]);
 
   // Primero se sale al inicio: si se cerrara antes la sesión, la ruta privada en la que
   // estuviera la usuaria la mandaría al login.
-  const handleLogout = async () => {
+  const cerrarSesion = async () => {
+    cerrarMenu();
     await navigate("/");
     logout();
   };
 
   return (
-    <nav className="bg-white shadow-md fixed w-full z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          <Link to="/" className="flex-shrink-0 flex items-center">
-            <img className="h-14 w-14 rounded-full object-cover shadow-md transition-all duration-300 ease-in-out hover:scale-110 hover:shadow-lg hover:rotate-[-6deg]" src={logo} alt="SindiNails Logo" />
-          </Link>
+    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
+        <Link
+          to="/"
+          onClick={cerrarMenu}
+          className="mr-auto flex items-baseline gap-1 rounded-sm transition-colors hover:text-primary"
+        >
+          <span translate="no" className="font-display text-2xl font-semibold tracking-tight">
+            Sindi Nails
+          </span>
+          <span aria-hidden="true" className="text-lg text-destello">
+            ✦
+          </span>
+        </Link>
 
-          {/* Menu de escritorio */}
-          <div className="hidden md:flex items-center space-x-4">
-            <div className="flex space-x-1">
-              {navItems.map((item) => (
-                <Link
-                  key={item.name}
-                  to={item.path}
-                  className={`flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    location.pathname === item.path
-                      ? "bg-cyan-600 text-white"
-                      : "text-gray-700 hover:bg-cyan-500 hover:text-white"
-                  }`}
+        <nav aria-label="Principal" className="hidden md:flex">
+          {paginas.map((pagina) => (
+            <NavLink key={pagina.ruta} to={pagina.ruta} end className={enlaceDeEscritorio}>
+              {pagina.nombre}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-1 md:ml-4 md:flex">
+          {isAuthenticated ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="px-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-8 items-center justify-center rounded-full bg-secondary text-sm font-bold"
+                  >
+                    {user?.nombre?.[0]}
+                  </span>
+                  Hola, {user?.nombre}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-52">
+                <DropdownMenuItem asChild className="min-h-10 cursor-pointer text-base">
+                  <Link to="/dashboard">Mi panel</Link>
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem asChild className="min-h-10 cursor-pointer text-base">
+                    <Link to="/admin">Panel de administración</Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={cerrarSesion}
+                  className="min-h-10 cursor-pointer text-base text-destructive focus:text-destructive"
                 >
-                  {item.icon}
-                  {item.name}
-                </Link>
-              ))}
-            </div>
-
-            {isAuthenticated ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="flex items-center gap-2 border-cyan-600 text-cyan-600 hover:bg-cyan-600 hover:text-white">
-                    <User size={18} />
-                    Hola, {user?.nombre}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-white">
-                  <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Mi Panel</Link>
-                  </DropdownMenuItem>
-                  {isAdmin && (
-                    <DropdownMenuItem asChild className="cursor-pointer">
-                      <Link to="/admin"><ShieldCheck className="mr-2 h-4 w-4" />Panel Admin</Link>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:text-red-500 focus:bg-red-50">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Cerrar Sesión
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <div className="flex items-center space-x-2">
-                <Button asChild variant="ghost" className="text-cyan-600 hover:bg-cyan-100 hover:text-cyan-700">
-                  <Link to="/login"><LogIn className="mr-2 h-4 w-4" />Iniciar Sesión</Link>
-                </Button>
-                <Button asChild className="bg-cyan-600 hover:bg-cyan-700 text-white">
-                  <Link to="/registro"><UserPlus className="mr-2 h-4 w-4" />Registrarse</Link>
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {/* Botón de menú móvil */}
-          <div className="md:hidden">
-            <button
-              onClick={() => setOpen(!open)}
-              className="text-gray-700 focus:outline-none"
-            >
-              {open ? <X size={24} /> : <Menu size={24} />}
-            </button>
-          </div>
+                  Cerrar sesión
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <>
+              <Button asChild variant="ghost" className="px-3">
+                <Link to="/login">Iniciar sesión</Link>
+              </Button>
+              <Button asChild variant="ghost" className="px-3">
+                <Link to="/registro">Registrarse</Link>
+              </Button>
+            </>
+          )}
         </div>
+
+        <Button asChild className="px-4 sm:px-6 md:ml-2">
+          <Link to="/servicios" onClick={cerrarMenu}>
+            Reservar cita
+          </Link>
+        </Button>
+
+        <Button
+          ref={botonDelMenu}
+          variant="ghost"
+          size="icon"
+          className="-mr-2 md:hidden"
+          aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={abierto}
+          aria-controls="menu-movil"
+          onClick={() => setAbierto(!abierto)}
+        >
+          {abierto ? <X className="!size-6" /> : <Menu className="!size-6" />}
+        </Button>
       </div>
 
-      {/* Menú móvil */}
-      {open && (
-        <div className="md:hidden bg-white shadow-md">
-          <div className="px-2 pt-2 pb-3 space-y-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.name}
-                to={item.path}
-                onClick={() => setOpen(false)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-md text-base font-medium ${
-                  location.pathname === item.path
-                    ? "bg-cyan-600 text-white"
-                    : "text-gray-700 hover:bg-gray-100"
-                }`}
-              >
-                {item.icon}
-                {item.name}
-              </Link>
+      {abierto && (
+        <nav
+          id="menu-movil"
+          aria-label="Menú"
+          className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border pb-4 md:hidden"
+        >
+          <ul className="py-2">
+            {paginas.map((pagina) => (
+              <li key={pagina.ruta}>
+                <NavLink to={pagina.ruta} end onClick={cerrarMenu} className={enlaceDelMenu}>
+                  {pagina.nombre}
+                </NavLink>
+              </li>
             ))}
-            <hr className="my-2 border-gray-200" />
+          </ul>
+          <ul className="mx-4 border-t border-border pt-2">
             {isAuthenticated ? (
               <>
-                <Link to="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100"><LayoutDashboard size={18} />Mi Panel</Link>
+                <li>
+                  <NavLink to="/dashboard" onClick={cerrarMenu} className={enlaceDelMenu}>
+                    Mi panel
+                  </NavLink>
+                </li>
                 {isAdmin && (
-                  <Link to="/admin" onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">
-                    <ShieldCheck size={18} />Panel Admin
-                  </Link>
+                  <li>
+                    <NavLink to="/admin" onClick={cerrarMenu} className={enlaceDelMenu}>
+                      Panel de administración
+                    </NavLink>
+                  </li>
                 )}
-                <button onClick={() => { handleLogout(); setOpen(false); }} className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-md text-base font-medium text-red-500 hover:bg-red-50">
-                  <LogOut size={18} />Cerrar Sesión
-                </button>
+                <li>
+                  <button type="button" onClick={cerrarSesion} className={cn(enlaceDelMenu(), "text-destructive")}>
+                    Cerrar sesión
+                  </button>
+                </li>
               </>
             ) : (
               <>
-                <Link to="/login" onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">
-                  <LogIn size={18} />Iniciar Sesión
-                </Link>
-                <Link to="/registro" onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">
-                  <UserPlus size={18} />Registrarse
-                </Link>
+                <li>
+                  <NavLink to="/login" onClick={cerrarMenu} className={enlaceDelMenu}>
+                    Iniciar sesión
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/registro" onClick={cerrarMenu} className={enlaceDelMenu}>
+                    Registrarse
+                  </NavLink>
+                </li>
               </>
             )}
-          </div>
-        </div>
+          </ul>
+        </nav>
       )}
-    </nav>
+    </header>
   );
 }

@@ -38,7 +38,7 @@ describe("AuthContext: sesión caducada (401)", () => {
 
     expect(await screen.findByText(AVISO)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Inicio" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(localStorage.getItem("token")).toBeNull();
   });
 

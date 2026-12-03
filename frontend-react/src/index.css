@@ -1,3 +1,71 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Tokens de la dirección visual "Trazo" (ver DISENO.md). Solo modo claro.
+ * Colores en HSL sin hsl() para que Tailwind admita opacidad (bg-primary/50).
+ * El contraste de cada par texto/fondo lo comprueba src/tokens.test.js.
+ */
+@layer base {
+  :root {
+    --background: 252 100% 99%;              /* #FBFAFF */
+    --foreground: 250.7 39.1% 22.5%;         /* #2B2350 tinta */
+    --card: 0 0% 100%;                       /* #FFFFFF */
+    --card-foreground: 250.7 39.1% 22.5%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 250.7 39.1% 22.5%;
+    --primary: 252.4 65.4% 53.5%;            /* #5B3BD6 violeta de acción */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 252 100% 96.1%;             /* #EFEBFF lila */
+    --secondary-foreground: 250.7 39.1% 22.5%;
+    --muted: 256.4 57.9% 96.3%;              /* #F3F0FB */
+    --muted-foreground: 251.2 15.4% 40.8%;   /* #5E5878 */
+    --accent: 252 100% 96.1%;                /* #EFEBFF: hover y lo seleccionado */
+    --accent-foreground: 250.7 39.1% 22.5%;
+    --destructive: 346.3 64% 46.9%;          /* #C42B4E */
+    --destructive-foreground: 0 0% 100%;
+    --border: 253.5 60.8% 90%;               /* #DDD6F5 separadores finos */
+    --input: 253.1 14.8% 57.6%;              /* #8A83A3 borde de campos */
+    --ring: 252.4 65.4% 53.5%;
+    --trazo: 254.3 83.7% 68.6%;              /* #8C6CF2 violeta del logo: solo líneas */
+    --destello: 170.6 64.6% 69%;             /* #7DE3D3 turquesa del logo: nunca texto */
+    --destello-foreground: 250.7 39.1% 22.5%;
+    --chart-1: 252.4 65.4% 53.5%;
+    --chart-2: 170.6 64.6% 69%;
+    --chart-3: 254.3 83.7% 68.6%;
+    --chart-4: 250.7 39.1% 22.5%;
+    --chart-5: 346.3 64% 46.9%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  /* La cabecera es fija (64 px): lo que recibe el foco o un ancla no queda tapado por ella. */
+  html {
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  /* Foco visible para lo que no lo trae de serie (enlaces, elementos propios). Los componentes de ui/ usan su anillo. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+/* Movimiento reducido: animaciones y transiciones CSS casi instantáneas para quien lo pide en su sistema. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

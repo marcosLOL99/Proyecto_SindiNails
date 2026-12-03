@@ -69,7 +69,7 @@ Todo junto: `docker compose up --build` → http://localhost
     - ~~Los 404 sin `message`~~: **resuelto** en la Fase 3 (ver 6).
     - ~~`@Data` de Lombok en las entidades~~: **resuelto** en la Fase 3. `toString()` de una trabajadora con turnos (o de un turno) daba `StackOverflowError` y el de un usuario o una cita mostraba el hash de la contraseña (`hashCode()` no desbordaba). Las entidades usan `@Getter @Setter`: sin `toString`/`equals`/`hashCode` generados (igualdad por instancia, la que garantiza Hibernate en una sesión). Fijado en `EntidadesTest`. No vuelvas a poner `@Data` en una entidad JPA.
 11. **Editar el perfil propio puede pisar un cambio que haga a la vez la administración** (encontrado en el `/code-review` del cierre de la Fase 4; ya existía). `UsuarioService.editarPerfil` modifica la `Usuario` del principal, cargada por el filtro JWT al empezar la petición, y `save()` (merge) escribe todas sus columnas: si entre medias la administración le cambia el email (`PUT /api/admin/clientes/{id}`), ese cambio se pierde. Es una carrera dentro de una sola petición (el filtro recarga la usuaria en cada una). Arreglo previsto, con `tdd`: recargar la usuaria por id en una transacción y cambiar solo nombre, apellidos y teléfono.
-9. Detalles menores: ~~`RopositorioPeriodoNoDisp` (errata)~~ (resuelto en la Fase 4: `RepositorioPeriodoNoDisponible`); ~~`tailwind.config.cjs` con sintaxis ESM~~ (resuelto en la Fase 5: ahora es `tailwind.config.js`, ESM, y coincide con `components.json`); `README.md` está en UTF-16.
+9. Detalles menores: ~~`RopositorioPeriodoNoDisp` (errata)~~ (resuelto en la Fase 4: `RepositorioPeriodoNoDisponible`); ~~`tailwind.config.cjs` con sintaxis ESM~~ (resuelto en la Fase 5: ahora es `tailwind.config.js`, ESM, y coincide con `components.json`); ~~`README.md` en UTF-16~~ (resuelto en la Fase 6: UTF-8, con la guía para arrancar en local).
 
 No te conectes a la base de datos antigua de Railway ni a ningún servicio remoto. Todo se ejecuta contra el MySQL de docker en local.
 
@@ -87,7 +87,10 @@ Están en `~/.claude/skills/`. Este es el orden de trabajo:
 | Reestructurar sin cambiar comportamiento, con los tests en verde | `refactoring` |
 | Añadir o cambiar comportamiento, o corregir un bug | `tdd` (RED → GREEN → REFACTOR) |
 | Diseñar o rehacer la interfaz de un módulo o servicio | `codebase-design` |
-| Cualquier trabajo visual: páginas, componentes, colores, tipografía, accesibilidad | `ui-ux-pro-max` |
+| Investigar estilos, paletas, fuentes y requisitos de UX (contraste, tamaño táctil, movimiento) | `ui-ux-pro-max` |
+| Decidir la dirección visual y el carácter de páginas y componentes (que no parezca una plantilla) | `frontend-design` |
+| Añadir, tematizar o componer componentes de `components/ui/` (CLI, tokens, variantes) | `shadcn` |
+| Revisar la interfaz ya hecha (accesibilidad, foco, formularios, estados) al terminar cada página | `web-design-guidelines` |
 | Tests del frontend | `front-end-testing` + `react-testing` |
 
 Herramientas integradas: `/code-review` antes de cerrar cada fase y `/security-review` en todo lo que toque autenticación, JWT, roles o `SecurityConfig`.
