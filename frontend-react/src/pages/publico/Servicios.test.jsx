@@ -43,8 +43,8 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-const filaDe = async (nombreServicio) =>
-  (await screen.findByRole("heading", { name: nombreServicio })).parentElement.parentElement;
+// Cada servicio es un elemento de la lista con el nombre del servicio.
+const servicio = (nombre) => screen.findByRole("listitem", { name: nombre });
 
 describe("Servicios", () => {
   it("muestra los servicios agrupados por tipo, con precio y duración", async () => {
@@ -52,26 +52,56 @@ describe("Servicios", () => {
 
     expect(await screen.findByRole("heading", { level: 2, name: "Manos" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Pies" })).toBeInTheDocument();
-    expect(screen.getByText("Esmalte que dura tres semanas.")).toBeInTheDocument();
 
-    const fila = await filaDe("Semipermanente");
-    expect(within(fila).getByText("20€")).toBeInTheDocument();
-    expect(within(fila).getByText("45 min.")).toBeInTheDocument();
-    expect(within(await filaDe("Pedicura completa")).getByText("30.5€")).toBeInTheDocument();
+    const fila = await servicio("Semipermanente");
+    expect(within(fila).getByText("Esmalte que dura tres semanas.")).toBeInTheDocument();
+    expect(within(fila).getByText("20 €")).toBeInTheDocument();
+    expect(within(fila).getByText("45 min")).toBeInTheDocument();
+    expect(within(await servicio("Pedicura completa")).getByText("30,50 €")).toBeInTheDocument();
   });
 
-  it("un tipo sin servicios no aparece en la lista, pero sí en los botones de tipos", async () => {
+  it("los enlaces de tipos llevan a la sección de cada tipo", async () => {
     renderizarApp("/servicios");
 
-    expect(await screen.findByRole("heading", { level: 2, name: "Manos" })).toBeInTheDocument();
+    const tipos = await screen.findByRole("navigation", { name: "Tipos de servicio" });
+    expect(within(tipos).getByRole("link", { name: "Manos" })).toHaveAttribute("href", "#manos");
+    expect(within(tipos).getByRole("link", { name: "Pies" })).toHaveAttribute("href", "#pies");
+    expect(document.getElementById("manos")).toContainElement(
+      screen.getByRole("heading", { level: 2, name: "Manos" }),
+    );
+  });
+
+  it("al entrar con el ancla de un tipo en la dirección, baja a ese tipo cuando se cargan los servicios", async () => {
+    // jsdom no implementa scrollIntoView: se espía para saber a qué elemento se baja.
+    const bajarA = vi.fn();
+    Element.prototype.scrollIntoView = bajarA;
+    renderizarApp("/servicios#pies");
+
+    const pies = await screen.findByRole("heading", { level: 2, name: "Pies" });
+    expect(bajarA).toHaveBeenCalledTimes(1);
+    expect(bajarA.mock.contexts[0]).toContainElement(pies);
+    delete Element.prototype.scrollIntoView;
+  });
+
+  it("un tipo sin servicios no aparece ni en la lista ni en los enlaces de tipos", async () => {
+    renderizarApp("/servicios");
+
+    const tipos = await screen.findByRole("navigation", { name: "Tipos de servicio" });
+    expect(within(tipos).queryByRole("link", { name: "Pestañas" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2, name: "Pestañas" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pestañas" })).toBeInTheDocument();
+  });
+
+  it("cada botón de reservar dice de qué servicio es", async () => {
+    renderizarApp("/servicios");
+
+    const fila = await servicio("Pedicura completa");
+    expect(within(fila).getByRole("button", { name: "Reservar Pedicura completa" })).toBeInTheDocument();
   });
 
   it("sin sesión, reservar lleva al login", async () => {
     const router = renderizarApp("/servicios");
 
-    await userEvent.click(within(await filaDe("Semipermanente")).getByRole("button", { name: "Reservar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Reservar Semipermanente" }));
 
     expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
@@ -81,10 +111,26 @@ describe("Servicios", () => {
     iniciarSesionComo("USER");
     const router = renderizarApp("/servicios");
 
-    await userEvent.click(within(await filaDe("Semipermanente")).getByRole("button", { name: "Reservar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Reservar Semipermanente" }));
 
     expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reservar/10");
+  });
+
+  it("mientras llegan los servicios, dice que los está cargando", async () => {
+    renderizarApp("/servicios");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Cargando los servicios…");
+    expect(await servicio("Semipermanente")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("si todavía no hay servicios, lo dice", async () => {
+    server.use(http.get("*/api/servicios", () => HttpResponse.json([])));
+    renderizarApp("/servicios");
+
+    expect(await screen.findByText("Todavía no hay servicios para reservar")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Tipos de servicio" })).not.toBeInTheDocument();
   });
 
   it("si no se pueden cargar, muestra un mensaje de error", async () => {
@@ -92,8 +138,8 @@ describe("Servicios", () => {
     server.use(http.get("*/api/servicios", () => new HttpResponse(null, { status: 500 })));
     renderizarApp("/servicios");
 
-    expect(
-      await screen.findByText("No se pudieron cargar los servicios. Por favor, inténtalo más tarde."),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudieron cargar los servicios. Por favor, inténtalo más tarde.",
+    );
   });
 });
