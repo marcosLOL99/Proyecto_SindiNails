@@ -25,7 +25,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 3 | Resto del backend: caracterizar y corregir pendientes | `refactor/fase-3-backend-pendientes` | ✅ Fusionada |
 | 4 | Refactor del backend y base de datos con Flyway | `refactor/fase-4-refactor-backend-bd` | ✅ Fusionada |
 | 5 | Frontend: lógica y tests (antes del rediseño) | `refactor/fase-5-frontend-logica` | ✅ Fusionada |
-| **6** | **Sistema de diseño (dirección visual y tokens)** | `feat/fase-6-sistema-diseno` | 🔄 **En curso** |
+| 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ✅ Fusionada |
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ⏳ Pendiente |
 | 8 | Rediseño del panel de administración | `feat/fase-8-rediseno-admin` | ⏳ Pendiente |
 | 9 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-9-calidad` | ⏳ Pendiente |
@@ -44,18 +44,6 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 ---
 
-## Fase 6 — Sistema de diseño
-
-**Objetivo:** una identidad visual nueva y totalmente distinta de la actual, definida como tokens antes de rediseñar páginas. Reglas en `frontend-react/CLAUDE.md`.
-
-- [x] 6.0 Skills de diseño: además de `ui-ux-pro-max`, instaladas `frontend-design`, `shadcn` y `web-design-guidelines` (papel de cada una en `frontend-react/CLAUDE.md`, instalación en `INSTALACION.md`).
-- [x] 6.1 Investigar con `ui-ux-pro-max` (estilo, paleta, tipografía, patrones para un salón de uñas con reservas desde el móvil).
-- [x] 6.2 Proponer al usuario la dirección visual (2–3 opciones con muestras) con el proceso de `frontend-design`, y elegir una. **No se implementa nada antes.** Elegida "Trazo" (`frontend-react/DISENO.md`).
-- [x] 6.3 Tokens: colores (claro y, si se decide, oscuro), tipografía, radios, sombras y espaciado como variables CSS en Tailwind y shadcn. Contraste 4.5:1 comprobado.
-- [x] 6.4 Componentes base: los de `components/ui/` regenerados o tematizados con la CLI de shadcn (skill `shadcn`); foco visible y `prefers-reduced-motion`.
-- [ ] 6.5 Layout común: cabecera y navegación (móvil primero), pie de página, estados de carga, vacío y error.
-- [ ] 6.6 Cierre de fase.
-
 ## Fase 7 — Rediseño de la parte pública y del área de clienta
 
 **Objetivo:** las páginas que usan las clientas, rediseñadas con móvil primero. Los tests de la Fase 5 deben seguir en verde sin cambios (prueban comportamiento, no markup).
@@ -64,14 +52,14 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [ ] 7.1 Inicio (`Home`, carrusel, testimonios, Instagram).
 - [ ] 7.2 Servicios.
 - [ ] 7.3 Contacto. Que use `lib/datosDelSalon.js` (dirección, teléfono, email y horario, ya los usa el pie) en vez de sus propios textos.
-- [ ] 7.4 Login y registro.
-- [ ] 7.5 Reservar cita (el flujo más importante: calendario, huecos, confirmación). La reserva y la cancelación avisan con `window.alert`: el rediseño puede pasarlos a avisos de la página (los tests que los comprueban cambiarán con ellos).
+- [ ] 7.4 Login y registro. Quitar su `min-h-screen` (con la cabecera y el pie la página siempre ocupa más de una pantalla) y las clases `dark:` (solo hay modo claro).
+- [ ] 7.5 Reservar cita (el flujo más importante: calendario, huecos, confirmación). La reserva y la cancelación avisan con `window.alert`: el rediseño puede pasarlos a avisos de la página (los tests que los comprueban cambiarán con ellos). La tarjeta de resumen es `sticky top-8` y queda bajo la cabecera fija (64 px): bajarla a `top-20`.
 - [ ] 7.6 Área de clienta: mis citas, cancelar, editar el perfil.
 - [ ] 7.7 Cierre de fase.
 
 ## Fase 8 — Rediseño del panel de administración
 
-- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal). La gráfica no tiene tests (Recharts no dibuja en jsdom): cubrirla con el E2E de la Fase 9 o comprobando sus datos de otra forma.
+- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal). `AdminLayout` pinta un segundo `<main>` dentro del `<main id="contenido">` de `App.jsx`: cambiarlo por un `<div>` y que "Saltar al contenido" lleve al contenido del panel, no a la barra lateral. La gráfica no tiene tests (Recharts no dibuja en jsdom): cubrirla con el E2E de la Fase 9 o comprobando sus datos de otra forma.
 - [ ] 8.2 Gestión de citas.
 - [ ] 8.3 Servicios.
 - [ ] 8.4 Trabajadoras.
