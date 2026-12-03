@@ -1,93 +1,129 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MapPin, Phone, Mail, Clock } from "lucide-react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+
+import { Button } from "@/components/ui/button";
+import { datosDelSalon } from "@/lib/datosDelSalon";
+
+import fotoEstudio from "../../assets/imgCarrusel/imagen7.jpeg";
+
+const { direccion, telefono, email, instagram, horario, mapa } = datosDelSalon;
+
+const enlace = "rounded-sm font-semibold text-primary underline-offset-4 hover:underline";
+
+// El mapa de Google (con sus cookies y scripts) solo se carga si la clienta lo pide.
+// Hasta entonces se ve la foto del estudio. Al cargarlo, el foco pasa al mapa: el botón
+// que lo tenía desaparece.
+function Mapa() {
+  const [visible, setVisible] = useState(false);
+  const marco = useRef(null);
+
+  useEffect(() => {
+    if (visible) marco.current?.focus();
+  }, [visible]);
+
+  if (visible) {
+    return (
+      <iframe
+        ref={marco}
+        src={mapa.incrustado}
+        title="Mapa de Sindi Nails en Gondomar"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+        className="aspect-[4/3] w-full self-start rounded-lg border border-border"
+      />
+    );
+  }
+
+  return (
+    // self-start: la celda de la rejilla es más alta que la foto y el botón quedaría fuera de ella.
+    <div className="relative self-start">
+      <img
+        src={fotoEstudio}
+        alt="El estudio por dentro: la mesa de manicura y las sillas de la sala de espera"
+        width={640}
+        height={480}
+        loading="lazy"
+        decoding="async"
+        className="aspect-[4/3] w-full rounded-lg object-cover"
+      />
+      <Button onClick={() => setVisible(true)} className="absolute bottom-4 left-4">
+        Ver el mapa
+      </Button>
+    </div>
+  );
+}
 
 export default function Contacto() {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className="bg-white text-gray-800 py-12 md:py-20 px-4"
-    >
-      <div className="container mx-auto">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900">
-            Contacta con <span className="text-cyan-600">Nosotros</span>
-          </h1>
-          <p className="mt-4 max-w-2xl mx-auto text-lg text-gray-600">
-            ¿Tienes alguna pregunta o quieres reservar tu cita? Estamos aquí para ayudarte.
-          </p>
+    <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 md:pt-16">
+      <h1 className="font-display text-4xl font-medium sm:text-5xl">Contacto</h1>
+      <p className="mt-4 max-w-prose text-lg text-muted-foreground">
+        Llámanos, escríbenos o ven a vernos a Gondomar.
+      </p>
+
+      <div className="mt-10 grid gap-12 md:grid-cols-[1fr_1.2fr] md:gap-16">
+        <div className="space-y-10">
+          <section aria-labelledby="contacto-donde">
+            <h2 id="contacto-donde" className="text-lg font-bold">
+              Dónde estamos
+            </h2>
+            <address className="mt-2 space-y-3 not-italic">
+              <p>{direccion}</p>
+              <p>
+                <a href={mapa.comoLlegar} className={enlace}>
+                  Cómo llegar
+                </a>
+              </p>
+            </address>
+          </section>
+
+          <section aria-labelledby="contacto-hablamos">
+            <h2 id="contacto-hablamos" className="text-lg font-bold">
+              Hablamos
+            </h2>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+              <dt className="text-muted-foreground">Teléfono</dt>
+              <dd>
+                <a href={telefono.enlace} className={enlace}>
+                  {telefono.texto}
+                </a>
+              </dd>
+              <dt className="text-muted-foreground">Email</dt>
+              <dd className="min-w-0 break-words">
+                <a href={`mailto:${email}`} className={enlace}>
+                  {email}
+                </a>
+              </dd>
+              <dt className="text-muted-foreground">Redes</dt>
+              <dd>
+                <a href={instagram} className={enlace}>
+                  Instagram
+                </a>
+              </dd>
+            </dl>
+          </section>
+
+          <section aria-labelledby="contacto-horario">
+            <h2 id="contacto-horario" className="text-lg font-bold">
+              Horario
+            </h2>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+              {horario.map(({ dias, horas }) => (
+                <div key={dias} className="contents">
+                  <dt className="text-muted-foreground">{dias}</dt>
+                  <dd className="tabular-nums">{horas}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <Button asChild size="lg" className="w-full sm:w-auto">
+            <Link to="/servicios">Reservar cita</Link>
+          </Button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Columna de Información */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            <Card className="bg-gray-50 border-gray-200 shadow-lg h-full">
-              <CardHeader>
-                <CardTitle className="text-2xl text-gray-900">Información de Contacto</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6 text-gray-600">
-                <div className="flex items-start gap-4">
-                  <MapPin className="text-cyan-600 mt-1 flex-shrink-0" size={20} />
-                  <div>
-                    <h3 className="font-semibold text-gray-800">Dirección</h3>
-                    <p>Av. Elduayen, 16, 36380 Gondomar, Pontevedra</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <Phone className="text-cyan-600 mt-1 flex-shrink-0" size={20} />
-                  <div>
-                    <h3 className="font-semibold text-gray-800">Teléfono</h3>
-                    <p>+34 674 13 22 33</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <Mail className="text-cyan-600 mt-1 flex-shrink-0" size={20} />
-                  <div>
-                    <h3 className="font-semibold text-gray-800">Email</h3>
-                    <p>Sindinails2022@gmail.com</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <Clock className="text-cyan-600 mt-1 flex-shrink-0" size={20} />
-                  <div>
-                    <h3 className="font-semibold text-gray-800">Horario</h3>
-                    <p>Lunes a Jueves: 09:00 - 14:00 / 15:00 - 18:00</p>
-                    <p>Viernes: 09:00 - 14:00 / 15:00 - 19:00</p>
-                    <p>Sábados: 10:00 - 14:00</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          {/* Columna del Formulario */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-          >
-            <div className="w-full h-full min-h-[450px] lg:min-h-full rounded-lg overflow-hidden shadow-lg border border-gray-200">
-              <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d680.2150885159056!2d-8.764464530385565!3d42.11169479820107!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xd258de6b9d72f49%3A0x805086b7d402a903!2sSindi%20Nails%20Beauty%20Studio!5e1!3m2!1ses!2ses!4v1764246718792!5m2!1ses!2ses"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen=""
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              ></iframe>
-            </div>
-          </motion.div>
-        </div>
+        <Mapa />
       </div>
-    </motion.div>
+    </div>
   );
 }
