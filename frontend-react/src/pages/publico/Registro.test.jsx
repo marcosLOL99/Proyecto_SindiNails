@@ -30,8 +30,8 @@ const rellenarYRegistrarse = async ({ confirmacion = "secreta123" } = {}) => {
   await usuaria.type(screen.getByLabelText("Email"), "laura@example.com");
   await usuaria.type(screen.getByLabelText("Teléfono"), "600111222");
   await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
-  await usuaria.type(screen.getByLabelText("Confirmar Contraseña"), confirmacion);
-  await usuaria.click(screen.getByRole("button", { name: "Registrarse" }));
+  await usuaria.type(screen.getByLabelText("Repite la contraseña"), confirmacion);
+  await usuaria.click(screen.getByRole("button", { name: "Crear cuenta" }));
 };
 
 describe("Registro", () => {
@@ -92,6 +92,79 @@ describe("Registro", () => {
 
     await userEvent.click(await screen.findByRole("link", { name: "Inicia sesión" }));
 
-    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Iniciar sesión" })).toBeInTheDocument();
+  });
+
+  it("si faltan datos, lo dice junto a cada campo, lleva el foco al primero y no envía nada", async () => {
+    renderizarApp("/registro");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Crear cuenta" }));
+
+    const nombre = screen.getByLabelText("Nombre");
+    expect(nombre).toHaveAccessibleDescription("Escribe tu nombre.");
+    expect(nombre).toHaveAttribute("aria-invalid", "true");
+    expect(nombre).toHaveFocus();
+    expect(screen.getByLabelText("Apellidos")).toHaveAccessibleDescription("Escribe tus apellidos.");
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription("Escribe tu email.");
+    expect(screen.getByLabelText("Teléfono")).toHaveAccessibleDescription("Escribe tu teléfono.");
+    expect(screen.getByLabelText("Contraseña")).toHaveAccessibleDescription("Escribe una contraseña.");
+    expect(screen.getByLabelText("Repite la contraseña")).toHaveAccessibleDescription(
+      "Repite la contraseña.",
+    );
+    expect(datosEnviados).toBeUndefined();
+  });
+
+  it("si el email no tiene forma de email, lo dice y no envía nada", async () => {
+    renderizarApp("/registro");
+    const usuaria = userEvent.setup();
+
+    await usuaria.type(await screen.findByLabelText("Email"), "laura-arroba-example");
+    await usuaria.click(screen.getByRole("button", { name: "Crear cuenta" }));
+
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription("Escribe un email válido.");
+    expect(datosEnviados).toBeUndefined();
+  });
+
+  it("el aviso de que las contraseñas no coinciden va junto a la contraseña repetida", async () => {
+    renderizarApp("/registro");
+
+    await rellenarYRegistrarse({ confirmacion: "otra-cosa" });
+
+    expect(screen.getByLabelText("Repite la contraseña")).toHaveAccessibleDescription(
+      "Las contraseñas no coinciden.",
+    );
+  });
+
+  it("los campos dicen qué son, para que el navegador y el gestor de contraseñas los rellenen", async () => {
+    renderizarApp("/registro");
+
+    expect(await screen.findByLabelText("Nombre")).toHaveAttribute("autocomplete", "given-name");
+    expect(screen.getByLabelText("Apellidos")).toHaveAttribute("autocomplete", "family-name");
+    expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "email");
+    expect(screen.getByLabelText("Teléfono")).toHaveAttribute("autocomplete", "tel");
+    expect(screen.getByLabelText("Contraseña")).toHaveAttribute("autocomplete", "new-password");
+    expect(screen.getByLabelText("Repite la contraseña")).toHaveAttribute("autocomplete", "new-password");
+  });
+
+  it("se pueden ver las dos contraseñas, cada una con su botón", async () => {
+    renderizarApp("/registro");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Mostrar la contraseña repetida" }));
+
+    expect(screen.getByLabelText("Repite la contraseña")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText("Contraseña")).toHaveAttribute("type", "password");
+    expect(screen.getByRole("button", { name: "Mostrar contraseña" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("si llega desde una reserva pasando por el login, sigue viendo el aviso", async () => {
+    renderizarApp("/reservar/10");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Regístrate" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Crea tu cuenta" })).toBeInTheDocument();
+    expect(screen.getByText(/Para reservar, inicia sesión o crea tu cuenta/)).toBeInTheDocument();
   });
 });

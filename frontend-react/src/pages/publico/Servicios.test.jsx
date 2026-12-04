@@ -106,12 +106,12 @@ describe("Servicios", () => {
     const usuaria = userEvent.setup();
 
     await usuaria.click(await screen.findByRole("button", { name: "Reservar Semipermanente" }));
-    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
 
     await usuaria.type(screen.getByLabelText("Email"), "laura@example.com");
     await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
-    await usuaria.click(screen.getByRole("button", { name: "Iniciar Sesión" }));
+    await usuaria.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 
     expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reservar/10");

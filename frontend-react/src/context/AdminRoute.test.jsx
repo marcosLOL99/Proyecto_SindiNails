@@ -26,7 +26,7 @@ describe("AdminRoute (panel de administración)", () => {
   it("sin sesión iniciada, lleva al login", async () => {
     const router = renderizarApp("/admin");
 
-    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
     expect(
       screen.queryByRole("heading", { name: "Panel de administración" }),

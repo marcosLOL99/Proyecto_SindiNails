@@ -19,7 +19,7 @@ describe("ProtectedRoute (área de clienta)", () => {
   it("sin sesión iniciada, redirige al login en vez de mostrar la página privada", async () => {
     renderizarApp("/dashboard");
 
-    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Mi panel" })).not.toBeInTheDocument();
   });
 
@@ -64,7 +64,7 @@ describe("ProtectedRoute (área de clienta)", () => {
 
       await usuaria.type(await screen.findByLabelText("Email"), "laura@example.com");
       await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
-      await usuaria.click(screen.getByRole("button", { name: "Iniciar Sesión" }));
+      await usuaria.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 
       expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/reservar/10");
@@ -81,8 +81,8 @@ describe("ProtectedRoute (área de clienta)", () => {
       await usuaria.type(screen.getByLabelText("Email"), "laura@example.com");
       await usuaria.type(screen.getByLabelText("Teléfono"), "600111222");
       await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
-      await usuaria.type(screen.getByLabelText("Confirmar Contraseña"), "secreta123");
-      await usuaria.click(screen.getByRole("button", { name: "Registrarse" }));
+      await usuaria.type(screen.getByLabelText("Repite la contraseña"), "secreta123");
+      await usuaria.click(screen.getByRole("button", { name: "Crear cuenta" }));
 
       expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/reservar/10");
@@ -97,7 +97,7 @@ describe("ProtectedRoute (área de clienta)", () => {
       await usuaria.click(await screen.findByRole("link", { name: "Inicia sesión" }));
       await usuaria.type(await screen.findByLabelText("Email"), "laura@example.com");
       await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
-      await usuaria.click(screen.getByRole("button", { name: "Iniciar Sesión" }));
+      await usuaria.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 
       expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/reservar/10");
