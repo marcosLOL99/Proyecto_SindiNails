@@ -112,6 +112,30 @@ describe("Panel de la clienta", () => {
     expect(within(proximas).getAllByText(/Con Sindi/)).toHaveLength(2);
   });
 
+  it("ordena las próximas citas de la más cercana a la más lejana, y el historial de la más reciente a la más antigua", async () => {
+    const pasadoManana = cita(5, "2030-01-16T09:00:00", "CONFIRMADA", "Esmaltado");
+    const haceUnMes = cita(6, "2029-12-14T10:00:00", "CONFIRMADA", "Retirada");
+    // Como las envía el backend: de la más nueva a la más antigua.
+    misCitas = [cancelada, dentroDeUnaSemana, pasadoManana, estaTarde, laSemanaPasada, haceUnMes];
+    abrirPanel();
+    await screen.findByText("Semipermanente");
+
+    const nombres = (titulo, servicios) =>
+      within(seccion(titulo))
+        .getAllByText(new RegExp(`^(${servicios.join("|")})$`))
+        .map((nodo) => nodo.textContent);
+    expect(nombres("Próximas Citas", ["Semipermanente", "Esmaltado", "Manicura exprés"])).toEqual([
+      "Manicura exprés",
+      "Esmaltado",
+      "Semipermanente",
+    ]);
+    expect(nombres("Historial de Citas", ["Uñas de gel", "Pedicura completa", "Retirada"])).toEqual([
+      "Uñas de gel",
+      "Pedicura completa",
+      "Retirada",
+    ]);
+  });
+
   it("sin citas, lo dice en las dos secciones", async () => {
     misCitas = [];
     abrirPanel();
@@ -137,7 +161,8 @@ describe("Panel de la clienta", () => {
     const botonesCancelar = within(seccion("Próximas Citas")).getAllByRole("button", {
       name: "Cancelar",
     });
-    await usuaria.click(botonesCancelar[0]);
+    // Van por fecha: la segunda es la de dentro de una semana (la primera, la de esta tarde).
+    await usuaria.click(botonesCancelar[1]);
     const dialogo = await screen.findByRole("alertdialog", {
       name: "¿Estás seguro de que quieres cancelar la cita?",
     });
@@ -157,7 +182,7 @@ describe("Panel de la clienta", () => {
     await screen.findByText("Semipermanente");
 
     await usuaria.click(
-      within(seccion("Próximas Citas")).getAllByRole("button", { name: "Cancelar" })[0],
+      within(seccion("Próximas Citas")).getAllByRole("button", { name: "Cancelar" })[1],
     );
     await usuaria.click(await screen.findByRole("button", { name: "No, mantener cita" }));
 
@@ -169,7 +194,7 @@ describe("Panel de la clienta", () => {
     abrirPanel();
     await screen.findByText("Semipermanente");
 
-    const [dentroDeUnaSemanaBoton, estaTardeBoton] = within(seccion("Próximas Citas")).getAllByRole(
+    const [estaTardeBoton, dentroDeUnaSemanaBoton] = within(seccion("Próximas Citas")).getAllByRole(
       "button",
       { name: "Cancelar" },
     );
@@ -191,7 +216,7 @@ describe("Panel de la clienta", () => {
     await screen.findByText("Semipermanente");
 
     await usuaria.click(
-      within(seccion("Próximas Citas")).getAllByRole("button", { name: "Cancelar" })[0],
+      within(seccion("Próximas Citas")).getAllByRole("button", { name: "Cancelar" })[1],
     );
     await usuaria.click(await screen.findByRole("button", { name: "Sí, cancelar cita" }));
 
@@ -211,7 +236,7 @@ describe("Panel de la clienta", () => {
     await screen.findByText("Semipermanente");
 
     await usuaria.click(
-      within(seccion("Próximas Citas")).getAllByRole("button", { name: "Cancelar" })[0],
+      within(seccion("Próximas Citas")).getAllByRole("button", { name: "Cancelar" })[1],
     );
     await usuaria.click(await screen.findByRole("button", { name: "Sí, cancelar cita" }));
 
