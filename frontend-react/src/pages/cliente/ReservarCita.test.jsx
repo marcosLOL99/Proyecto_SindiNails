@@ -253,14 +253,21 @@ describe("ReservarCita", () => {
     });
   });
 
-  it("si el hueco ya no está libre (409), avisa con el mensaje del backend y se queda en la reserva", async () => {
+  it("si el hueco ya no está libre (409), avisa con el mensaje del backend, se queda en la reserva y recarga las horas de ese día", async () => {
+    let huecosDel15 = ["10:00", "10:15"];
     server.use(
-      http.post("*/api/citas", () =>
-        HttpResponse.json(
+      http.get("*/api/citas/disponibilidad", ({ request }) => {
+        consultasDeHuecos.push(Object.fromEntries(new URL(request.url).searchParams));
+        return HttpResponse.json(huecosDel15);
+      }),
+      http.post("*/api/citas", () => {
+        // Otra clienta se ha llevado las 10:15 mientras esta elegía.
+        huecosDel15 = ["10:00"];
+        return HttpResponse.json(
           { message: "El trabajador no está disponible en el horario seleccionado." },
           { status: 409 },
-        ),
-      ),
+        );
+      }),
     );
     const usuaria = userEvent.setup();
     const router = renderizarApp("/reservar/10");
@@ -274,10 +281,16 @@ describe("ReservarCita", () => {
       ),
     );
     expect(router.state.location.pathname).toBe("/reservar/10");
-    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeEnabled();
+    await waitFor(() => expect(consultasDeHuecos).toHaveLength(2));
+    expect(consultasDeHuecos[1]).toEqual({ trabajadorId: "3", servicioId: "10", fecha: "2030-01-15" });
+    expect(await screen.findByRole("button", { name: "10:00" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "10:15" })).not.toBeInTheDocument();
+    // La hora elegida ya no existe: hay que elegir otra para poder reservar.
+    expect(screen.queryByText("10:15 - 11:00")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
   });
 
-  it("si la reserva falla sin mensaje, avisa con un mensaje genérico", async () => {
+  it("si la reserva falla sin mensaje, avisa con un mensaje genérico y conserva la hora elegida", async () => {
     server.use(http.post("*/api/citas", () => new HttpResponse(null, { status: 500 })));
     const usuaria = userEvent.setup();
     renderizarApp("/reservar/10");
@@ -290,6 +303,11 @@ describe("ReservarCita", () => {
         "No se pudo confirmar la reserva. El horario podría no estar ya disponible.",
       ),
     );
+    // No es un 409: la hora puede seguir libre, así que se puede volver a intentar.
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(consultasDeHuecos).toHaveLength(1);
+    expect(screen.getByText("10:15 - 11:00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeEnabled();
   });
 
   it("si no se puede cargar el servicio, muestra un mensaje de error", async () => {
