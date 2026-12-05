@@ -1,203 +1,259 @@
 import { useState } from "react";
-import { useAuth } from "@/context/useAuth";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { format, parseISO } from "date-fns";
+import { es } from "date-fns/locale";
 
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { User, Mail, Phone, Calendar, History, PlusCircle, Edit, Loader2, Briefcase, AlertCircle, XCircle } from "lucide-react";
-import EditProfileModal from "../../components/EditProfileModal";
+import { useAuth } from "@/context/useAuth";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Cargando, EstadoError, EstadoVacio } from "@/components/estados/Estados";
+import EditProfileModal from "@/components/EditProfileModal";
+import { datosDelSalon } from "@/lib/datosDelSalon";
+import { cn } from "@/lib/utils";
 import { sePuedeCancelar, useMisCitas } from "./useMisCitas";
+
+// El área de la clienta (dirección "Trazo", ver DISENO.md): su próxima cita destacada sobre
+// lila, las siguientes y el historial en filas con líneas finas, y sus datos al lado.
+
+const conMayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
+const inicio = (cita) => parseISO(cita.fechaHoraInicio);
+const hora = (fecha) => format(fecha, "HH:mm");
+// "Jueves, 10 de diciembre"
+const diaDe = (cita) => conMayuscula(format(inicio(cita), "EEEE, d 'de' MMMM", { locale: es }));
+// "del jueves 10 de diciembre a las 12:15": para nombrar la cita en botones y avisos.
+const cuandoEs = (cita) => format(inicio(cita), "'del' EEEE d 'de' MMMM 'a las' HH:mm", { locale: es });
+
+function Cancelar({ cita, onCancelar }) {
+  if (!sePuedeCancelar(cita)) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Quedan menos de 12 horas: para cambiarla, llámanos al{" "}
+        <a href={datosDelSalon.telefono.enlace} className="font-semibold text-primary underline-offset-4 hover:underline">
+          {datosDelSalon.telefono.texto}
+        </a>
+      </p>
+    );
+  }
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="link"
+          // Empieza por el texto visible, para que quien usa control por voz pueda decir "Cancelar cita".
+          aria-label={`Cancelar cita ${cuandoEs(cita)}`}
+          className="h-11 px-0 text-destructive"
+        >
+          Cancelar cita
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>¿Cancelar tu cita {cuandoEs(cita)}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {cita.servicio.nombre} con {cita.trabajador.nombre}.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2">
+          <AlertDialogCancel>Mantener la cita</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => onCancelar(cita)}
+            className={buttonVariants({ variant: "destructive" })}
+          >
+            Cancelar la cita
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function ProximaCita({ cita, onCancelar }) {
+  return (
+    <div className="rounded-lg bg-secondary p-6 sm:p-8">
+      <p className="font-display text-3xl font-medium">{diaDe(cita)}</p>
+      <p className="mt-1 font-display text-5xl font-medium tabular-nums">{hora(inicio(cita))}</p>
+      <p className="mt-5 break-words text-lg font-semibold">{cita.servicio.nombre}</p>
+      <p className="text-muted-foreground">
+        con {cita.trabajador.nombre}, hasta las {hora(parseISO(cita.fechaHoraFin))}
+      </p>
+      <div className="mt-4">
+        <Cancelar cita={cita} onCancelar={onCancelar} />
+      </div>
+    </div>
+  );
+}
+
+// Una cita en una lista con líneas finas: cuándo, qué y con quién, y lo que se puede hacer.
+function FilaDeCita({ cita, children, apagada = false }) {
+  return (
+    <li className={cn("grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[12rem_1fr]", apagada && "text-muted-foreground")}>
+      <p className="tabular-nums">
+        {diaDe(cita)}
+        <span className="block">{hora(inicio(cita))}</span>
+      </p>
+      <div className="min-w-0">
+        <p className={cn("break-words font-semibold", !apagada && "text-foreground")}>{cita.servicio.nombre}</p>
+        <p>con {cita.trabajador.nombre}</p>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+function Seccion({ id, titulo, children, className }) {
+  return (
+    <section aria-labelledby={id} className={className}>
+      <h2 id={id} className="font-display text-3xl font-medium">
+        {titulo}
+      </h2>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+function MisCitas({ proximasCitas, historialCitas, aviso, onCancelar }) {
+  const [proxima, ...masAdelante] = proximasCitas;
+  return (
+    <>
+      <Seccion id="tu-proxima-cita" titulo="Tu próxima cita">
+        {aviso && (
+          <p role={aviso.tipo === "error" ? "alert" : "status"} className={cn("mb-4 font-semibold", aviso.tipo === "error" && "text-destructive")}>
+            {aviso.texto}
+          </p>
+        )}
+        {proxima ? (
+          <ProximaCita cita={proxima} onCancelar={onCancelar} />
+        ) : (
+          <EstadoVacio
+            titulo="Todavía no tienes citas"
+            accion={
+              <Button asChild>
+                <Link to="/servicios">Reservar cita</Link>
+              </Button>
+            }
+            className="items-start py-4 text-left"
+          />
+        )}
+        {masAdelante.length > 0 && (
+          <>
+            <h3 className="mt-10 text-lg font-semibold">Más adelante</h3>
+            <ul className="mt-2 divide-y divide-border border-y border-border">
+              {masAdelante.map((cita) => (
+                <FilaDeCita key={cita.id} cita={cita}>
+                  <div className="mt-1">
+                    <Cancelar cita={cita} onCancelar={onCancelar} />
+                  </div>
+                </FilaDeCita>
+              ))}
+            </ul>
+          </>
+        )}
+      </Seccion>
+
+      <Seccion id="historial" titulo="Historial" className="mt-16">
+        {historialCitas.length > 0 ? (
+          <ul className="divide-y divide-border border-y border-border">
+            {historialCitas.map((cita) => (
+              <FilaDeCita key={cita.id} cita={cita} apagada>
+                {cita.estado === "CANCELADA" && <p className="font-semibold">Cancelada</p>}
+              </FilaDeCita>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground">Aquí aparecerán tus citas completadas.</p>
+        )}
+      </Seccion>
+    </>
+  );
+}
+
+function MisDatos({ usuaria, onEditar }) {
+  const filas = [
+    ["Nombre", `${usuaria.nombre} ${usuaria.apellidos}`],
+    ["Email", usuaria.email],
+    ["Teléfono", usuaria.telefono],
+  ];
+  return (
+    <Seccion id="mis-datos" titulo="Mis datos" className="mt-16 lg:mt-0">
+      <dl className="divide-y divide-border border-y border-border">
+        {filas.map(([etiqueta, valor]) => (
+          <div key={etiqueta} className="py-3">
+            <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
+            <dd className="break-words">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+      <Button variant="outline" onClick={onEditar} className="mt-5">
+        Editar mis datos
+      </Button>
+    </Seccion>
+  );
+}
 
 export default function Dashboard() {
   const { user, loading } = useAuth();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
+  const [editando, setEditando] = useState(false);
+  const [aviso, setAviso] = useState(null);
   const { proximasCitas, historialCitas, loadingCitas, errorCitas, cancelar } = useMisCitas(user);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <Loader2 className="h-12 w-12 animate-spin text-cyan-600" />
-      </div>
-    );
-  }
-
+  if (loading) return <Cargando className="py-24">Cargando tus datos…</Cargando>;
   // Con sesión pero sin sus datos (falló /users/me con algo que no es 401).
   if (!user) {
     return (
-      <div className="flex justify-center items-center h-screen">
-        <p className="text-red-600">No se pudieron cargar tus datos. Recarga la página o inténtalo más tarde.</p>
-      </div>
+      <EstadoError className="py-24">
+        No se pudieron cargar tus datos. Recarga la página o inténtalo más tarde.
+      </EstadoError>
     );
   }
-  
-  const CitaCard = ({ cita, esProxima = false }) => {
-    const fechaCita = parseISO(cita.fechaHoraInicio);
-    const esCancelable = sePuedeCancelar(cita);
 
-    const handleCancelarCita = async () => {
-      try {
-        await cancelar(cita);
-      } catch (error) {
-        console.error("Error al cancelar la cita:", error);
-        alert(error.response?.data?.message || "No se pudo cancelar la cita.");
-      }
-    };
+  const cancelarCita = async (cita) => {
+    setAviso(null);
+    try {
+      await cancelar(cita);
+      setAviso({ tipo: "hecho", texto: `Has cancelado tu cita ${cuandoEs(cita)}.` });
+    } catch (error) {
+      console.error("Error al cancelar la cita:", error);
+      setAviso({ tipo: "error", texto: error.response?.data?.message || "No se pudo cancelar la cita." });
+    }
+  };
 
+  const citas = () => {
+    if (loadingCitas) return <Cargando className="items-start py-4 text-left">Cargando tus citas…</Cargando>;
+    if (errorCitas) return <EstadoError className="items-start py-4 text-left">{errorCitas}</EstadoError>;
     return (
-      <div className={`border-l-4 ${cita.estado === 'CANCELADA' ? 'border-red-400' : 'border-cyan-500'} pl-4 py-3 bg-gray-50 rounded-r-lg mb-4 flex justify-between items-center`}>
-        <div>
-          <p className="font-bold text-gray-800">{cita.servicio.nombre}</p>
-          <div className="text-sm text-gray-600 mt-1 space-y-1">
-            <p className="flex items-center gap-2">
-              <Calendar size={14} /> 
-              {format(fechaCita, "EEEE, d 'de' MMMM 'de' yyyy 'a las' HH:mm", { locale: es })}h
-            </p>
-            <p className="flex items-center gap-2">
-              <Briefcase size={14} />
-              Con {cita.trabajador.nombre}
-            </p>
-            {cita.estado === 'CANCELADA' && <p className="flex items-center gap-2 text-red-600 font-semibold"><XCircle size={14} /> Cancelada</p>}
-          </div>
-        </div>
-        {esProxima && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="sm" disabled={!esCancelable} className="text-red-600 hover:bg-red-100 disabled:text-gray-400 disabled:bg-transparent">
-                <XCircle className="mr-2 h-4 w-4" /> Cancelar
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="bg-white">
-              <AlertDialogHeader>
-                <AlertDialogTitle>¿Estás seguro de que quieres cancelar la cita?</AlertDialogTitle>
-                <AlertDialogDescription>Esta acción no se puede deshacer. La cita para el {format(fechaCita, "d 'de' MMMM 'a las' HH:mm", { locale: es })}h será cancelada.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>No, mantener cita</AlertDialogCancel>
-                <AlertDialogAction onClick={handleCancelarCita} className="bg-red-600 hover:bg-red-700">Sí, cancelar cita</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
-      </div>
+      <MisCitas
+        proximasCitas={proximasCitas}
+        historialCitas={historialCitas}
+        aviso={aviso}
+        onCancelar={cancelarCita}
+      />
     );
   };
 
-
   return (
-    <>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="container mx-auto py-8 px-4"
-      >
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-800">
-            Bienvenida de nuevo, <span className="text-cyan-600">{user.nombre}</span>!
-          </h1>
-          <p className="text-lg text-gray-500 mt-2">Aquí tienes un resumen de tu actividad en SindiNails.</p>
-        </div>
+    <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 md:pt-16">
+      <h1 className="font-display text-4xl font-medium sm:text-5xl">Hola, {user.nombre}</h1>
+      <Button asChild size="lg" className="mt-6">
+        <Link to="/servicios">Reservar cita</Link>
+      </Button>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Columna Izquierda - Perfil */}
-          <motion.div 
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="lg:col-span-1 space-y-8"
-          >
-            <Card className="shadow-lg hover:shadow-cyan-100 transition-shadow duration-300">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-xl"><User /> Mi Perfil</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <User className="text-gray-400" size={20} />
-                  <p className="text-gray-700">{user.nombre} {user.apellidos}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Mail className="text-gray-400" size={20} />
-                  <p className="text-gray-700">{user.email}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Phone className="text-gray-400" size={20} />
-                  <p className="text-gray-700">{user.telefono}</p>
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Button 
-                  variant="outline" 
-                  className="w-full border-cyan-600 text-cyan-600 hover:bg-cyan-600 hover:text-white"
-                  onClick={() => setIsModalOpen(true)}
-                >
-                  <Edit className="mr-2 h-4 w-4" /> Editar Perfil
-                </Button>
-              </CardFooter>
-            </Card>
-          </motion.div>
+      <div className="mt-12 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+        <div className="max-w-2xl">{citas()}</div>
+        <MisDatos usuaria={user} onEditar={() => setEditando(true)} />
+      </div>
 
-          {/* Columna Derecha - Citas y Acciones */}
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-            className="lg:col-span-2 space-y-8"
-          >
-            <Card className="bg-cyan-600 text-white shadow-xl">
-              <CardHeader>
-                <CardTitle className="text-2xl">¿Listo/a para tu próxima cita?</CardTitle>
-                <CardDescription className="text-cyan-100">Explora nuestros tratamientos y encuentra tu momento de relax.</CardDescription>
-              </CardHeader>
-              <CardFooter>
-                <Button asChild size="lg" variant="secondary" className="bg-white text-cyan-600 hover:bg-gray-100">
-                  <Link to="/servicios"><PlusCircle className="mr-2 h-5 w-5" /> Reservar Nueva Cita</Link>
-                </Button>
-              </CardFooter>
-            </Card>
-
-            <Card className="shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Calendar /> Próximas Citas</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {loadingCitas ? (
-                  <div className="flex justify-center items-center py-10"><Loader2 className="h-8 w-8 animate-spin text-cyan-600" /></div>
-                ) : errorCitas ? (
-                  <div className="text-center py-10 text-red-500 flex flex-col items-center gap-2"><AlertCircle size={20} /> <p>{errorCitas}</p></div>
-                ) : proximasCitas.length > 0 ? (
-                  proximasCitas.map(cita => <CitaCard key={cita.id} cita={cita} esProxima={true} />)
-                ) : (
-                  <div className="text-center py-10 text-gray-500"><p>Aún no tienes citas programadas.</p></div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><History /> Historial de Citas</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {loadingCitas ? (
-                  <div className="flex justify-center items-center py-10"><Loader2 className="h-8 w-8 animate-spin text-cyan-600" /></div>
-                ) : errorCitas ? (
-                  <div className="text-center py-10 text-red-500 flex flex-col items-center gap-2"><AlertCircle size={20} /> <p>{errorCitas}</p></div>
-                ) : historialCitas.length > 0 ? (
-                  historialCitas.map(cita => <CitaCard key={cita.id} cita={cita} />)
-                ) : (
-                  <div className="text-center py-10 text-gray-500"><p>Aquí aparecerán tus citas completadas.</p></div>
-                )}
-              </CardContent>
-            </Card>
-          </motion.div>
-        </div>
-      </motion.div>
-
-      <EditProfileModal isOpen={isModalOpen} onOpenChange={setIsModalOpen} />
-    </>
+      <EditProfileModal isOpen={editando} onOpenChange={setEditando} />
+    </div>
   );
 }

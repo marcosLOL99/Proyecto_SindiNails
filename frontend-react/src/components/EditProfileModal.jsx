@@ -7,13 +7,11 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Campo } from "@/components/formulario/Campo";
-import { Loader2 } from "lucide-react";
 
 // Los tres campos son obligatorios, como en el registro. Si el backend rechaza los datos,
 // su mensaje se muestra debajo del formulario.
@@ -60,12 +58,10 @@ export default function EditProfileModal({ isOpen, onOpenChange }) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] bg-white">
+      {/* Sin descripción: el título y los campos ya lo dicen todo. */}
+      <DialogContent aria-describedby={undefined} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Editar Perfil</DialogTitle>
-          <DialogDescription>
-            Realiza cambios en tu perfil aquí. Haz clic en guardar cuando hayas terminado.
-          </DialogDescription>
+          <DialogTitle className="font-display text-3xl font-medium">Editar mis datos</DialogTitle>
         </DialogHeader>
         {/* noValidate: los avisos los da el formulario, en español y junto a cada campo. */}
         <form onSubmit={handleSubmit(guardar)} noValidate>
@@ -73,12 +69,15 @@ export default function EditProfileModal({ isOpen, onOpenChange }) {
             <Campo id="nombre" etiqueta="Nombre" autoComplete="given-name" error={errors.nombre?.message} {...register("nombre")} />
             <Campo id="apellidos" etiqueta="Apellidos" autoComplete="family-name" error={errors.apellidos?.message} {...register("apellidos")} />
             <Campo id="telefono" etiqueta="Teléfono" type="tel" autoComplete="tel" error={errors.telefono?.message} {...register("telefono")} />
-            {error && <p className="col-span-4 text-sm font-medium text-destructive text-center">{error}</p>}
+            {error && (
+              <p role="alert" className="font-semibold text-destructive">
+                {error}
+              </p>
+            )}
           </div>
           <DialogFooter>
-            <Button type="submit" disabled={isSubmitting} className="bg-cyan-600 hover:bg-cyan-700">
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Guardar Cambios
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Guardando…" : "Guardar cambios"}
             </Button>
           </DialogFooter>
         </form>
