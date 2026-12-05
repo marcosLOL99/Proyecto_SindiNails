@@ -84,6 +84,18 @@ describe("Servicios", () => {
     delete Element.prototype.scrollIntoView;
   });
 
+  it("con un ancla mal escrita en la dirección, la página se muestra igual y no baja a ningún sitio", async () => {
+    const bajarA = vi.fn();
+    Element.prototype.scrollIntoView = bajarA;
+    renderizarApp("/servicios#100%");
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Pies" })).toBeInTheDocument();
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(screen.getByRole("heading", { level: 2, name: "Manos" })).toBeInTheDocument();
+    expect(bajarA).not.toHaveBeenCalled();
+    delete Element.prototype.scrollIntoView;
+  });
+
   it("un tipo sin servicios no aparece ni en la lista ni en los enlaces de tipos", async () => {
     renderizarApp("/servicios");
 

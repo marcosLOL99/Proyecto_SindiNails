@@ -58,7 +58,13 @@ export default function Servicios() {
   // lleguen los servicios y no la encuentra: se baja a ella cuando ya están pintados.
   useEffect(() => {
     if (loading || !hash) return;
-    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+    let ancla;
+    try {
+      ancla = decodeURIComponent(hash.slice(1));
+    } catch {
+      return; // Un ancla mal escrita ("#100%") no lleva a ningún tipo.
+    }
+    document.getElementById(ancla)?.scrollIntoView();
   }, [loading, hash]);
 
   // Sin sesión, ProtectedRoute lleva al login, que vuelve a esta reserva al entrar.
