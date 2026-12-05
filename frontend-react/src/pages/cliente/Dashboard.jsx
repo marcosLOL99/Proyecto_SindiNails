@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { format, isThisYear, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
@@ -28,14 +28,14 @@ import { sePuedeCancelar, useMisCitas } from "./useMisCitas";
 const conMayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 const inicio = (cita) => parseISO(cita.fechaHoraInicio);
 const hora = (fecha) => format(fecha, "HH:mm");
-// "Jueves, 10 de diciembre"; si la cita es de otro año, con el año: "Viernes, 14 de diciembre de 2029".
-const diaDe = (cita) => {
-  const fecha = inicio(cita);
-  const patron = isThisYear(fecha) ? "EEEE, d 'de' MMMM" : "EEEE, d 'de' MMMM 'de' yyyy";
-  return conMayuscula(format(fecha, patron, { locale: es }));
-};
+// El año solo se dice si la cita es de otro año.
+const conAno = (fecha, patron) => (isThisYear(fecha) ? patron : `${patron} 'de' yyyy`);
+// "Jueves, 10 de diciembre" o "Viernes, 14 de diciembre de 2029".
+const diaDe = (cita) =>
+  conMayuscula(format(inicio(cita), conAno(inicio(cita), "EEEE, d 'de' MMMM"), { locale: es }));
 // "del jueves 10 de diciembre a las 12:15": para nombrar la cita en botones y avisos.
-const cuandoEs = (cita) => format(inicio(cita), "'del' EEEE d 'de' MMMM 'a las' HH:mm", { locale: es });
+const cuandoEs = (cita) =>
+  format(inicio(cita), `${conAno(inicio(cita), "'del' EEEE d 'de' MMMM")} 'a las' HH:mm`, { locale: es });
 
 function Cancelar({ cita, onCancelar }) {
   if (!sePuedeCancelar(cita)) {
@@ -127,17 +127,33 @@ function Seccion({ id, titulo, children, className }) {
   );
 }
 
+// El resultado de cancelar. Recibe el foco al aparecer: el botón que se pulsó puede haber
+// desaparecido (la cita pasa al historial) y así el teclado y el lector de pantalla no se pierden.
+function Aviso({ aviso }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, [aviso]);
+  const esError = aviso.tipo === "error";
+  return (
+    <p
+      ref={ref}
+      tabIndex={-1}
+      role={esError ? "alert" : "status"}
+      className={cn("mb-4 font-semibold focus:outline-none", esError && "text-destructive")}
+    >
+      {aviso.texto}
+    </p>
+  );
+}
+
 function MisCitas({ proximasCitas, historialCitas, aviso, onCancelar }) {
   const sinCitas = proximasCitas.length === 0 && historialCitas.length === 0;
   const [proxima, ...masAdelante] = proximasCitas;
   return (
     <>
       <Seccion id="tu-proxima-cita" titulo="Tu próxima cita">
-        {aviso && (
-          <p role={aviso.tipo === "error" ? "alert" : "status"} className={cn("mb-4 font-semibold", aviso.tipo === "error" && "text-destructive")}>
-            {aviso.texto}
-          </p>
-        )}
+        {aviso && <Aviso aviso={aviso} />}
         {proxima ? (
           <ProximaCita cita={proxima} onCancelar={onCancelar} />
         ) : (

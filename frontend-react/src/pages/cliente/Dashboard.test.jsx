@@ -188,6 +188,21 @@ describe("Panel de la clienta", () => {
     expect(within(historial()).getByText("Jueves, 10 de enero")).toBeInTheDocument();
   });
 
+  it("el botón y la confirmación de cancelar dicen el año si la cita es de otro año", async () => {
+    const elAnoQueViene = cita(7, "2031-01-20T11:00:00", "CONFIRMADA", "Retirada");
+    misCitas = [elAnoQueViene, dentroDeUnaSemana];
+    const usuaria = userEvent.setup();
+    abrirPanel();
+    await screen.findByText("Retirada");
+
+    await usuaria.click(
+      within(proximas()).getByRole("button", { name: "Cancelar cita del lunes 20 de enero de 2031 a las 11:00" }),
+    );
+    expect(
+      await screen.findByRole("alertdialog", { name: "¿Cancelar tu cita del lunes 20 de enero de 2031 a las 11:00?" }),
+    ).toBeInTheDocument();
+  });
+
   it("si no se pueden cargar las citas, lo dice una vez", async () => {
     server.use(http.get("*/api/citas/mis-citas", () => new HttpResponse(null, { status: 500 })));
     abrirPanel();
@@ -206,9 +221,10 @@ describe("Panel de la clienta", () => {
     expect(within(dialogo).getByText("Semipermanente con Sindi.")).toBeInTheDocument();
     await usuaria.click(within(dialogo).getByRole("button", { name: "Cancelar la cita" }));
 
-    expect(await within(proximas()).findByRole("status")).toHaveTextContent(
-      "Has cancelado tu cita del domingo 20 de enero a las 11:00.",
-    );
+    const aviso = await within(proximas()).findByRole("status");
+    expect(aviso).toHaveTextContent("Has cancelado tu cita del domingo 20 de enero a las 11:00.");
+    // El botón de cancelar ya no existe: el foco pasa al aviso, para no perderse.
+    expect(aviso).toHaveFocus();
     await waitFor(() => expect(within(historial()).getByText("Semipermanente")).toBeInTheDocument());
     expect(citasCanceladas).toEqual(["1"]);
     expect(within(proximas()).queryByText("Semipermanente")).not.toBeInTheDocument();
@@ -275,7 +291,9 @@ describe("Panel de la clienta", () => {
     const dialogo = await cancelarLaDeDentroDeUnaSemana(usuaria);
     await usuaria.click(within(dialogo).getByRole("button", { name: "Cancelar la cita" }));
 
-    expect(await within(proximas()).findByRole("alert")).toHaveTextContent("No se pudo cancelar la cita.");
+    const aviso = await within(proximas()).findByRole("alert");
+    expect(aviso).toHaveTextContent("No se pudo cancelar la cita.");
+    await waitFor(() => expect(aviso).toHaveFocus());
   });
 
   it("edita sus datos: el formulario sale relleno, guarda y el panel muestra los datos nuevos", async () => {
