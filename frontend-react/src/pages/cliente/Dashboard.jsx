@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { format, parseISO } from "date-fns";
+import { format, isThisYear, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 
 import { useAuth } from "@/context/useAuth";
@@ -28,8 +28,12 @@ import { sePuedeCancelar, useMisCitas } from "./useMisCitas";
 const conMayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 const inicio = (cita) => parseISO(cita.fechaHoraInicio);
 const hora = (fecha) => format(fecha, "HH:mm");
-// "Jueves, 10 de diciembre"
-const diaDe = (cita) => conMayuscula(format(inicio(cita), "EEEE, d 'de' MMMM", { locale: es }));
+// "Jueves, 10 de diciembre"; si la cita es de otro año, con el año: "Viernes, 14 de diciembre de 2029".
+const diaDe = (cita) => {
+  const fecha = inicio(cita);
+  const patron = isThisYear(fecha) ? "EEEE, d 'de' MMMM" : "EEEE, d 'de' MMMM 'de' yyyy";
+  return conMayuscula(format(fecha, patron, { locale: es }));
+};
 // "del jueves 10 de diciembre a las 12:15": para nombrar la cita en botones y avisos.
 const cuandoEs = (cita) => format(inicio(cita), "'del' EEEE d 'de' MMMM 'a las' HH:mm", { locale: es });
 
@@ -64,7 +68,8 @@ function Cancelar({ cita, onCancelar }) {
             {cita.servicio.nombre} con {cita.trabajador.nombre}.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="gap-2">
+        {/* En el móvil, "Mantener la cita" arriba: lo que no borra nada, más a mano. */}
+        <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
           <AlertDialogCancel>Mantener la cita</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => onCancelar(cita)}
@@ -123,6 +128,7 @@ function Seccion({ id, titulo, children, className }) {
 }
 
 function MisCitas({ proximasCitas, historialCitas, aviso, onCancelar }) {
+  const sinCitas = proximasCitas.length === 0 && historialCitas.length === 0;
   const [proxima, ...masAdelante] = proximasCitas;
   return (
     <>
@@ -136,7 +142,7 @@ function MisCitas({ proximasCitas, historialCitas, aviso, onCancelar }) {
           <ProximaCita cita={proxima} onCancelar={onCancelar} />
         ) : (
           <EstadoVacio
-            titulo="Todavía no tienes citas"
+            titulo={sinCitas ? "Todavía no tienes citas" : "No tienes citas pendientes"}
             accion={
               <Button asChild>
                 <Link to="/servicios">Reservar cita</Link>

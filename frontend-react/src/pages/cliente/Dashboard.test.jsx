@@ -169,6 +169,25 @@ describe("Panel de la clienta", () => {
     expect(router.state.location.pathname).toBe("/servicios");
   });
 
+  it("sin citas próximas pero con historial, dice que no tiene citas pendientes", async () => {
+    misCitas = [laSemanaPasada];
+    abrirPanel();
+
+    expect(await screen.findByText("No tienes citas pendientes")).toBeInTheDocument();
+    expect(screen.queryByText("Todavía no tienes citas")).not.toBeInTheDocument();
+    expect(within(proximas()).getByRole("link", { name: "Reservar cita" })).toBeInTheDocument();
+  });
+
+  it("las citas de otro año llevan el año en la fecha", async () => {
+    const haceUnMes = cita(6, "2029-12-14T10:00:00", "CONFIRMADA", "Retirada");
+    misCitas = [dentroDeUnaSemana, laSemanaPasada, haceUnMes];
+    abrirPanel();
+    await screen.findByText("Retirada");
+
+    expect(within(historial()).getByText("Viernes, 14 de diciembre de 2029")).toBeInTheDocument();
+    expect(within(historial()).getByText("Jueves, 10 de enero")).toBeInTheDocument();
+  });
+
   it("si no se pueden cargar las citas, lo dice una vez", async () => {
     server.use(http.get("*/api/citas/mis-citas", () => new HttpResponse(null, { status: 500 })));
     abrirPanel();
