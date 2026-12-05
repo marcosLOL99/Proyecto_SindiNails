@@ -44,6 +44,25 @@ const rellenarYEntrar = async (email, password) => {
 };
 
 describe("Login", () => {
+  it("al llegar desde una página privada que no es una reserva, no habla de reservar", async () => {
+    renderizarApp("/dashboard");
+
+    expect(await screen.findByRole("heading", { name: "Inicia sesión" })).toBeInTheDocument();
+    expect(screen.queryByText(/Para reservar, inicia sesión/)).not.toBeInTheDocument();
+  });
+
+  it("tras entrar, volver atrás no lleva otra vez al login", async () => {
+    usuariaActual = clienta;
+    const router = renderizarApp("/");
+    await router.navigate("/login");
+
+    await rellenarYEntrar("laura@example.com", "secreta123");
+    expect(await screen.findByRole("heading", { name: "Mi panel" })).toBeInTheDocument();
+    await router.navigate(-1);
+
+    expect(router.state.location.pathname).toBe("/");
+  });
+
   it("con credenciales correctas, la clienta entra en su panel y la sesión queda guardada", async () => {
     usuariaActual = clienta;
     renderizarApp("/login");

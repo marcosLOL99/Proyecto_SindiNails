@@ -96,6 +96,30 @@ describe("Servicios", () => {
     delete Element.prototype.scrollIntoView;
   });
 
+  it("el ancla de cada tipo quita acentos y signos: «¡Uñas & pestañas!» → #unas-pestanas", async () => {
+    const unasYPestanas = { id: 4, nombre: "¡Uñas & pestañas!" };
+    server.use(
+      http.get("*/api/tiposervicios", () => HttpResponse.json([manos, unasYPestanas])),
+      http.get("*/api/servicios", () =>
+        HttpResponse.json([semipermanente, { ...pedicura, id: 12, tipoServicio: unasYPestanas }]),
+      ),
+    );
+    renderizarApp("/servicios");
+
+    const tipos = await screen.findByRole("navigation", { name: "Tipos de servicio" });
+    expect(within(tipos).getByRole("link", { name: "¡Uñas & pestañas!" })).toHaveAttribute("href", "#unas-pestanas");
+  });
+
+  it("con un ancla que no es de ningún tipo, la página se muestra igual", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    renderizarApp("/servicios#no-existe");
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Pies" })).toBeInTheDocument();
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(screen.getByRole("heading", { level: 2, name: "Manos" })).toBeInTheDocument();
+    delete Element.prototype.scrollIntoView;
+  });
+
   it("un tipo sin servicios no aparece ni en la lista ni en los enlaces de tipos", async () => {
     renderizarApp("/servicios");
 

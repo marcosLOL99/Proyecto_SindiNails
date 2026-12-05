@@ -130,6 +130,33 @@ describe("Panel de la clienta", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Hola, Laura" })).toBeInTheDocument();
   });
 
+  it("mientras llegan sus citas, dice que las está cargando", async () => {
+    let soltarSusCitas;
+    const susCitas = new Promise((resolver) => (soltarSusCitas = resolver));
+    server.use(
+      http.get("*/api/citas/mis-citas", async () => {
+        await susCitas;
+        return HttpResponse.json(misCitas);
+      }),
+    );
+    abrirPanel();
+
+    expect(await screen.findByText("Cargando tus citas…")).toBeInTheDocument();
+    expect(screen.queryByText("Todavía no tienes citas")).not.toBeInTheDocument();
+    soltarSusCitas();
+    expect(await screen.findByText("Semipermanente")).toBeInTheDocument();
+  });
+
+  it("una cita que empieza justo ahora ya va al historial", async () => {
+    const justoAhora = cita(8, "2030-01-14T10:00:00", "CONFIRMADA", "Esmaltado");
+    misCitas = [dentroDeUnaSemana, justoAhora];
+    abrirPanel();
+    await screen.findByText("Semipermanente");
+
+    expect(within(historial()).getByText("Esmaltado")).toBeInTheDocument();
+    expect(within(proximas()).queryByText("Esmaltado")).not.toBeInTheDocument();
+  });
+
   it("destaca la próxima cita y separa las siguientes del historial (las pasadas y las canceladas)", async () => {
     abrirPanel();
     await screen.findByText("Semipermanente");
@@ -397,6 +424,26 @@ describe("Panel de la clienta", () => {
     // Con el diálogo abierto, el resto de la página queda oculto a la accesibilidad (hidden).
     const misDatos = screen.getByRole("region", { name: "Mis datos", hidden: true });
     expect(within(misDatos).getByText("600111222")).toBeInTheDocument();
+  });
+
+  it("mientras se guardan sus datos el botón dice «Guardando…»; si falla sin mensaje, da uno genérico", async () => {
+    let soltarLaRespuesta;
+    const respuesta = new Promise((resolver) => (soltarLaRespuesta = resolver));
+    server.use(
+      http.put("*/api/users/me", async () => {
+        await respuesta;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    const usuaria = userEvent.setup();
+    abrirPanel();
+
+    const dialogo = await editarMisDatos(usuaria);
+    await usuaria.click(within(dialogo).getByRole("button", { name: "Guardar cambios" }));
+    expect(await within(dialogo).findByRole("button", { name: "Guardando…" })).toBeDisabled();
+    soltarLaRespuesta();
+
+    expect(await within(dialogo).findByRole("alert")).toHaveTextContent("Error al actualizar el perfil.");
   });
 
   it("desde el panel se puede ir a reservar una cita nueva", async () => {

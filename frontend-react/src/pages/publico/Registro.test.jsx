@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
-import { clienta, renderizarApp, tokenDe } from "../../test/autenticacion.jsx";
+import { clienta, iniciarSesionComo, renderizarApp, tokenDe } from "../../test/autenticacion.jsx";
 
 let datosEnviados;
 
@@ -35,6 +35,14 @@ const rellenarYRegistrarse = async ({ confirmacion = "secreta123" } = {}) => {
 };
 
 describe("Registro", () => {
+  it("con la sesión ya iniciada, el registro lleva al panel", async () => {
+    iniciarSesionComo("USER");
+    const router = renderizarApp("/registro");
+
+    expect(await screen.findByRole("heading", { name: "Mi panel" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/dashboard");
+  });
+
   it("con los datos completos, crea la cuenta, inicia sesión y lleva al panel", async () => {
     renderizarApp("/registro");
 

@@ -235,6 +235,41 @@ describe("ReservarCita", () => {
     expect(within(resumen).getByText("de 10:15 a 11:00")).toBeInTheDocument();
   });
 
+  it("la profesional y la hora elegidas se anuncian como pulsadas", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+
+    expect(screen.getByRole("button", { name: "Sindi" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Marta" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "10:15" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "10:00" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("el resumen dice lo que falta por elegir", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    const resumen = await screen.findByRole("complementary", { name: "Tu cita" });
+    expect(within(resumen).getByText("Elige con quién, qué día y a qué hora.")).toBeInTheDocument();
+    await usuaria.click(screen.getByRole("button", { name: "Sindi" }));
+    expect(within(resumen).getByText("Elige qué día y a qué hora.")).toBeInTheDocument();
+    await usuaria.click(dia("martes, 15 de enero de 2030"));
+    expect(within(resumen).getByText("Elige a qué hora.")).toBeInTheDocument();
+  });
+
+  it("el calendario está en español: botones de mes y título del mes", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await usuaria.click(await screen.findByRole("button", { name: "Sindi" }));
+
+    expect(screen.getByRole("button", { name: "Mes anterior" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mes siguiente" })).toBeInTheDocument();
+    expect(screen.getByText("Enero de 2030")).toBeInTheDocument();
+  });
+
   it("al cambiar de día, hay que volver a elegir la hora", async () => {
     const usuaria = userEvent.setup();
     renderizarApp("/reservar/10");
@@ -355,6 +390,44 @@ describe("ReservarCita", () => {
     // La hora elegida ya no existe: hay que elegir otra para poder reservar.
     expect(screen.queryByText("de 10:15 a 11:00")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reservar" })).toBeDisabled();
+  });
+
+  it("tras un aviso de error, elegir otra hora lo retira", async () => {
+    server.use(
+      http.post("*/api/citas", () =>
+        HttpResponse.json({ message: "El trabajador no está disponible en el horario seleccionado." }, { status: 409 }),
+      ),
+    );
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:15" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    // Tras el 409 se recargan las horas: se elige otra cuando ya han llegado.
+    await waitFor(() => expect(consultasDeHuecos).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByText("Buscando horas libres…")).not.toBeInTheDocument());
+    await usuaria.click(screen.getByRole("button", { name: "10:00" }));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("si la hora vuelve a estar cogida en un segundo intento, también se recargan las horas", async () => {
+    server.use(
+      http.post("*/api/citas", () =>
+        HttpResponse.json({ message: "El trabajador no está disponible en el horario seleccionado." }, { status: 409 }),
+      ),
+    );
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:15" }));
+    await waitFor(() => expect(consultasDeHuecos).toHaveLength(2));
+    await usuaria.click(await screen.findByRole("button", { name: "10:00" }));
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:00" }));
+
+    await waitFor(() => expect(consultasDeHuecos).toHaveLength(3));
   });
 
   it("si la reserva falla sin mensaje, lo dice con un mensaje genérico y conserva la hora elegida", async () => {
