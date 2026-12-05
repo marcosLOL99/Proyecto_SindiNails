@@ -66,7 +66,7 @@ describe("ProtectedRoute (área de clienta)", () => {
       await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
       await usuaria.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 
-      expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "¿Con quién?" })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/reservar/10");
     });
 
@@ -84,7 +84,7 @@ describe("ProtectedRoute (área de clienta)", () => {
       await usuaria.type(screen.getByLabelText("Repite la contraseña"), "secreta123");
       await usuaria.click(screen.getByRole("button", { name: "Crear cuenta" }));
 
-      expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "¿Con quién?" })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/reservar/10");
     });
 
@@ -99,7 +99,7 @@ describe("ProtectedRoute (área de clienta)", () => {
       await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
       await usuaria.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 
-      expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "¿Con quién?" })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/reservar/10");
     });
   });

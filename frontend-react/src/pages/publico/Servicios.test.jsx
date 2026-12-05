@@ -114,7 +114,7 @@ describe("Servicios", () => {
     await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
     await usuaria.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 
-    expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "¿Con quién?" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reservar/10");
   });
 
@@ -124,7 +124,7 @@ describe("Servicios", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Reservar Semipermanente" }));
 
-    expect(await screen.findByRole("button", { name: /Volver a Servicios/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "¿Con quién?" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reservar/10");
   });
 

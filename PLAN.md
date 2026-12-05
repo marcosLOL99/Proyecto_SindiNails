@@ -54,7 +54,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [x] 7.2b Sin sesión, "Reservar" lleva al login y, al iniciar sesión (o al registrarse desde él), vuelve a la reserva de ese servicio (antes acababa en el panel). Lo hace `ProtectedRoute` para cualquier página privada; `/security-review` sin hallazgos.
 - [x] 7.3 Contacto. Usa `lib/datosDelSalon.js` (también el mapa y "Cómo llegar"); el mapa de Google solo se carga al pulsar "Ver el mapa".
 - [x] 7.4 Login y registro. Sin `min-h-screen` ni `dark:`; errores en español junto a cada campo, autocompletado, "Mostrar contraseña" y aviso al llegar desde una reserva.
-- [ ] 7.5 Reservar cita (el flujo más importante: calendario, huecos, confirmación). La reserva y la cancelación avisan con `window.alert`: el rediseño puede pasarlos a avisos de la página (los tests que los comprueban cambiarán con ellos). La tarjeta de resumen es `sticky top-8` y queda bajo la cabecera fija (64 px): bajarla a `top-20`.
+- [x] 7.5 Reservar cita. Tres preguntas ("¿Con quién?", "¿Qué día?", "¿A qué hora?") y el resumen "Tu cita" (barra fija abajo en el móvil, columna con `top-20` en escritorio); el botón dice "Reservar a las 10:15". Sin `window.alert`: la confirmación se queda en la página (el trazo dibuja el círculo alrededor de la hora) y los errores van junto al botón. Horas separadas en mañana y tarde. Si la hora ya está cogida (409), se recargan las horas de ese día. Ya hecho de 7.0: el calendario de la reserva está en español ("Mes anterior"/"Mes siguiente", "Hoy, …"); sus etiquetas están en `ReservarCita.jsx` y los calendarios del panel pueden usarlas en la Fase 8.
 - [ ] 7.6 Área de clienta: mis citas, cancelar, editar el perfil.
 - [ ] 7.7 Cierre de fase.
 
