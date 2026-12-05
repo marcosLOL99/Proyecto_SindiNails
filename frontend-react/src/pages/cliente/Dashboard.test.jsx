@@ -280,10 +280,33 @@ describe("Panel de la clienta", () => {
     expect(perfilEnviado).toBeUndefined();
   });
 
+  it("no envía el perfil con campos vacíos: lo dice junto a cada uno y lleva el foco al primero", async () => {
+    const usuaria = userEvent.setup();
+    abrirPanel();
+
+    await usuaria.click(await screen.findByRole("button", { name: "Editar Perfil" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Editar Perfil" });
+    const nombre = within(dialogo).getByLabelText("Nombre");
+    const apellidos = within(dialogo).getByLabelText("Apellidos");
+    const telefono = within(dialogo).getByLabelText("Teléfono");
+    await usuaria.clear(nombre);
+    await usuaria.clear(apellidos);
+    await usuaria.clear(telefono);
+    await usuaria.click(within(dialogo).getByRole("button", { name: "Guardar Cambios" }));
+
+    await waitFor(() => expect(nombre).toHaveAccessibleDescription("Escribe tu nombre."));
+    expect(nombre).toBeInvalid();
+    expect(nombre).toHaveFocus();
+    expect(apellidos).toHaveAccessibleDescription("Escribe tus apellidos.");
+    expect(telefono).toHaveAccessibleDescription("Escribe tu teléfono.");
+    expect(perfilEnviado).toBeUndefined();
+    expect(screen.getByRole("dialog", { name: "Editar Perfil" })).toBeInTheDocument();
+  });
+
   it("si el perfil no se puede guardar, muestra el mensaje del backend y no cierra el formulario", async () => {
     server.use(
       http.put("*/api/users/me", () =>
-        HttpResponse.json({ message: "El teléfono es obligatorio." }, { status: 400 }),
+        HttpResponse.json({ message: "El teléfono no es válido." }, { status: 400 }),
       ),
     );
     const usuaria = userEvent.setup();
@@ -292,9 +315,10 @@ describe("Panel de la clienta", () => {
     await usuaria.click(await screen.findByRole("button", { name: "Editar Perfil" }));
     const dialogo = await screen.findByRole("dialog", { name: "Editar Perfil" });
     await usuaria.clear(within(dialogo).getByLabelText("Teléfono"));
+    await usuaria.type(within(dialogo).getByLabelText("Teléfono"), "123");
     await usuaria.click(within(dialogo).getByRole("button", { name: "Guardar Cambios" }));
 
-    expect(await within(dialogo).findByText("El teléfono es obligatorio.")).toBeInTheDocument();
+    expect(await within(dialogo).findByText("El teléfono no es válido.")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Editar Perfil" })).toBeInTheDocument();
     expect(screen.getByText("600111222")).toBeInTheDocument();
   });

@@ -12,15 +12,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Campo } from "@/components/formulario/Campo";
 import { Loader2 } from "lucide-react";
 
-// Sin validación en el cliente: la hace el backend, y su mensaje se muestra en el formulario.
+// Los tres campos son obligatorios, como en el registro. Si el backend rechaza los datos,
+// su mensaje se muestra debajo del formulario.
 const esquema = z.object({
-  nombre: z.string(),
-  apellidos: z.string(),
-  telefono: z.string(),
+  nombre: z.string().min(1, "Escribe tu nombre."),
+  apellidos: z.string().min(1, "Escribe tus apellidos."),
+  telefono: z.string().min(1, "Escribe tu teléfono."),
 });
 
 const datosDe = (user) => ({
@@ -67,20 +67,12 @@ export default function EditProfileModal({ isOpen, onOpenChange }) {
             Realiza cambios en tu perfil aquí. Haz clic en guardar cuando hayas terminado.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(guardar)}>
+        {/* noValidate: los avisos los da el formulario, en español y junto a cada campo. */}
+        <form onSubmit={handleSubmit(guardar)} noValidate>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="nombre" className="text-right">Nombre</Label>
-              <Input id="nombre" {...register("nombre")} className="col-span-3" />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="apellidos" className="text-right">Apellidos</Label>
-              <Input id="apellidos" {...register("apellidos")} className="col-span-3" />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="telefono" className="text-right">Teléfono</Label>
-              <Input id="telefono" {...register("telefono")} className="col-span-3" />
-            </div>
+            <Campo id="nombre" etiqueta="Nombre" autoComplete="given-name" error={errors.nombre?.message} {...register("nombre")} />
+            <Campo id="apellidos" etiqueta="Apellidos" autoComplete="family-name" error={errors.apellidos?.message} {...register("apellidos")} />
+            <Campo id="telefono" etiqueta="Teléfono" type="tel" autoComplete="tel" error={errors.telefono?.message} {...register("telefono")} />
             {error && <p className="col-span-4 text-sm font-medium text-destructive text-center">{error}</p>}
           </div>
           <DialogFooter>
