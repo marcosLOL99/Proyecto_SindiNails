@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { addMinutes, format, parse } from "date-fns";
+import { addMinutes, format, isSameDay, parse } from "date-fns";
 import { es } from "date-fns/locale";
 
 import { Button } from "@/components/ui/button";
@@ -264,6 +264,12 @@ export default function ReservarCita() {
     elegir(valor);
   };
 
+  // Volver a pulsar el día elegido no cambia nada: ni se desmarca ni se recargan sus horas.
+  const elegirDia = (nuevo) => {
+    if (dia && isSameDay(nuevo, dia)) return;
+    tras(setDia)(nuevo);
+  };
+
   const reservar = async () => {
     setErrorAlReservar(null);
     try {
@@ -318,8 +324,10 @@ export default function ReservarCita() {
             <Paso id="paso-dia" titulo="¿Qué día?">
               <Calendar
                 mode="single"
+                // Volver a pulsar el día elegido no lo desmarca (si no, la hora quedaría sin día).
+                required
                 selected={dia}
-                onSelect={tras(setDia)}
+                onSelect={elegirDia}
                 disabled={[...diasBloqueados, { before: new Date() }]}
                 month={mesVisible}
                 onMonthChange={setMesVisible}

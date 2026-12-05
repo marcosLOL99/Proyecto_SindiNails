@@ -222,6 +222,19 @@ describe("ReservarCita", () => {
     expect(screen.getByRole("button", { name: "Reservar" })).toBeDisabled();
   });
 
+  it("volver a pulsar el día elegido no lo desmarca: se conservan el día y la hora", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+    await usuaria.click(dia("martes, 15 de enero de 2030"));
+
+    expect(screen.getByRole("heading", { name: "¿A qué hora?" })).toBeInTheDocument();
+    const resumen = screen.getByRole("complementary", { name: "Tu cita" });
+    expect(within(resumen).getByText("Martes, 15 de enero")).toBeInTheDocument();
+    expect(within(resumen).getByText("de 10:15 a 11:00")).toBeInTheDocument();
+  });
+
   it("al cambiar de día, hay que volver a elegir la hora", async () => {
     const usuaria = userEvent.setup();
     renderizarApp("/reservar/10");
