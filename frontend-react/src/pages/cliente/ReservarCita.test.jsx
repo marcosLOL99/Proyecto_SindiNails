@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -39,8 +39,6 @@ const server = setupServer(
   }),
 );
 
-let avisos;
-
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 beforeEach(() => {
   // Solo se falsea la fecha: los temporizadores siguen siendo reales para user-event.
@@ -48,7 +46,6 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2030-01-14T10:00:00"));
   consultasDeDias = [];
   consultasDeHuecos = [];
-  avisos = vi.spyOn(window, "alert").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
   iniciarSesionComo("USER");
 });
@@ -73,40 +70,99 @@ const elegirHuecoDeLas1015 = async (usuaria) => {
 };
 
 describe("ReservarCita", () => {
-  it("la clienta elige trabajadora, día y hora, confirma y vuelve a su panel", async () => {
+  it("la clienta elige trabajadora, día y hora, reserva y ve su cita confirmada", async () => {
     const usuaria = userEvent.setup();
     const router = renderizarApp("/reservar/10");
 
-    expect(await screen.findByText("Semipermanente")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Semipermanente" })).toBeInTheDocument();
     await elegirHuecoDeLas1015(usuaria);
 
     expect(consultasDeHuecos).toEqual([
       { trabajadorId: "3", servicioId: "10", fecha: "2030-01-15" },
     ]);
     // El resumen muestra la hora de fin según la duración del servicio (45 min).
-    expect(screen.getByText("10:15 - 11:00")).toBeInTheDocument();
-    expect(screen.getByText("15 de enero de 2030")).toBeInTheDocument();
+    const resumen = screen.getByRole("complementary", { name: "Tu cita" });
+    expect(within(resumen).getByText("de 10:15 a 11:00")).toBeInTheDocument();
+    expect(within(resumen).getByText("Martes, 15 de enero")).toBeInTheDocument();
 
-    await usuaria.click(screen.getByRole("button", { name: "Confirmar Reserva" }));
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:15" }));
 
-    expect(await screen.findByRole("heading", { name: "Mi panel" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/dashboard");
+    expect(await screen.findByRole("heading", { name: "Tu cita está reservada" })).toHaveFocus();
+    expect(screen.getByText("Semipermanente con Sindi")).toBeInTheDocument();
+    expect(screen.getByText("Martes, 15 de enero, de 10:15 a 11:00")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/reservar/10");
     expect(citaEnviada).toEqual({
       idServicio: 10,
       idTrabajador: 3,
       fechaHoraInicio: "2030-01-15T10:15:00",
     });
-    expect(avisos).toHaveBeenCalledWith("¡Cita reservada con éxito!");
+
+    await usuaria.click(screen.getByRole("link", { name: "Ver mis citas" }));
+
+    expect(await screen.findByRole("heading", { name: "Mi panel" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/dashboard");
+  });
+
+  it("mientras se envía la reserva, el botón dice que está reservando y no se puede pulsar otra vez", async () => {
+    let soltarLaReserva;
+    const reserva = new Promise((resolver) => (soltarLaReserva = resolver));
+    let reservasEnviadas = 0;
+    server.use(
+      http.post("*/api/citas", async () => {
+        reservasEnviadas++;
+        await reserva;
+        return HttpResponse.json({ id: 99 }, { status: 201 });
+      }),
+    );
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:15" }));
+
+    const boton = await screen.findByRole("button", { name: "Reservando…" });
+    expect(boton).toBeDisabled();
+    await usuaria.click(boton);
+    soltarLaReserva();
+
+    expect(await screen.findByRole("heading", { name: "Tu cita está reservada" })).toBeInTheDocument();
+    expect(reservasEnviadas).toBe(1);
+  });
+
+  it("separa las horas libres en mañana y tarde", async () => {
+    server.use(
+      http.get("*/api/citas/disponibilidad", () => HttpResponse.json(["10:00", "13:45", "14:00", "16:30"])),
+    );
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirTrabajadoraYDia(usuaria);
+
+    const manana = await screen.findByRole("group", { name: "Mañana" });
+    const tarde = screen.getByRole("group", { name: "Tarde" });
+    const horasDe = (grupo) => within(grupo).getAllByRole("button").map((b) => b.textContent);
+    expect(horasDe(manana)).toEqual(["10:00", "13:45"]);
+    expect(horasDe(tarde)).toEqual(["14:00", "16:30"]);
+  });
+
+  it("si solo hay horas de mañana, no muestra el grupo de la tarde", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirTrabajadoraYDia(usuaria);
+
+    expect(await screen.findByRole("group", { name: "Mañana" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Tarde" })).not.toBeInTheDocument();
   });
 
   it("no se puede confirmar hasta elegir una hora", async () => {
     const usuaria = userEvent.setup();
     renderizarApp("/reservar/10");
 
-    expect(await screen.findByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Reservar" })).toBeDisabled();
     await elegirTrabajadoraYDia(usuaria);
     expect(await screen.findByRole("button", { name: "10:15" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reservar" })).toBeDisabled();
   });
 
   it("el calendario no deja elegir días pasados ni los días no disponibles de la trabajadora", async () => {
@@ -123,7 +179,7 @@ describe("ReservarCita", () => {
       mes: "1",
     });
     expect(dia("domingo, 13 de enero de 2030")).toBeDisabled();
-    expect(dia("Today, lunes, 14 de enero de 2030")).toBeEnabled();
+    expect(dia("Hoy, lunes, 14 de enero de 2030")).toBeEnabled();
     expect(dia("martes, 15 de enero de 2030")).toBeEnabled();
   });
 
@@ -132,7 +188,7 @@ describe("ReservarCita", () => {
     renderizarApp("/reservar/10");
 
     await usuaria.click(await screen.findByRole("button", { name: "Sindi" }));
-    await usuaria.click(screen.getByRole("button", { name: "Go to the Next Month" }));
+    await usuaria.click(screen.getByRole("button", { name: "Mes siguiente" }));
 
     await waitFor(() =>
       expect(consultasDeDias).toContainEqual({
@@ -151,7 +207,7 @@ describe("ReservarCita", () => {
 
     await elegirTrabajadoraYDia(usuaria);
 
-    expect(await screen.findByText("No hay horas disponibles para este día.")).toBeInTheDocument();
+    expect(await screen.findByText("No quedan horas libres este día. Prueba con otro.")).toBeInTheDocument();
   });
 
   it("al cambiar de trabajadora, hay que volver a elegir el día", async () => {
@@ -162,8 +218,56 @@ describe("ReservarCita", () => {
     await usuaria.click(screen.getByRole("button", { name: "Marta" }));
 
     expect(screen.queryByRole("button", { name: "10:15" })).not.toBeInTheDocument();
-    expect(screen.queryByText("10:15 - 11:00")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
+    expect(screen.queryByText("de 10:15 a 11:00")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reservar" })).toBeDisabled();
+  });
+
+  it("volver a pulsar el día elegido no lo desmarca: se conservan el día y la hora", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+    await usuaria.click(dia("martes, 15 de enero de 2030"));
+
+    expect(screen.getByRole("heading", { name: "¿A qué hora?" })).toBeInTheDocument();
+    const resumen = screen.getByRole("complementary", { name: "Tu cita" });
+    expect(within(resumen).getByText("Martes, 15 de enero")).toBeInTheDocument();
+    expect(within(resumen).getByText("de 10:15 a 11:00")).toBeInTheDocument();
+  });
+
+  it("la profesional y la hora elegidas se anuncian como pulsadas", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+
+    expect(screen.getByRole("button", { name: "Sindi" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Marta" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "10:15" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "10:00" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("el resumen dice lo que falta por elegir", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    const resumen = await screen.findByRole("complementary", { name: "Tu cita" });
+    expect(within(resumen).getByText("Elige con quién, qué día y a qué hora.")).toBeInTheDocument();
+    await usuaria.click(screen.getByRole("button", { name: "Sindi" }));
+    expect(within(resumen).getByText("Elige qué día y a qué hora.")).toBeInTheDocument();
+    await usuaria.click(dia("martes, 15 de enero de 2030"));
+    expect(within(resumen).getByText("Elige a qué hora.")).toBeInTheDocument();
+  });
+
+  it("el calendario está en español: botones de mes y título del mes", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await usuaria.click(await screen.findByRole("button", { name: "Sindi" }));
+
+    expect(screen.getByRole("button", { name: "Mes anterior" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mes siguiente" })).toBeInTheDocument();
+    expect(screen.getByText("Enero de 2030")).toBeInTheDocument();
   });
 
   it("al cambiar de día, hay que volver a elegir la hora", async () => {
@@ -175,8 +279,8 @@ describe("ReservarCita", () => {
 
     await waitFor(() => expect(consultasDeHuecos).toHaveLength(2));
     expect(await screen.findByRole("button", { name: "10:15" })).toBeInTheDocument();
-    expect(screen.queryByText("10:15 - 11:00")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
+    expect(screen.queryByText("de 10:15 a 11:00")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reservar" })).toBeDisabled();
   });
 
   it("si las horas del día anterior llegan tarde, se muestran las del día elegido", async () => {
@@ -253,43 +357,95 @@ describe("ReservarCita", () => {
     });
   });
 
-  it("si el hueco ya no está libre (409), avisa con el mensaje del backend y se queda en la reserva", async () => {
+  it("si el hueco ya no está libre (409), lo dice con el mensaje del backend, se queda en la reserva y recarga las horas de ese día", async () => {
+    let huecosDel15 = ["10:00", "10:15"];
     server.use(
-      http.post("*/api/citas", () =>
-        HttpResponse.json(
+      http.get("*/api/citas/disponibilidad", ({ request }) => {
+        consultasDeHuecos.push(Object.fromEntries(new URL(request.url).searchParams));
+        return HttpResponse.json(huecosDel15);
+      }),
+      http.post("*/api/citas", () => {
+        // Otra clienta se ha llevado las 10:15 mientras esta elegía.
+        huecosDel15 = ["10:00"];
+        return HttpResponse.json(
           { message: "El trabajador no está disponible en el horario seleccionado." },
           { status: 409 },
-        ),
-      ),
+        );
+      }),
     );
     const usuaria = userEvent.setup();
     const router = renderizarApp("/reservar/10");
 
     await elegirHuecoDeLas1015(usuaria);
-    await usuaria.click(screen.getByRole("button", { name: "Confirmar Reserva" }));
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:15" }));
 
-    await waitFor(() =>
-      expect(avisos).toHaveBeenCalledWith(
-        "El trabajador no está disponible en el horario seleccionado.",
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "El trabajador no está disponible en el horario seleccionado.",
     );
     expect(router.state.location.pathname).toBe("/reservar/10");
-    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeEnabled();
+    await waitFor(() => expect(consultasDeHuecos).toHaveLength(2));
+    expect(consultasDeHuecos[1]).toEqual({ trabajadorId: "3", servicioId: "10", fecha: "2030-01-15" });
+    expect(await screen.findByRole("button", { name: "10:00" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "10:15" })).not.toBeInTheDocument();
+    // La hora elegida ya no existe: hay que elegir otra para poder reservar.
+    expect(screen.queryByText("de 10:15 a 11:00")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reservar" })).toBeDisabled();
   });
 
-  it("si la reserva falla sin mensaje, avisa con un mensaje genérico", async () => {
+  it("tras un aviso de error, elegir otra hora lo retira", async () => {
+    server.use(
+      http.post("*/api/citas", () =>
+        HttpResponse.json({ message: "El trabajador no está disponible en el horario seleccionado." }, { status: 409 }),
+      ),
+    );
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:15" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    // Tras el 409 se recargan las horas: se elige otra cuando ya han llegado.
+    await waitFor(() => expect(consultasDeHuecos).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByText("Buscando horas libres…")).not.toBeInTheDocument());
+    await usuaria.click(screen.getByRole("button", { name: "10:00" }));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("si la hora vuelve a estar cogida en un segundo intento, también se recargan las horas", async () => {
+    server.use(
+      http.post("*/api/citas", () =>
+        HttpResponse.json({ message: "El trabajador no está disponible en el horario seleccionado." }, { status: 409 }),
+      ),
+    );
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+
+    await elegirHuecoDeLas1015(usuaria);
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:15" }));
+    await waitFor(() => expect(consultasDeHuecos).toHaveLength(2));
+    await usuaria.click(await screen.findByRole("button", { name: "10:00" }));
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:00" }));
+
+    await waitFor(() => expect(consultasDeHuecos).toHaveLength(3));
+  });
+
+  it("si la reserva falla sin mensaje, lo dice con un mensaje genérico y conserva la hora elegida", async () => {
     server.use(http.post("*/api/citas", () => new HttpResponse(null, { status: 500 })));
     const usuaria = userEvent.setup();
     renderizarApp("/reservar/10");
 
     await elegirHuecoDeLas1015(usuaria);
-    await usuaria.click(screen.getByRole("button", { name: "Confirmar Reserva" }));
+    await usuaria.click(screen.getByRole("button", { name: "Reservar a las 10:15" }));
 
-    await waitFor(() =>
-      expect(avisos).toHaveBeenCalledWith(
-        "No se pudo confirmar la reserva. El horario podría no estar ya disponible.",
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudo confirmar la reserva. El horario podría no estar ya disponible.",
     );
+    // No es un 409: la hora puede seguir libre, así que se puede volver a intentar.
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(consultasDeHuecos).toHaveLength(1);
+    expect(screen.getByText("de 10:15 a 11:00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reservar a las 10:15" })).toBeEnabled();
   });
 
   it("si no se puede cargar el servicio, muestra un mensaje de error", async () => {
@@ -320,8 +476,8 @@ describe("ReservarCita", () => {
       await screen.findByText("No se pudieron cargar los horarios. Inténtalo de nuevo."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sindi" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirmar Reserva" })).toBeDisabled();
-    expect(screen.queryByText("No hay horas disponibles para este día.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reservar" })).toBeDisabled();
+    expect(screen.queryByText("No quedan horas libres este día. Prueba con otro.")).not.toBeInTheDocument();
 
     await usuaria.click(dia("jueves, 17 de enero de 2030"));
 

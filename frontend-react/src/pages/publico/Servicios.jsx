@@ -1,107 +1,133 @@
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/context/useAuth';
-import { motion } from 'framer-motion';
+import { useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
 import { Button } from "@/components/ui/button";
-import { Loader2 } from 'lucide-react';
-import { useCatalogo } from './useCatalogo';
+import { Cargando, EstadoError, EstadoVacio } from "@/components/estados/Estados";
+import { formatearPrecio } from "@/lib/formato";
+import { useCatalogo } from "./useCatalogo";
+
+// El ancla de cada tipo en la dirección: "Tratamiento Facial" → "#tratamiento-facial".
+const anclaDe = (nombre) =>
+  nombre
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+function Servicio({ servicio, onReservar }) {
+  const idNombre = `servicio-${servicio.id}`;
+  return (
+    // En el móvil, el botón va debajo; desde sm, en la misma fila que el precio.
+    <li
+      aria-labelledby={idNombre}
+      className="grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-3 py-5 sm:grid-cols-[1fr_auto_auto] sm:items-center"
+    >
+      <div className="min-w-0 break-words">
+        <h3 id={idNombre} className="text-lg font-semibold">
+          {servicio.nombre}
+        </h3>
+        <p className="mt-1 text-muted-foreground">{servicio.descripcion}</p>
+      </div>
+      <div className="text-right">
+        <p className="text-lg font-semibold tabular-nums">{formatearPrecio(servicio.precio)}</p>
+        <p className="text-sm text-muted-foreground">{servicio.duracionEnMinutos} min</p>
+      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onReservar(servicio.id)}
+        // Empieza por el texto visible, para que quien usa control por voz pueda decir "Reservar".
+        aria-label={`Reservar ${servicio.nombre}`}
+        // scroll-mt: al llegar con el tabulador, que no quede bajo la cabecera y la barra de tipos.
+        className="col-span-2 scroll-mt-36 justify-self-start sm:col-span-1"
+      >
+        Reservar
+      </Button>
+    </li>
+  );
+}
 
 export default function Servicios() {
-  const { tiposServicios, serviciosDelTipo, loading, error } = useCatalogo();
-  const { isAuthenticated } = useAuth();
+  const { secciones, loading, error } = useCatalogo();
   const navigate = useNavigate();
+  const { hash } = useLocation();
 
-  const handleScrollToType = (tipoId) => {
-    document.getElementById(`tipo-${tipoId}`).scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const handleBookingClick = (serviceId) => {
-    if (isAuthenticated) {
-      navigate(`/reservar/${serviceId}`);
-    } else {
-      navigate('/login');
+  // Con un ancla en la dirección (/servicios#pestanas), el navegador la busca antes de que
+  // lleguen los servicios y no la encuentra: se baja a ella cuando ya están pintados.
+  useEffect(() => {
+    if (loading || !hash) return;
+    let ancla;
+    try {
+      ancla = decodeURIComponent(hash.slice(1));
+    } catch {
+      return; // Un ancla mal escrita ("#100%") no lleva a ningún tipo.
     }
-  };
-  const renderContent = () => {
-    if (loading) {
+    document.getElementById(ancla)?.scrollIntoView();
+  }, [loading, hash]);
+
+  // Sin sesión, ProtectedRoute lleva al login, que vuelve a esta reserva al entrar.
+  const reservar = (servicioId) => navigate(`/reservar/${servicioId}`);
+
+  const contenido = () => {
+    if (loading) return <Cargando>Cargando los servicios…</Cargando>;
+    if (error) return <EstadoError>{error}</EstadoError>;
+    if (secciones.length === 0) {
       return (
-        <div className="flex justify-center items-center py-20">
-          <Loader2 className="h-12 w-12 animate-spin text-cyan-600" />
-          <p className="ml-4 text-lg text-gray-600">Cargando nuestros tratamientos...</p>
-        </div>
+        <EstadoVacio titulo="Todavía no hay servicios para reservar">
+          Si quieres pedir cita, escríbenos o llámanos desde la página de contacto.
+        </EstadoVacio>
       );
     }
 
-    if (error) {
-      return <p className="text-center text-red-500 py-20">{error}</p>;
-    }
-
     return (
-      <div className="space-y-12">
-        {tiposServicios.map(tipo => {
-          const serviciosDeEsteTipo = serviciosDelTipo(tipo.id);
-          if (serviciosDeEsteTipo.length === 0) return null;
+      <>
+        {/* Fija bajo la cabecera (64 px). En el móvil se desplaza a los lados si no caben. */}
+        <nav
+          aria-label="Tipos de servicio"
+          className="sticky top-16 z-10 -mx-4 border-b border-border bg-background/95 px-4 backdrop-blur-sm sm:-mx-6 sm:px-6"
+        >
+          <ul className="flex gap-2 overflow-x-auto py-3 [scrollbar-width:none]">
+            {secciones.map(({ tipo }) => (
+              <li key={tipo.id} className="shrink-0">
+                <a
+                  href={`#${anclaDe(tipo.nombre)}`}
+                  className="inline-flex h-9 items-center rounded-full border border-input px-4 text-sm font-semibold transition-colors hover:bg-accent"
+                >
+                  {tipo.nombre}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-          return (
-            <motion.div
-              key={tipo.id}
-              id={`tipo-${tipo.id}`}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5 }}
-            >
-              <h2 className="text-3xl font-bold text-gray-900 mb-6 border-b-2 border-cyan-200 pb-2">{tipo.nombre}</h2>
-              <div className="divide-y divide-gray-200">
-                {serviciosDeEsteTipo.map(service => (
-                  <div key={service.id} className="flex flex-col md:flex-row justify-between items-start md:items-center py-6">
-                    <div className="md:w-2/3 mb-4 md:mb-0">
-                      <h3 className="text-xl font-semibold text-gray-800">{service.nombre}</h3>
-                      <p className="text-gray-600 mt-1">{service.descripcion}</p>
-                    </div>
-                    <div className="w-full md:w-1/3 flex flex-row md:flex-col items-center md:items-end gap-4 md:gap-2">
-                      <div className="flex items-center gap-4 text-gray-700">
-                        <span className="font-bold text-lg text-cyan-600">{service.precio}€</span>
-                        <span className="text-sm text-gray-500">{service.duracionEnMinutos} min.</span>
-                      </div>
-                      <Button onClick={() => handleBookingClick(service.id)} size="sm" className="bg-cyan-600 hover:bg-cyan-700 text-white whitespace-nowrap">
-                        Reservar
-                      </Button>
-                    </div>
-                  </div>
+        <div className="mt-10 space-y-16">
+          {secciones.map(({ tipo, servicios }) => (
+            // scroll-mt: que el título no quede bajo la cabecera y la barra de tipos al saltar a él.
+            <section key={tipo.id} id={anclaDe(tipo.nombre)} aria-labelledby={`tipo-${tipo.id}`} className="scroll-mt-36">
+              <h2 id={`tipo-${tipo.id}`} className="font-display text-3xl font-medium sm:text-4xl">
+                {tipo.nombre}
+              </h2>
+              <ul className="mt-6 divide-y divide-border border-y border-border">
+                {servicios.map((servicio) => (
+                  <Servicio key={servicio.id} servicio={servicio} onReservar={reservar} />
                 ))}
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
+              </ul>
+            </section>
+          ))}
+        </div>
+      </>
     );
   };
 
   return (
-    <div className="bg-gray-50 text-gray-800 py-12 md:py-20 px-4">
-      <div className="container mx-auto">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900">
-            Nuestros <span className="text-cyan-600">Servicios</span>
-          </h1>
-          <p className="mt-4 max-w-2xl mx-auto text-lg text-gray-600">
-            Explora la gama completa de tratamientos que ofrecemos para realzar tu belleza.
-          </p>
-        </div>
-
-        {/* Filtros */}
-        {!loading && !error && (
-          <div className="flex flex-wrap justify-center gap-3 mb-16 sticky top-0 bg-gray-50/80 backdrop-blur-sm py-4 z-10">
-            {tiposServicios.map(tipo => (
-              <Button key={tipo.id} onClick={() => handleScrollToType(tipo.id)} variant="outline" className="border-cyan-600 text-cyan-600 hover:bg-cyan-600 hover:text-white transition-colors">
-                {tipo.nombre}
-              </Button>
-            ))}
-          </div>
-        )}
-
-        {renderContent()}
-      </div>
+    <div className="mx-auto max-w-4xl px-4 pb-20 pt-10 sm:px-6 md:pt-16">
+      <h1 className="font-display text-4xl font-medium sm:text-5xl">Servicios y precios</h1>
+      <p className="mb-8 mt-4 max-w-prose text-lg text-muted-foreground">
+        Elige el tratamiento que quieras y reserva la hora que mejor te venga.
+      </p>
+      {contenido()}
     </div>
   );
 }

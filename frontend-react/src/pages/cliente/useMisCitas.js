@@ -41,10 +41,12 @@ export function useMisCitas(usuaria) {
     cargar();
   };
 
+  // Las próximas, de la más cercana a la más lejana. El historial queda como lo envía el
+  // backend: de la más reciente a la más antigua.
   const ahora = new Date();
-  const proximasCitas = citas.filter(
-    (cita) => parseISO(cita.fechaHoraInicio) > ahora && cita.estado !== "CANCELADA",
-  );
+  const proximasCitas = citas
+    .filter((cita) => parseISO(cita.fechaHoraInicio) > ahora && cita.estado !== "CANCELADA")
+    .sort((a, b) => parseISO(a.fechaHoraInicio) - parseISO(b.fechaHoraInicio));
   const historialCitas = citas.filter(
     (cita) => parseISO(cita.fechaHoraInicio) <= ahora || cita.estado === "CANCELADA",
   );

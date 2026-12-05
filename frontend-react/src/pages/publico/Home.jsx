@@ -1,188 +1,194 @@
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Card, CardContent, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Link } from "react-router-dom";
+
 import { Button } from "@/components/ui/button";
-import { Sparkles, Gem, ShieldCheck } from 'lucide-react';
-import HeroCarousel from '../../components/HeroCarousel';
-import Testimonios from '../../components/Testimonios';
-import InstagramFeed from '../../components/InstagramFeed';
-import { useServiciosDeInicio } from './useServiciosDeInicio';
+import { Cargando, EstadoError, EstadoVacio } from "@/components/estados/Estados";
+import Instagram from "@/components/inicio/Instagram";
+import Opiniones from "@/components/inicio/Opiniones";
+import { datosDelSalon } from "@/lib/datosDelSalon";
+import { formatearPrecio } from "@/lib/formato";
+import { useServiciosDeInicio } from "./useServiciosDeInicio";
 
-import imgServicio1 from '../../assets/imgServicio/servicio1.jpeg';
-import imgServicio2 from '../../assets/imgServicio/servicio2.jpeg';
-import imgServicio3 from '../../assets/imgServicio/servicio3.jpeg';
-import imgServicio4 from '../../assets/imgServicio/servicio4.jpeg';
+import fotoPortada from "../../assets/imgCarrusel/imagen1.jpeg";
+import fotoEstudio from "../../assets/imgCarrusel/imagen7.jpeg";
 
-const servicioImages = [imgServicio1, imgServicio2, imgServicio3, imgServicio4];
+const contenedor = "mx-auto max-w-6xl px-4 sm:px-6";
 
-export default function Home() {
+const motivos = [
+  {
+    titulo: "Materiales de calidad",
+    texto: "Productos de gama profesional para un acabado bonito que dura y no estropea tu uña.",
+  },
+  {
+    titulo: "Diseños a tu medida",
+    texto: "Desde un tono liso hasta un diseño a mano: nos cuentas la idea y la hacemos contigo.",
+  },
+  {
+    titulo: "Higiene en cada cita",
+    texto: "Esterilizamos el material para cada clienta. Tu salud va primero.",
+  },
+];
+
+// La foto de portada en óvalo, rodeada por el trazo violeta que se dibuja al cargar la página
+// y con un destello turquesa (DISENO.md). Es el único adorno de la página.
+function FotoConTrazo() {
+  return (
+    <div className="relative mx-auto w-60 sm:w-72 lg:w-80">
+      <img
+        src={fotoPortada}
+        alt="Manicura en granate con anillos dorados"
+        width={900}
+        height={1200}
+        fetchPriority="high"
+        className="aspect-[3/4] w-full rounded-[50%] object-cover object-[50%_55%]"
+      />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 300 400"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute -left-5 -top-3 h-[calc(100%+1.5rem)] w-[calc(100%+2.5rem)] overflow-visible"
+      >
+        <ellipse
+          cx="150"
+          cy="200"
+          rx="148"
+          ry="198"
+          fill="none"
+          pathLength="100"
+          strokeDasharray="100"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          transform="rotate(-6 150 200)"
+          className="stroke-trazo animate-[trazo_1.8s_ease-out_both]"
+        />
+      </svg>
+      <span aria-hidden="true" className="absolute -right-3 top-4 text-3xl leading-none text-destello sm:text-4xl">
+        ✦
+      </span>
+    </div>
+  );
+}
+
+function ListaDeTratamientos() {
   const { servicios, loading, error } = useServiciosDeInicio();
 
-  const renderServicios = () => {
-    if (loading) {
-      return <p className="text-center text-gray-400">Cargando nuestros tratamientos...</p>;
-    }
-    if (error) {
-      return <p className="text-center text-red-500">{error}</p>;
-    }
+  if (loading) return <Cargando>Cargando los tratamientos…</Cargando>;
+  if (error) return <EstadoError>{error}</EstadoError>;
+  if (servicios.length === 0) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-        {servicios.slice(0, 4).map((service, index) => (
-          <motion.div
-            key={service.id}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.5 }}
-          >
-            <Card className="bg-white border-gray-200 flex flex-col shadow-lg hover:shadow-xl transition-shadow duration-300 h-full overflow-hidden">
-              <div className="w-full h-40 overflow-hidden">
-                <img
-                  src={servicioImages[index]}
-                  alt={service.nombre}
-                  className="w-full h-full object-cover transition-transform duration-300 hover:scale-110"
-                />
-              </div>
-              <CardContent className="p-4 flex-grow flex flex-col">
-                <CardTitle className="text-gray-900 text-lg mb-2">{service.nombre}</CardTitle>
-                <CardDescription className="text-gray-600 text-sm flex-grow">{service.descripcion}</CardDescription>
-              </CardContent>
-              <CardFooter className="p-4 pt-0 flex justify-between items-center bg-white">
-                <p className="text-cyan-600 font-bold text-lg">{service.precio}€</p>
-                <p className="text-gray-500 text-sm">{service.duracionEnMinutos} min</p>
-              </CardFooter>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
+      <EstadoVacio titulo="Pronto tendrás aquí nuestros tratamientos">
+        Mientras tanto, puedes escribirnos o llamarnos desde la página de contacto.
+      </EstadoVacio>
     );
-  };
+  }
 
   return (
-    <div className="bg-white text-gray-800">
-      <section className="relative min-h-screen flex items-center justify-center text-center px-4 overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <HeroCarousel />
+    <ul className="divide-y divide-border border-y border-border">
+      {servicios.slice(0, 4).map((servicio) => (
+        <li key={servicio.id} className="grid grid-cols-[1fr_auto] gap-x-6 py-5">
+          <div className="min-w-0 break-words">
+            <h3 className="text-lg font-semibold">{servicio.nombre}</h3>
+            <p className="mt-1 text-muted-foreground">{servicio.descripcion}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-lg font-semibold tabular-nums">{formatearPrecio(servicio.precio)}</p>
+            <p className="text-sm text-muted-foreground">{servicio.duracionEnMinutos} min</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function Home() {
+  return (
+    <>
+      <section aria-labelledby="inicio-titulo" className={`${contenedor} pb-4 pt-10 md:pb-8 md:pt-20`}>
+        <div className="grid items-center gap-14 md:grid-cols-[1.15fr_1fr] md:gap-10">
+          <div>
+            <h1
+              id="inicio-titulo"
+              className="text-balance font-display text-4xl font-medium leading-[1.08] sm:text-5xl lg:text-6xl"
+            >
+              Uñas cuidadas con calma y con detalle
+            </h1>
+            <p className="mt-6 max-w-prose text-lg leading-relaxed text-muted-foreground">
+              Manicura, pedicura y diseños hechos a mano en{" "}
+              <span translate="no">Sindi Nails Beauty Studio</span>, en Gondomar.
+              Elige tu tratamiento y reserva la hora que mejor te venga.
+            </p>
+            <Button asChild size="lg" className="mt-8 w-full sm:w-auto">
+              <Link to="/servicios">Reservar cita</Link>
+            </Button>
+          </div>
+          <FotoConTrazo />
         </div>
-        <div className="absolute inset-0 bg-black/50 z-0"></div>
-        <motion.div
-          className="relative z-10"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: "easeInOut" }}
-        >
-          <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-4 text-white">
-            Sindi Nails <span className="text-cyan-400">Beauty Studio</span>
-          </h1>
-          <p className="max-w-2xl mx-auto text-lg md:text-xl text-gray-200 mb-8">
-            Donde el arte y la belleza se encuentran en tus manos. Especialistas en diseños únicos y cuidado profesional.
-          </p>
-          <motion.div
-            className="flex flex-col sm:flex-row items-center justify-center gap-4"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-          >
-            <Button asChild size="lg" className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold w-full sm:w-auto">
-              <Link to="/servicios">Reservar Cita</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-cyan-700 w-full sm:w-auto">
-              <Link to="/servicios">Ver Tratamientos</Link>
-            </Button>
-          </motion.div>
-        </motion.div>
       </section>
 
-      <motion.section
-        className="py-20 bg-gray-50 px-4"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="container mx-auto grid md:grid-cols-3 gap-12 text-center">
-          <div className="flex flex-col items-center">
-            <Gem size={40} className="text-cyan-600 mb-4" />
-            <h3 className="text-xl font-bold mb-2 text-gray-900">Materiales de Calidad</h3>
-            <p className="text-gray-400">Usamos solo productos de alta gama para garantizar un acabado perfecto y duradero.</p>
-          </div>
-          <div className="flex flex-col items-center">
-            <Sparkles size={40} className="text-cyan-600 mb-4" />
-            <h3 className="text-xl font-bold mb-2 text-gray-900">Diseños Creativos</h3>
-            <p className="text-gray-400">Desde lo más clásico a las últimas tendencias. Tu imaginación es nuestro límite.</p>
-          </div>
-          <div className="flex flex-col items-center">
-            <ShieldCheck size={40} className="text-cyan-600 mb-4" />
-            <h3 className="text-xl font-bold mb-2 text-gray-900">Higiene Garantizada</h3>
-            <p className="text-gray-400">Esterilizamos nuestro material para cada cliente. Tu seguridad es nuestra prioridad.</p>
-          </div>
-        </div>
-      </motion.section>
-
-      <motion.section
-        className="py-20 bg-white px-4"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="container mx-auto">
-          <h2 className="text-4xl font-bold text-center mb-12 text-gray-900">Tratamientos Estrella</h2>
-          {renderServicios()}
-          <div className="text-center mt-12">
-            <Button asChild variant="outline" className="border-cyan-600 text-cyan-600 hover:bg-cyan-600 hover:text-white transition-colors">
+      <section aria-labelledby="inicio-tratamientos" className={`${contenedor} py-16 md:py-24`}>
+        <div className="grid gap-8 md:grid-cols-[1fr_2fr] md:gap-16">
+          <div>
+            <h2 id="inicio-tratamientos" className="font-display text-3xl font-medium sm:text-4xl">
+              Nuestros tratamientos
+            </h2>
+            <p className="mt-3 text-muted-foreground">
+              Los más pedidos. En la página de servicios tienes todos, con su precio y su duración.
+            </p>
+            <Button asChild variant="outline" className="mt-6">
               <Link to="/servicios">Ver todos los servicios</Link>
             </Button>
           </div>
+          <ListaDeTratamientos />
         </div>
-      </motion.section>
+      </section>
 
-      <motion.section
-        className="py-20 bg-gray-50 px-4"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="container mx-auto">
-          <h2 className="text-4xl font-bold text-center mb-4 text-gray-900">Lo que dicen nuestras clientas</h2>
-          <p className="text-center text-gray-500 mb-12">Tu satisfacción es nuestra mejor publicidad.</p>
-          <Testimonios />
-        </div>
-      </motion.section>
-
-      <motion.section
-        className="py-20 bg-white px-4"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="container mx-auto">
-          <h2 className="text-4xl font-bold text-center mb-4 text-gray-900">
-            Síguenos en <span className="text-cyan-600">Instagram</span>
+      <section aria-labelledby="inicio-como-trabajamos" className="bg-muted">
+        <div className={`${contenedor} py-16 md:py-24`}>
+          <h2 id="inicio-como-trabajamos" className="font-display text-3xl font-medium sm:text-4xl">
+            Cómo trabajamos
           </h2>
-          <p className="text-center text-gray-500 mb-12">Descubre nuestros últimos trabajos y promociones.</p>
-          <InstagramFeed />
+          <ul className="mt-10 grid gap-8 md:grid-cols-3">
+            {motivos.map(({ titulo, texto }) => (
+              <li key={titulo} className="border-t border-input/40 pt-5">
+                <h3 className="text-lg font-bold">{titulo}</h3>
+                <p className="mt-2 text-muted-foreground">{texto}</p>
+              </li>
+            ))}
+          </ul>
         </div>
-      </motion.section>
+      </section>
 
+      <Opiniones />
 
-      <motion.section
-        className="py-20 bg-gray-50 text-center px-4"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="container mx-auto">
-          <h2 className="text-3xl font-bold mb-4 text-gray-900">¿Lista para unas uñas espectaculares?</h2>
-          <p className="text-gray-400 mb-8">Pide tu cita hoy mismo y déjanos cuidar de ti.</p>
-          <Button asChild size="lg" className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold">
-            <Link to="/contacto">Contactar Ahora</Link>
-          </Button>
+      <Instagram />
+
+      <section aria-labelledby="inicio-visitanos" className="bg-secondary">
+        <div className={`${contenedor} grid items-center gap-10 py-16 md:grid-cols-2 md:gap-16 md:py-24`}>
+          <img
+            src={fotoEstudio}
+            alt="El estudio por dentro: la mesa de manicura y las sillas de la sala de espera"
+            width={640}
+            height={427}
+            loading="lazy"
+            decoding="async"
+            className="w-full rounded-lg object-cover"
+          />
+          <div>
+            <h2 id="inicio-visitanos" className="font-display text-3xl font-medium sm:text-4xl">
+              Te esperamos en Gondomar
+            </h2>
+            <p className="mt-3 text-lg">{datosDelSalon.direccion}</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg">
+                <Link to="/servicios">Reservar cita</Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link to="/contacto">Contacto</Link>
+              </Button>
+            </div>
+          </div>
         </div>
-      </motion.section>
-    </div>
+      </section>
+    </>
   );
 }

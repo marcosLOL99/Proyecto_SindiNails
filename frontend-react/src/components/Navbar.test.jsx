@@ -47,7 +47,7 @@ describe("Navbar: sesión", () => {
     expect(localStorage.getItem("token")).toBeNull();
 
     await router.navigate("/dashboard");
-    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Mi panel" })).not.toBeInTheDocument();
   });
 
@@ -157,13 +157,13 @@ describe("Navbar: menú del móvil", () => {
   it("se cierra si se cambia de página sin usarlo (por ejemplo, con Atrás)", async () => {
     const usuaria = userEvent.setup();
     const router = renderizarApp("/login");
-    await screen.findByRole("button", { name: "Iniciar Sesión" });
+    await screen.findByRole("button", { name: "Iniciar sesión" });
     await act(() => router.navigate("/"));
     await abrirMenuMovil(usuaria);
 
     await act(() => router.navigate(-1));
 
-    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Menú" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Abrir menú" })).toHaveAttribute("aria-expanded", "false");
   });

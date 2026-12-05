@@ -48,7 +48,7 @@ describe("AuthContext: sesión caducada (401)", () => {
     const router = renderizarApp("/dashboard");
 
     expect(await screen.findByText(AVISO)).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
     expect(localStorage.getItem("token")).toBeNull();
   });
@@ -59,7 +59,7 @@ describe("AuthContext: sesión caducada (401)", () => {
     const router = renderizarApp("/admin");
 
     expect(await screen.findByText(AVISO)).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Iniciar Sesión" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
   });
 
@@ -83,7 +83,7 @@ describe("AuthContext: sesión caducada (401)", () => {
     const usuaria = userEvent.setup();
     await usuaria.type(await screen.findByLabelText("Email"), "laura@example.com");
     await usuaria.type(screen.getByLabelText("Contraseña"), "secreta123");
-    await usuaria.click(screen.getByRole("button", { name: "Iniciar Sesión" }));
+    await usuaria.click(screen.getByRole("button", { name: "Iniciar sesión" }));
     expect(await screen.findByRole("heading", { name: "Mi panel" })).toBeInTheDocument();
 
     await expect(apiClient.get("/citas/mis-citas")).rejects.toMatchObject({
@@ -101,7 +101,7 @@ describe("AuthContext: sesión caducada (401)", () => {
     const usuaria = userEvent.setup();
     await usuaria.type(await screen.findByLabelText("Email"), "laura@example.com");
     await usuaria.type(screen.getByLabelText("Contraseña"), "mal");
-    await usuaria.click(screen.getByRole("button", { name: "Iniciar Sesión" }));
+    await usuaria.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 
     expect(
       await screen.findByText(

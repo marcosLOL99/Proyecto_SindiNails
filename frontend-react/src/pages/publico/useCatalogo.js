@@ -31,8 +31,14 @@ export function useCatalogo() {
     cargar();
   }, []);
 
-  // Los servicios de un tipo, en el orden en que llegan.
-  const serviciosDelTipo = (tipoId) => servicios.filter((s) => s.tipoServicio.id === tipoId);
+  // Una sección por tipo, con sus servicios en el orden en que llegan. Los tipos sin
+  // servicios no salen: no hay nada que enseñar ni que reservar en ellos.
+  const secciones = tiposServicios
+    .map((tipo) => ({
+      tipo,
+      servicios: servicios.filter((s) => s.tipoServicio.id === tipo.id),
+    }))
+    .filter((seccion) => seccion.servicios.length > 0);
 
-  return { tiposServicios, serviciosDelTipo, loading, error };
+  return { secciones, loading, error };
 }

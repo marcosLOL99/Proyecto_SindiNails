@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -39,29 +39,77 @@ const abrirInicio = () =>
     />,
   );
 
+const seccion = (nombre) => screen.getByRole("region", { name: nombre });
+
 describe("Inicio", () => {
-  it("muestra los cuatro primeros servicios con su foto, descripción, precio y duración", async () => {
+  it("la sección de la visita lleva a contacto con un enlace que lo dice", async () => {
     abrirInicio();
 
-    expect(await screen.findByRole("img", { name: "Semipermanente" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Manicura exprés" })).toBeInTheDocument();
-    expect(screen.queryByText("Retirada")).not.toBeInTheDocument();
-    expect(screen.getByText("Descripción de Uñas de gel.")).toBeInTheDocument();
-    expect(screen.getByText("35.5€")).toBeInTheDocument();
-    expect(screen.getByText("90 min")).toBeInTheDocument();
+    const visita = seccion("Te esperamos en Gondomar");
+    expect(within(visita).getByRole("link", { name: "Contacto" })).toHaveAttribute("href", "/contacto");
+    expect(within(visita).queryByRole("link", { name: "Cómo llegar" })).not.toBeInTheDocument();
   });
 
-  it("los botones de reservar y ver tratamientos llevan a servicios", async () => {
+  it("muestra los cuatro primeros servicios con su descripción, precio y duración", async () => {
     abrirInicio();
 
-    expect(await screen.findByRole("link", { name: "Reservar Cita" })).toHaveAttribute(
+    expect(await screen.findByText("Semipermanente")).toBeInTheDocument();
+    const destacados = seccion("Nuestros tratamientos");
+    expect(within(destacados).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(destacados).getByText("Manicura exprés")).toBeInTheDocument();
+    expect(within(destacados).queryByText("Retirada")).not.toBeInTheDocument();
+    expect(within(destacados).getByText("Descripción de Uñas de gel.")).toBeInTheDocument();
+    expect(within(destacados).getByText("35,50 €")).toBeInTheDocument();
+    expect(within(destacados).getByText("90 min")).toBeInTheDocument();
+  });
+
+  it("mientras llegan los servicios, dice que los está cargando", async () => {
+    abrirInicio();
+
+    expect(screen.getByRole("status")).toHaveTextContent("Cargando los tratamientos…");
+    expect(await screen.findByText("Semipermanente")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("los botones de reservar y de ver todos los servicios llevan a servicios", async () => {
+    abrirInicio();
+
+    const reservar = await screen.findAllByRole("link", { name: "Reservar cita" });
+    expect(reservar.length).toBeGreaterThan(0);
+    reservar.forEach((enlace) => expect(enlace).toHaveAttribute("href", "/servicios"));
+    expect(screen.getByRole("link", { name: "Ver todos los servicios" })).toHaveAttribute(
       "href",
       "/servicios",
     );
-    expect(screen.getByRole("link", { name: "Ver Tratamientos" })).toHaveAttribute(
-      "href",
-      "/servicios",
-    );
+  });
+
+  it("enseña fotos de los últimos trabajos y lleva al perfil de Instagram", async () => {
+    abrirInicio();
+    await screen.findByText("Semipermanente");
+
+    const instagram = seccion("Lo último en Instagram");
+    expect(within(instagram).getAllByRole("img").length).toBeGreaterThan(0);
+    within(instagram)
+      .getAllByRole("img")
+      .forEach((foto) => expect(foto).toHaveAccessibleName());
+    const perfil = within(instagram).getByRole("link", { name: "Ver más en Instagram" });
+    expect(perfil.getAttribute("href")).toMatch(/^https:\/\/www\.instagram\.com\//);
+  });
+
+  it("muestra las opiniones de las clientas con su nombre", async () => {
+    abrirInicio();
+    await screen.findByText("Semipermanente");
+
+    const opiniones = seccion("Lo que dicen nuestras clientas");
+    expect(within(opiniones).getByText("Eva González")).toBeInTheDocument();
+  });
+
+  it("si todavía no hay servicios, lo dice en vez de enseñar una lista vacía", async () => {
+    server.use(http.get("*/api/servicios", () => HttpResponse.json([])));
+    abrirInicio();
+
+    expect(await screen.findByText("Pronto tendrás aquí nuestros tratamientos")).toBeInTheDocument();
+    expect(within(seccion("Nuestros tratamientos")).queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("si no se pueden cargar los servicios, lo dice", async () => {
@@ -69,9 +117,9 @@ describe("Inicio", () => {
     server.use(http.get("*/api/servicios", () => new HttpResponse(null, { status: 500 })));
     abrirInicio();
 
-    expect(
-      await screen.findByText("No se pudieron cargar los servicios. ¿El backend está funcionando?"),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudieron cargar los servicios. ¿El backend está funcionando?",
+    );
   });
 
   // CARACTERIZACIÓN: también acepta una respuesta paginada ({ content: [...] }), aunque el
@@ -82,7 +130,7 @@ describe("Inicio", () => {
     );
     abrirInicio();
 
-    expect(await screen.findByRole("img", { name: "Semipermanente" })).toBeInTheDocument();
+    expect(await screen.findByText("Semipermanente")).toBeInTheDocument();
   });
 
   it("caracteriza: una respuesta que no es una lista es un formato incorrecto", async () => {

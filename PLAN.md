@@ -26,7 +26,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 4 | Refactor del backend y base de datos con Flyway | `refactor/fase-4-refactor-backend-bd` | ✅ Fusionada |
 | 5 | Frontend: lógica y tests (antes del rediseño) | `refactor/fase-5-frontend-logica` | ✅ Fusionada |
 | 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ✅ Fusionada |
-| 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ⏳ Pendiente |
+| 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ✅ Fusionada |
 | 8 | Rediseño del panel de administración | `feat/fase-8-rediseno-admin` | ⏳ Pendiente |
 | 9 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-9-calidad` | ⏳ Pendiente |
 | 10 | Preparar la publicación | `chore/fase-10-publicacion` | ⏳ Pendiente |
@@ -44,22 +44,10 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 ---
 
-## Fase 7 — Rediseño de la parte pública y del área de clienta
-
-**Objetivo:** las páginas que usan las clientas, rediseñadas con móvil primero. Los tests de la Fase 5 deben seguir en verde sin cambios (prueban comportamiento, no markup).
-
-- [ ] 7.0 Accesibilidad encontrada al escribir los tests de la Fase 5 (hacerla con el rediseño de cada página): los botones "Reservar" de Servicios y "Cancelar" de Mis citas no dicen de qué servicio o cita son; las secciones del panel de la clienta ("Mi Perfil", "Próximas Citas", "Historial de Citas") no son encabezados ni regiones; el botón del menú móvil no tiene nombre; los botones de mes del calendario están en inglés ("Go to the Previous Month"); los calendarios del panel (filtro de citas, formulario de cita y semana de turnos) no tienen `locale` y salen enteros en inglés; la lista de clientas del panel no tiene nombre y cada clienta se elige pulsando un `<li>` (no es un botón ni se usa con teclado); en el formulario de turnos, los campos "Inicio"/"Fin" se repiten en los 7 días sin decir de qué día son. Al corregirlos, simplificar los helpers `filaDe` y `seccion` de los tests.
-- [ ] 7.1 Inicio (`Home`, carrusel, testimonios, Instagram).
-- [ ] 7.2 Servicios.
-- [ ] 7.3 Contacto. Que use `lib/datosDelSalon.js` (dirección, teléfono, email y horario, ya los usa el pie) en vez de sus propios textos.
-- [ ] 7.4 Login y registro. Quitar su `min-h-screen` (con la cabecera y el pie la página siempre ocupa más de una pantalla) y las clases `dark:` (solo hay modo claro).
-- [ ] 7.5 Reservar cita (el flujo más importante: calendario, huecos, confirmación). La reserva y la cancelación avisan con `window.alert`: el rediseño puede pasarlos a avisos de la página (los tests que los comprueban cambiarán con ellos). La tarjeta de resumen es `sticky top-8` y queda bajo la cabecera fija (64 px): bajarla a `top-20`.
-- [ ] 7.6 Área de clienta: mis citas, cancelar, editar el perfil.
-- [ ] 7.7 Cierre de fase.
-
 ## Fase 8 — Rediseño del panel de administración
 
-- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal). `AdminLayout` pinta un segundo `<main>` dentro del `<main id="contenido">` de `App.jsx`: cambiarlo por un `<div>` y que "Saltar al contenido" lleve al contenido del panel, no a la barra lateral. La gráfica no tiene tests (Recharts no dibuja en jsdom): cubrirla con el E2E de la Fase 9 o comprobando sus datos de otra forma.
+- [ ] 8.0 Accesibilidad pendiente de la Fase 5 (hacerla con el rediseño de cada página): los calendarios del panel (filtro de citas, formulario de cita y semana de turnos) no tienen `locale` y salen enteros en inglés (las etiquetas en español de `ReservarCita.jsx` sirven de modelo); la lista de clientas del panel no tiene nombre y cada clienta se elige pulsando un `<li>` (no es un botón ni se usa con teclado); en el formulario de turnos, los campos "Inicio"/"Fin" se repiten en los 7 días sin decir de qué día son.
+- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal). `AdminRoute` debe llevar al login con la página que se pedía (`state.desde`), como `ProtectedRoute` desde la 7.2b: hoy, una administradora a la que le caduca la sesión en `/admin/citas` vuelve al panel de clienta. `AdminLayout` pinta un segundo `<main>` dentro del `<main id="contenido">` de `App.jsx`: cambiarlo por un `<div>` y que "Saltar al contenido" lleve al contenido del panel, no a la barra lateral. La gráfica no tiene tests (Recharts no dibuja en jsdom): cubrirla con el E2E de la Fase 9 o comprobando sus datos de otra forma.
 - [ ] 8.2 Gestión de citas.
 - [ ] 8.3 Servicios.
 - [ ] 8.4 Trabajadoras.
@@ -72,7 +60,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [ ] 9.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita.
 - [ ] 9.2 Auditoría de accesibilidad (axe/Lighthouse, `web-design-guidelines`, teclado, lector de pantalla) y corrección de lo que salga.
 - [ ] 9.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
-- [ ] 9.4 Detalles menores: repasar que `README.md` (ya en UTF-8 desde la Fase 6, con la guía de arranque) siga al día.
+- [ ] 9.4 Detalles menores: repasar que `README.md` (ya en UTF-8 desde la Fase 6, con la guía de arranque) siga al día. Pendientes de la Fase 7: cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón; conseguir el logo con las líneas oscuras o en vectorial (`DISENO.md`, "Logo"); las anclas de los tipos de Servicios (`anclaDe`) pueden coincidir entre dos tipos que solo difieren en acentos o signos, o quedar vacías con un nombre sin letras (caso improbable, encontrado en el `/code-review`).
 - [ ] 9.5 Cierre de fase.
 
 ## Fase 10 — Preparar la publicación

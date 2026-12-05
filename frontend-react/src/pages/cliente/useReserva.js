@@ -24,6 +24,8 @@ export function useReserva(servicioId) {
   const [errorHoras, setErrorHoras] = useState(null);
   const [loadingDias, setLoadingDias] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  // Cambia para volver a pedir las horas del mismo día (cuando la elegida ya está cogida).
+  const [recargasDeHoras, setRecargasDeHoras] = useState(0);
 
   useEffect(() => {
     const cargar = async () => {
@@ -116,7 +118,7 @@ export function useReserva(servicioId) {
     return () => {
       vigente = false;
     };
-  }, [trabajadora, dia, servicioId]);
+  }, [trabajadora, dia, servicioId, recargasDeHoras]);
 
   const elegirTrabajadora = (nueva) => {
     setTrabajadora(nueva);
@@ -126,6 +128,7 @@ export function useReserva(servicioId) {
   };
 
   // Reserva la cita elegida (hora local del salón, sin zona). Si falla, lanza el error.
+  // Si la hora ya no está libre (409), recarga las de ese día para que la clienta elija otra.
   const confirmar = async () => {
     setEnviando(true);
     try {
@@ -134,6 +137,11 @@ export function useReserva(servicioId) {
         idTrabajador: trabajadora.id,
         fechaHoraInicio: `${format(dia, "yyyy-MM-dd")}T${hora}:00`,
       });
+    } catch (err) {
+      if (err.response?.status === 409) {
+        setRecargasDeHoras((n) => n + 1);
+      }
+      throw err;
     } finally {
       setEnviando(false);
     }

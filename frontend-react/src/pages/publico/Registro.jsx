@@ -2,37 +2,32 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "@/context/useAuth";
-import { motion } from "framer-motion";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { Campo, CampoContrasena } from "@/components/formulario/Campo";
+import PaginaDeAcceso from "@/components/formulario/PaginaDeAcceso";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useAuth } from "@/context/useAuth";
 
-// Los campos obligatorios ya los exige el navegador ("required"); aquí, además, que las
-// dos contraseñas coincidan.
+import foto from "../../assets/imgCarrusel/imagen5.jpeg";
+
+// Todos los campos son obligatorios (como en el backend), el email tiene que serlo y las
+// dos contraseñas tienen que coincidir.
 const esquema = z
   .object({
-    nombre: z.string().min(1),
-    apellidos: z.string().min(1),
-    email: z.string().min(1),
-    telefono: z.string().min(1),
-    password: z.string().min(1),
-    confirmPassword: z.string().min(1),
+    nombre: z.string().min(1, "Escribe tu nombre."),
+    apellidos: z.string().min(1, "Escribe tus apellidos."),
+    email: z.string().min(1, "Escribe tu email.").email("Escribe un email válido."),
+    telefono: z.string().min(1, "Escribe tu teléfono."),
+    password: z.string().min(1, "Escribe una contraseña."),
+    confirmPassword: z.string().min(1, "Repite la contraseña."),
   })
   .refine((datos) => datos.password === datos.confirmPassword, {
     message: "Las contraseñas no coinciden.",
     path: ["confirmPassword"],
   });
+
+const enlace = "rounded-sm font-semibold text-primary underline-offset-4 hover:underline";
 
 export default function Registro() {
   const {
@@ -54,68 +49,104 @@ export default function Registro() {
   });
   const { register, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  // La página privada que se pedía, si se llegó aquí desde el login; sin ella, el panel.
+  const desde = useLocation().state?.desde;
+  const destino = desde ?? "/dashboard";
 
-  // Si el usuario ya está logueado, lo redirigimos para que no vea esta página
+  // Con la sesión ya iniciada, esta página no tiene nada que hacer.
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/dashboard");
+      navigate(destino, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, destino]);
 
   const registrarse = async ({ nombre, apellidos, email, telefono, password }) => {
     try {
       await register(nombre, apellidos, email, telefono, password);
-      navigate("/dashboard");
+      navigate(destino, { replace: true });
     } catch (err) {
       setError("root.servidor", {
         message: err.response?.data?.message || "Error al registrar la cuenta. Inténtalo más tarde.",
       });
     }
   };
-  const error = errors.confirmPassword?.message || errors.root?.servidor?.message;
-
+  const errorDelServidor = errors.root?.servidor?.message;
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 py-12">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md"
-      >
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Crear una Cuenta</CardTitle>
-            <CardDescription>
-              Introduce tus datos para registrarte en SindiNails.
-            </CardDescription>
-          </CardHeader>
-          <form onSubmit={handleSubmit(registrarse)}>
-            <CardContent className="grid gap-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2"><Label htmlFor="nombre">Nombre</Label><Input id="nombre" required {...campo("nombre")} /></div>
-                <div className="grid gap-2"><Label htmlFor="apellidos">Apellidos</Label><Input id="apellidos" required {...campo("apellidos")} /></div>
-              </div>
-              <div className="grid gap-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" required {...campo("email")} /></div>
-              <div className="grid gap-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" type="tel" required {...campo("telefono")} /></div>
-              <div className="grid gap-2"><Label htmlFor="password">Contraseña</Label><Input id="password" type="password" required {...campo("password")} /></div>
-              <div className="grid gap-2"><Label htmlFor="confirmPassword">Confirmar Contraseña</Label><Input id="confirmPassword" type="password" required {...campo("confirmPassword")} /></div>
-              {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-            </CardContent>
-            <CardFooter className="flex flex-col">
-              <Button className="w-full bg-cyan-600 hover:bg-cyan-700" type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Creando cuenta..." : "Registrarse"}
-              </Button>
-              <div className="mt-4 text-center text-sm">
-                ¿Ya tienes una cuenta?{" "}
-                <Link to="/login" className="underline">
-                  Inicia sesión
-                </Link>
-              </div>
-            </CardFooter>
-          </form>
-        </Card>
-      </motion.div>
-    </div>
+    <PaginaDeAcceso
+      titulo="Crea tu cuenta"
+      intro="Con tu cuenta reservas en un momento y tienes todas tus citas a mano."
+      desde={desde}
+      foto={foto}
+      altFoto="Uñas largas en rosa palo con una uña de efecto nácar"
+    >
+      {/* noValidate: los avisos los da el formulario, en español y junto a cada campo. */}
+      <form onSubmit={handleSubmit(registrarse)} noValidate className="grid gap-5">
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+          <Campo
+            id="nombre"
+            etiqueta="Nombre"
+            autoComplete="given-name"
+            error={errors.nombre?.message}
+            {...campo("nombre")}
+          />
+          <Campo
+            id="apellidos"
+            etiqueta="Apellidos"
+            autoComplete="family-name"
+            error={errors.apellidos?.message}
+            {...campo("apellidos")}
+          />
+        </div>
+        <Campo
+          id="email"
+          etiqueta="Email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          spellCheck={false}
+          error={errors.email?.message}
+          {...campo("email")}
+        />
+        <Campo
+          id="telefono"
+          etiqueta="Teléfono"
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          error={errors.telefono?.message}
+          {...campo("telefono")}
+        />
+        <CampoContrasena
+          id="password"
+          etiqueta="Contraseña"
+          autoComplete="new-password"
+          error={errors.password?.message}
+          {...campo("password")}
+        />
+        <CampoContrasena
+          id="confirmPassword"
+          etiqueta="Repite la contraseña"
+          etiquetaMostrar="Mostrar la contraseña repetida"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          {...campo("confirmPassword")}
+        />
+        {errorDelServidor && (
+          <p role="alert" className="font-semibold text-destructive">
+            {errorDelServidor}
+          </p>
+        )}
+        <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2 w-full">
+          {isSubmitting ? "Creando tu cuenta…" : "Crear cuenta"}
+        </Button>
+      </form>
+      <p className="mt-6">
+        ¿Ya tienes una cuenta?{" "}
+        <Link to="/login" state={{ desde }} className={enlace}>
+          Inicia sesión
+        </Link>
+      </p>
+    </PaginaDeAcceso>
   );
 }
