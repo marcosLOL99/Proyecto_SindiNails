@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -78,7 +78,8 @@ describe("Servicios", () => {
     renderizarApp("/servicios#pies");
 
     const pies = await screen.findByRole("heading", { level: 2, name: "Pies" });
-    expect(bajarA).toHaveBeenCalledTimes(1);
+    // Se baja en un efecto, justo después de pintar los servicios.
+    await waitFor(() => expect(bajarA).toHaveBeenCalledTimes(1));
     expect(bajarA.mock.contexts[0]).toContainElement(pies);
     delete Element.prototype.scrollIntoView;
   });
