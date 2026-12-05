@@ -6,7 +6,7 @@ import { setupServer } from "msw/node";
 import { addMinutes, format, parseISO } from "date-fns";
 
 import Dashboard from "./Dashboard.jsx";
-import { clienta, iniciarSesionComo, renderizarApp } from "../../test/autenticacion.jsx";
+import { clienta, iniciarSesionComo, renderizarApp, tokenDe } from "../../test/autenticacion.jsx";
 
 const sindi = { id: 3, nombre: "Sindi", apellidos: "García" };
 // Como las envía el backend: el fin es el inicio más la duración del servicio (45 min).
@@ -102,6 +102,32 @@ describe("Panel de la clienta", () => {
     expect(
       await screen.findByText("No se pudieron cargar tus datos. Recarga la página o inténtalo más tarde."),
     ).toBeInTheDocument();
+  });
+
+  it("al llegar desde el login, mientras llegan sus datos dice que está cargando y nunca que han fallado", async () => {
+    localStorage.clear();
+    let soltarSusDatos;
+    const susDatos = new Promise((resolver) => (soltarSusDatos = resolver));
+    server.use(
+      http.post("*/api/auth/login", () => HttpResponse.json({ token: tokenDe("USER") })),
+      http.get("*/api/users/me", async () => {
+        await susDatos;
+        return HttpResponse.json(clienta);
+      }),
+    );
+    const usuaria = userEvent.setup();
+    const router = renderizarApp("/login", { dashboard: <Dashboard /> });
+
+    await usuaria.type(await screen.findByLabelText("Email"), "laura@example.com");
+    await usuaria.type(screen.getByLabelText("Contraseña"), "secreta");
+    await usuaria.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard"));
+    expect(await screen.findByRole("status")).toHaveTextContent("Cargando tus datos…");
+    expect(screen.queryByText(/No se pudieron cargar tus datos/)).not.toBeInTheDocument();
+
+    soltarSusDatos();
+    expect(await screen.findByRole("heading", { level: 1, name: "Hola, Laura" })).toBeInTheDocument();
   });
 
   it("destaca la próxima cita y separa las siguientes del historial (las pasadas y las canceladas)", async () => {

@@ -67,16 +67,22 @@ export const AuthProvider = ({ children }) => {
     fetchUser();
   }, [fetchUser, processToken]);
 
+  // La sesión se abre a la vez que se marca la carga: las páginas privadas esperan a los datos
+  // de la usuaria (fetchUser la desmarca) en vez de pintarse un instante sin ellos.
+  const abrirSesion = async (jwtToken) => {
+    setLoading(true);
+    processToken(jwtToken);
+    await fetchUser();
+  };
+
   const login = async (email, password) => {
     const { token } = await iniciarSesion(email, password);
-    processToken(token);
-    await fetchUser();
+    await abrirSesion(token);
   };
 
   const register = async (nombre, apellidos, email, telefono, password) => {
     const { token } = await registrarse({ nombre, apellidos, email, telefono, password });
-    processToken(token);
-    await fetchUser();
+    await abrirSesion(token);
   };
 
   const updateUser = async (userData) => {
