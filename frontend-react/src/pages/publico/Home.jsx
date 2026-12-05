@@ -183,7 +183,7 @@ export default function Home() {
                 <Link to="/servicios">Reservar cita</Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link to="/contacto">Cómo llegar</Link>
+                <Link to="/contacto">Contacto</Link>
               </Button>
             </div>
           </div>

@@ -42,6 +42,14 @@ const abrirInicio = () =>
 const seccion = (nombre) => screen.getByRole("region", { name: nombre });
 
 describe("Inicio", () => {
+  it("la sección de la visita lleva a contacto con un enlace que lo dice", async () => {
+    abrirInicio();
+
+    const visita = seccion("Te esperamos en Gondomar");
+    expect(within(visita).getByRole("link", { name: "Contacto" })).toHaveAttribute("href", "/contacto");
+    expect(within(visita).queryByRole("link", { name: "Cómo llegar" })).not.toBeInTheDocument();
+  });
+
   it("muestra los cuatro primeros servicios con su descripción, precio y duración", async () => {
     abrirInicio();
 
