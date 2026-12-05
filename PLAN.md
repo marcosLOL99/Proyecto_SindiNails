@@ -26,7 +26,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 4 | Refactor del backend y base de datos con Flyway | `refactor/fase-4-refactor-backend-bd` | ✅ Fusionada |
 | 5 | Frontend: lógica y tests (antes del rediseño) | `refactor/fase-5-frontend-logica` | ✅ Fusionada |
 | 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ✅ Fusionada |
-| 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ⏳ Pendiente |
+| 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ✅ Fusionada |
 | 8 | Rediseño del panel de administración | `feat/fase-8-rediseno-admin` | ⏳ Pendiente |
 | 9 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-9-calidad` | ⏳ Pendiente |
 | 10 | Preparar la publicación | `chore/fase-10-publicacion` | ⏳ Pendiente |
@@ -44,24 +44,10 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 ---
 
-## Fase 7 — Rediseño de la parte pública y del área de clienta
-
-**Objetivo:** las páginas que usan las clientas, rediseñadas con móvil primero. Los tests de la Fase 5 deben seguir en verde sin cambios (prueban comportamiento, no markup).
-
-- [x] 7.0 Accesibilidad encontrada al escribir los tests de la Fase 5, en lo que toca a las clientas: los botones "Reservar" (7.2) y "Cancelar" (7.6) dicen de qué servicio o cita son; las secciones del panel de la clienta son encabezados y regiones (7.6); el menú móvil tiene nombre (Fase 6); el calendario de la reserva está en español (7.5). Los helpers `filaDe` y `seccion` de los tests ya no dependen del markup. Lo que queda es del panel de administración y pasa a la 8.0.
-- [x] 7.1 Inicio (`Home`, carrusel, testimonios, Instagram). Pendiente: cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón.
-- [x] 7.2 Servicios. Ya hecho de 7.0: los botones "Reservar" dicen de qué servicio son.
-- [x] 7.2b Sin sesión, "Reservar" lleva al login y, al iniciar sesión (o al registrarse desde él), vuelve a la reserva de ese servicio (antes acababa en el panel). Lo hace `ProtectedRoute` para cualquier página privada; `/security-review` sin hallazgos.
-- [x] 7.3 Contacto. Usa `lib/datosDelSalon.js` (también el mapa y "Cómo llegar"); el mapa de Google solo se carga al pulsar "Ver el mapa".
-- [x] 7.4 Login y registro. Sin `min-h-screen` ni `dark:`; errores en español junto a cada campo, autocompletado, "Mostrar contraseña" y aviso al llegar desde una reserva.
-- [x] 7.5 Reservar cita. Tres preguntas ("¿Con quién?", "¿Qué día?", "¿A qué hora?") y el resumen "Tu cita" (barra fija abajo en el móvil, columna con `top-20` en escritorio); el botón dice "Reservar a las 10:15". Sin `window.alert`: la confirmación se queda en la página (el trazo dibuja el círculo alrededor de la hora) y los errores van junto al botón. Horas separadas en mañana y tarde. Si la hora ya está cogida (409), se recargan las horas de ese día. Ya hecho de 7.0: el calendario de la reserva está en español ("Mes anterior"/"Mes siguiente", "Hoy, …"); sus etiquetas están en `ReservarCita.jsx` y los calendarios del panel pueden usarlas en la Fase 8.
-- [x] 7.6 Área de clienta. "Hola, Laura" y "Reservar cita"; "Tu próxima cita" destacada sobre lila (día y hora en Bodoni), "Más adelante" e "Historial" en filas con líneas finas, y "Mis datos" (en escritorio, columna a la derecha). Las próximas van de la más cercana a la más lejana. Cancelar avisa en la propia sección (sin `window.alert`), y con menos de 12 horas la cita dice que se llame al salón en vez de mostrar un botón desactivado. "Editar mis datos" usa `Campo` y avisa junto a cada campo vacío, como el registro.
-- [ ] 7.7 Cierre de fase.
-
 ## Fase 8 — Rediseño del panel de administración
 
 - [ ] 8.0 Accesibilidad pendiente de la Fase 5 (hacerla con el rediseño de cada página): los calendarios del panel (filtro de citas, formulario de cita y semana de turnos) no tienen `locale` y salen enteros en inglés (las etiquetas en español de `ReservarCita.jsx` sirven de modelo); la lista de clientas del panel no tiene nombre y cada clienta se elige pulsando un `<li>` (no es un botón ni se usa con teclado); en el formulario de turnos, los campos "Inicio"/"Fin" se repiten en los 7 días sin decir de qué día son.
-- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal). `AdminLayout` pinta un segundo `<main>` dentro del `<main id="contenido">` de `App.jsx`: cambiarlo por un `<div>` y que "Saltar al contenido" lleve al contenido del panel, no a la barra lateral. La gráfica no tiene tests (Recharts no dibuja en jsdom): cubrirla con el E2E de la Fase 9 o comprobando sus datos de otra forma.
+- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal). `AdminRoute` debe llevar al login con la página que se pedía (`state.desde`), como `ProtectedRoute` desde la 7.2b: hoy, una administradora a la que le caduca la sesión en `/admin/citas` vuelve al panel de clienta. `AdminLayout` pinta un segundo `<main>` dentro del `<main id="contenido">` de `App.jsx`: cambiarlo por un `<div>` y que "Saltar al contenido" lleve al contenido del panel, no a la barra lateral. La gráfica no tiene tests (Recharts no dibuja en jsdom): cubrirla con el E2E de la Fase 9 o comprobando sus datos de otra forma.
 - [ ] 8.2 Gestión de citas.
 - [ ] 8.3 Servicios.
 - [ ] 8.4 Trabajadoras.
@@ -74,7 +60,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [ ] 9.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita.
 - [ ] 9.2 Auditoría de accesibilidad (axe/Lighthouse, `web-design-guidelines`, teclado, lector de pantalla) y corrección de lo que salga.
 - [ ] 9.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
-- [ ] 9.4 Detalles menores: repasar que `README.md` (ya en UTF-8 desde la Fase 6, con la guía de arranque) siga al día.
+- [ ] 9.4 Detalles menores: repasar que `README.md` (ya en UTF-8 desde la Fase 6, con la guía de arranque) siga al día. Pendientes de la Fase 7: cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón; conseguir el logo con las líneas oscuras o en vectorial (`DISENO.md`, "Logo"); las anclas de los tipos de Servicios (`anclaDe`) pueden coincidir entre dos tipos que solo difieren en acentos o signos, o quedar vacías con un nombre sin letras (caso improbable, encontrado en el `/code-review`).
 - [ ] 9.5 Cierre de fase.
 
 ## Fase 10 — Preparar la publicación
