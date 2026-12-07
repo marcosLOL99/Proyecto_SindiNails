@@ -167,7 +167,7 @@ public class CitaService {
         LocalDate fecha = inicio.toLocalDate();
         LocalDateTime finDelDia = fecha.plusDays(1).atStartOfDay();
         LocalDateTime hasta = fin.isAfter(finDelDia) ? fin : finDelDia;
-        List<Cita> citas = citasSinCancelar(trabajador.getId(), fecha.atStartOfDay(), hasta).stream()
+        List<Cita> citas = citasQueOcupan(trabajador.getId(), fecha.atStartOfDay(), hasta).stream()
                 .filter(cita -> !cita.getId().equals(citaQueSeMueve))
                 .toList();
         return new AgendaDelDia(fecha, trabajador.isActivo(),
@@ -175,7 +175,8 @@ public class CitaService {
                 citas, bloqueos(trabajador.getId(), fecha.atStartOfDay(), hasta), LocalDateTime.now(clock));
     }
 
-    private List<Cita> citasSinCancelar(Long trabajadorId, LocalDateTime desde, LocalDateTime hasta) {
+    /** Las citas de la trabajadora que ocupan su hueco en ese periodo: ni las canceladas ni las «No vino». */
+    private List<Cita> citasQueOcupan(Long trabajadorId, LocalDateTime desde, LocalDateTime hasta) {
         return repositorioCita.findCitasSolapadas(trabajadorId, desde, hasta);
     }
 
@@ -367,7 +368,7 @@ public class CitaService {
         LocalDateTime finDelDia = fecha.plusDays(1).atStartOfDay();
         AgendaDelDia agenda = new AgendaDelDia(fecha, trabajador.isActivo(),
                 turnoRepository.findByTrabajadorIdAndFechaOrderByHoraInicioAsc(trabajadorId, fecha),
-                citasSinCancelar(trabajadorId, inicioDelDia, finDelDia).stream()
+                citasQueOcupan(trabajadorId, inicioDelDia, finDelDia).stream()
                         .filter(cita -> !cita.getId().equals(citaQueSeMueve))
                         .toList(),
                 bloqueos(trabajadorId, inicioDelDia, finDelDia), LocalDateTime.now(clock));
@@ -407,7 +408,7 @@ public class CitaService {
                         finDeLaRejilla.minusDays(1))
                 .stream()
                 .collect(Collectors.groupingBy(Turno::getFecha));
-        List<Cita> citas = citasSinCancelar(trabajadorId, desde, hasta);
+        List<Cita> citas = citasQueOcupan(trabajadorId, desde, hasta);
         List<PeriodoNoDisponible> bloqueos = bloqueos(trabajadorId, desde, hasta);
         LocalDateTime ahora = LocalDateTime.now(clock);
 
