@@ -8,6 +8,7 @@
 --
 -- Contraseña de todas las cuentas: sindinails (solo para desarrollo).
 --   admin@sindinails.local (ADMIN), laura@sindinails.local y marta@sindinails.local (clientas).
+-- Rocío no tiene cuenta (el salón la dio de alta sin email; no puede entrar en la web).
 -- Las fechas son relativas al día de la primera carga: para empezar de cero, docker compose down -v.
 -- CURDATE() es el día en la zona de MySQL (UTC en docker), no la del salón: cargados cerca de medianoche, los
 -- turnos y las citas pueden quedar un día antes de lo esperado. Para datos de desarrollo no importa.
@@ -78,6 +79,11 @@ INSERT INTO usuarios (id, nombre, apellidos, email, telefono, password, role) VA
 (3, 'Marta', 'Ruiz', 'marta@sindinails.local', '600000003', '$2a$10$oSi5AY9ezgd1s5DVY6usBurHSTE1DY4249LxMHpN82hZfJD0Zj01a', 'USER')
 ON DUPLICATE KEY UPDATE id = id;
 
+-- Una clienta sin cuenta, con notas internas del salón.
+INSERT INTO usuarios (id, nombre, apellidos, email, telefono, password, role, notas) VALUES
+(4, 'Rocío', 'Sánchez', NULL, '600000004', NULL, 'USER', 'Pide cita por teléfono. Alérgica al látex.')
+ON DUPLICATE KEY UPDATE id = id;
+
 INSERT INTO trabajadores (id, nombre, apellidos, activo) VALUES
 (1, 'Sindi', 'García', b'1'),
 (2, 'Ana', 'López', b'1'),
@@ -116,4 +122,13 @@ INSERT INTO citas (id, cliente_id, trabajador_id, servicio_id, estado, fecha_hor
 (2, 2, 2, 3, 'COMPLETADA', TIMESTAMP(CURDATE() - INTERVAL 7 DAY, '11:00'), TIMESTAMP(CURDATE() - INTERVAL 7 DAY, '11:35')),
 (3, 2, 1, 22, 'CANCELADA', TIMESTAMP(@dia_cita, '16:00'), TIMESTAMP(@dia_cita, '17:15')),
 (4, 3, 1, 9, 'CONFIRMADA', TIMESTAMP(@dia_cita, '17:30'), TIMESTAMP(@dia_cita, '19:15'))
+ON DUPLICATE KEY UPDATE id = id;
+
+-- Rocío: una cita pasada, cobrada en efectivo. Marta: una pasada a la que no vino.
+INSERT INTO citas (id, cliente_id, trabajador_id, servicio_id, estado, fecha_hora_inicio, fecha_hora_fin,
+                   cobro_importe, cobro_metodo_pago, cobro_fecha_hora) VALUES
+(5, 4, 1, 3, 'COMPLETADA', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '12:00'), TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '12:35'),
+ 14.00, 'EFECTIVO', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '12:40')),
+(6, 3, 2, 25, 'NO_PRESENTADA', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '17:00'), TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '18:00'),
+ NULL, NULL, NULL)
 ON DUPLICATE KEY UPDATE id = id;

@@ -13,6 +13,17 @@ Fijadas por tests permanentes en `CitaServiceTest` (reloj congelado con `RelojFi
 - **Listados**: las citas de la clienta y todas las citas, de la más reciente a la más antigua, con cualquier estado.
 - **Resumen semanal del panel**: últimos 7 días (desde hace 6 días a las 00:00), sin contar las canceladas.
 
+## Clientas, cobros y «No se presentó» (Fase 8)
+
+Fijadas por `ClientasSinCuentaApiTest`, `CobrosApiTest` y `ClientasAdminApiTest`:
+
+- **Clientas sin cuenta**: el salón da de alta a una clienta (`POST /api/admin/clientes`) solo con nombre y teléfono; apellidos, email y notas son opcionales. Se guarda en `usuarios` con rol `USER` y **sin contraseña**, así que no puede iniciar sesión (401). Un email vacío o con espacios es "sin email" (`ClientaAdminDto.setEmail` lo deja nulo antes de validar), y varias clientas sin email no chocan en el `UNIQUE` (MySQL admite varios `NULL`). A una clienta **con** cuenta no se le puede quitar el email (400): es con lo que entra.
+- **Registro sobre una ficha**: si alguien se registra en la web con el email de una clienta sin cuenta, el registro **completa esa ficha** (contraseña, nombre, apellidos y teléfono) en vez de crear otra, y conserva su historial. Con el email de una cuenta que ya tiene contraseña sigue siendo 409. No se enlaza por teléfono.
+- **Notas internas** (`usuarios.notas`, hasta 2000 caracteres): solo en la gestión de clientas (`ClientaAdminDto`, que también dice `tieneCuenta`). Nunca salen por `/api/users/me` (`UsuarioDto`). La edición (`PUT`) sustituye todos los campos: sin `notas` en el cuerpo, se borran.
+- El email libre se comprueba **antes** de cambiar la entidad: con un cambio pendiente, la consulta lo volcaría a la base de datos y el `UNIQUE` saltaría como 500.
+- **Cobrar** (`POST /api/admin/citas/{id}/cobro`, `{importe, metodoPago}`): guarda lo cobrado (puede no coincidir con el precio; 0 vale; ni negativo ni más de dos decimales), el método (`EFECTIVO`, `TARJETA`, `BIZUM`) y la hora del salón, y deja la cita `COMPLETADA`. Se puede cobrar antes de que empiece. No se cobra una cita cancelada, una a la que la clienta no vino ni una ya cobrada (409). Una completada sin cobro (de antes de la Fase 8) sí. El cobro va en `CitaDto.cobro` (nulo si no hay), también en las citas de la clienta.
+- **No se presentó** (`PATCH /api/admin/citas/{id}/no-presentada`): estado `NO_PRESENTADA`, solo cuando la cita ya ha empezado y nunca en una cancelada, cobrada o ya marcada (409, cada caso con su mensaje).
+
 ## Reglas de turnos, ausencias y bloqueos (`TurnoService`, `PeriodoNoDisponibleService`)
 
 Fijadas en la Fase 3 por `TurnosAdminApiTest` y `BloqueosAdminApiTest`:

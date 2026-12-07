@@ -3,6 +3,7 @@ package com.SindiNails.backend.controller;
 import com.SindiNails.backend.dto.AdminCreateCitaDto;
 import com.SindiNails.backend.dto.CitaDto;
 import com.SindiNails.backend.dto.CitasPorDiaDto;
+import com.SindiNails.backend.dto.CobrarCitaDto;
 import com.SindiNails.backend.dto.CreateCitaDto;
 import com.SindiNails.backend.service.CitaService;
 import jakarta.validation.Valid;
@@ -40,6 +41,17 @@ public class AdminCitasController {
     public ResponseEntity<Void> deleteCita(@PathVariable Long id) {
         citaService.deleteCita(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Cobra la cita y la da por completada. */
+    @PostMapping("/citas/{id}/cobro")
+    public ResponseEntity<CitaDto> cobrarCita(@PathVariable Long id, @Valid @RequestBody CobrarCitaDto cobro) {
+        return ResponseEntity.ok(citaService.cobrar(id, cobro));
+    }
+
+    @PatchMapping("/citas/{id}/no-presentada")
+    public ResponseEntity<CitaDto> marcarNoPresentada(@PathVariable Long id) {
+        return ResponseEntity.ok(citaService.marcarNoPresentada(id));
     }
 
     @GetMapping("/stats/citas-semanales")

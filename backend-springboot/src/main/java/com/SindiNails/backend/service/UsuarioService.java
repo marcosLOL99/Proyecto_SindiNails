@@ -1,7 +1,9 @@
 package com.SindiNails.backend.service;
 
+import com.SindiNails.backend.dto.ClientaAdminDto;
 import com.SindiNails.backend.dto.EditarUsuarioDto;
 import com.SindiNails.backend.dto.UsuarioDto;
+import com.SindiNails.backend.exception.PeticionNoValidaException;
 import com.SindiNails.backend.exception.ReglaDeNegocioException;
 import com.SindiNails.backend.exception.ResourceNotFoundException;
 import com.SindiNails.backend.model.Role;
@@ -36,37 +38,67 @@ public class UsuarioService {
         return convertToDto(repositorioUsuario.save(usuaria));
     }
 
-    public List<UsuarioDto> getAllClientes() {
+    public List<ClientaAdminDto> getAllClientes() {
         return repositorioUsuario.findAllByRole(Role.USER).stream()
-                .map(this::convertToDto)
+                .map(this::convertToClientaDto)
                 .collect(Collectors.toList());
     }
 
+    /** El salón da de alta a una clienta sin cuenta (sin contraseña): no puede entrar en la web hasta que se registre. */
     @Transactional
-    public UsuarioDto updateUsuario(Long id, UsuarioDto usuarioDto) {
-        Usuario usuario = buscarClienta(id);
-        boolean emailDeOtraCuenta = repositorioUsuario.findByEmail(usuarioDto.getEmail())
-                .filter(otra -> !otra.getId().equals(id))
-                .isPresent();
+    public ClientaAdminDto crearClienta(ClientaAdminDto datos) {
+        comprobarEmailLibre(datos.getEmail(), null);
+        Usuario clienta = Usuario.builder().role(Role.USER).build();
+        copiarDatos(datos, clienta);
+        return convertToClientaDto(guardar(clienta));
+    }
+
+    @Transactional
+    public ClientaAdminDto updateUsuario(Long id, ClientaAdminDto datos) {
+        Usuario clienta = buscarClienta(id);
+        if (datos.getEmail() == null && clienta.getPassword() != null) {
+            throw new PeticionNoValidaException("Una clienta con cuenta necesita su email para entrar en la web.");
+        }
+        comprobarEmailLibre(datos.getEmail(), id);
+        copiarDatos(datos, clienta);
+        return convertToClientaDto(guardar(clienta));
+    }
+
+    /**
+     * Antes de cambiar la entidad: con un cambio pendiente, la consulta lo volcaría a la base de datos y el
+     * UNIQUE saltaría fuera del try de {@link #guardar}. Sin email (ClientaAdminDto lo deja nulo si está vacío)
+     * no hay nada que pueda repetirse.
+     */
+    private void comprobarEmailLibre(String email, Long idDeLaClienta) {
+        boolean emailDeOtraCuenta = email != null
+                && repositorioUsuario.findByEmail(email)
+                        .filter(otra -> !otra.getId().equals(idDeLaClienta))
+                        .isPresent();
         if (emailDeOtraCuenta) {
             throw new ReglaDeNegocioException("El email ya está en uso.");
         }
+    }
 
-        usuario.setNombre(usuarioDto.getNombre());
-        usuario.setApellidos(usuarioDto.getApellidos());
-        usuario.setEmail(usuarioDto.getEmail());
-        usuario.setTelefono(usuarioDto.getTelefono());
+    private void copiarDatos(ClientaAdminDto datos, Usuario clienta) {
+        clienta.setNombre(datos.getNombre());
+        clienta.setApellidos(textoONulo(datos.getApellidos()));
+        clienta.setEmail(datos.getEmail());
+        clienta.setTelefono(datos.getTelefono());
+        clienta.setNotas(textoONulo(datos.getNotas()));
+    }
 
-        Usuario usuarioActualizado;
+    private Usuario guardar(Usuario clienta) {
         try {
-            usuarioActualizado = repositorioUsuario.saveAndFlush(usuario);
+            return repositorioUsuario.saveAndFlush(clienta);
         } catch (DataIntegrityViolationException e) {
             // Otra cuenta ha tomado ese email entre la comprobación y el guardado.
             throw new ReglaDeNegocioException("El email ya está en uso.");
         }
-        return convertToDto(usuarioActualizado);
     }
 
+    private static String textoONulo(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
+    }
     /** Sus citas (también las canceladas o pasadas) son el historial del salón: una clienta con citas no se borra. */
     public void deleteUsuario(Long id) {
         Usuario clienta = buscarClienta(id);
@@ -86,6 +118,19 @@ public class UsuarioService {
         return repositorioUsuario.findById(id)
                 .filter(usuario -> usuario.getRole() == Role.USER)
                 .orElseThrow(() -> new ResourceNotFoundException("Clienta no encontrada con id: " + id));
+    }
+
+    private ClientaAdminDto convertToClientaDto(Usuario usuario) {
+        return ClientaAdminDto.builder()
+                .id(usuario.getId())
+                .nombre(usuario.getNombre())
+                .apellidos(usuario.getApellidos())
+                .email(usuario.getEmail())
+                .telefono(usuario.getTelefono())
+                .notas(usuario.getNotas())
+                .tieneCuenta(usuario.getPassword() != null)
+                .role(usuario.getRole())
+                .build();
     }
 
     private UsuarioDto convertToDto(Usuario usuario) {

@@ -32,10 +32,15 @@ public class Usuario implements UserDetails {
 
     private String apellidos;
 
-    @Column(unique = true, nullable = false)
+    /** Nulo en una clienta sin cuenta que el salón ha dado de alta sin email. */
+    @Column(unique = true)
     private String email;
 
     private String telefono;
+
+    /** Notas internas del salón (alergias, preferencias). La clienta no las ve. */
+    @Column(length = 2000)
+    private String notas;
 
     @Enumerated(EnumType.STRING)
     private Role role;

@@ -122,15 +122,15 @@ class ClientasAdminApiTest {
 
     // ---------------------------------------------------------------- C3: mismas reglas que el registro
 
+    /** Desde la Fase 8 los apellidos y el email no son obligatorios (clientas sin cuenta, ClientasSinCuentaApiTest). */
     @Test
-    void editar_una_clienta_con_nombre_apellidos_y_email_vacios_responde_400_y_no_cambia_nada() throws Exception {
+    void editar_una_clienta_con_el_nombre_vacio_responde_400_y_no_cambia_nada() throws Exception {
         var r = editar(ana, """
                 {"nombre":" ","apellidos":"","email":"","telefono":"611111111"}
                 """);
 
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(mensaje(r)).isEqualTo("Los apellidos son obligatorios. El email es obligatorio. "
-                + "El nombre es obligatorio.");
+        assertThat(mensaje(r)).isEqualTo("El nombre es obligatorio.");
         assertThat(sinCambios(ana)).isTrue();
     }
 

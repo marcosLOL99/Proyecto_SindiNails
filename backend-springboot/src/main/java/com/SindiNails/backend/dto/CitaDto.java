@@ -21,4 +21,6 @@ public class CitaDto {
     private ServicioResumenDto servicio;
     private TrabajadorDto trabajador;
     private UsuarioResumenDto cliente;
+    /** Nulo mientras no se ha cobrado. */
+    private CobroDto cobro;
 }
