@@ -68,7 +68,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
   - Vista de día con una columna por trabajadora y vista de semana de una trabajadora; en el móvil, un día y una trabajadora a la vez, y la semana en lista.
   - Se ven los turnos, las ausencias y los cierres del salón; cada tramo libre es un botón.
   - Crear una cita pulsando un hueco (con una clienta existente o una nueva sin cuenta), moverla y cancelarla desde el salón, con las reglas de `CitaService`.
-  - Pendiente: al mover una cita no se ofrecen las horas que se solapan con ella misma (el cálculo de huecos la cuenta como ocupada). Se resuelve en la 8.4, con el detalle de la cita.
+  - Al mover una cita se ofrecen también las horas que se solapan con ella misma (`GET /api/admin/citas/{id}/horas-libres`).
 - [ ] 8.4 Detalle de la cita y cobro: confirmar, completar y cobrar, marcar «No se presentó» o cancelar; la caja del día (lo cobrado por método de pago).
 - [ ] 8.5 Clientas: lista con búsqueda (nombre, teléfono, email), alta sin cuenta y ficha con su historial, lo que ha gastado, la última visita, las citas canceladas y no presentadas, y las notas internas.
 - [ ] 8.6 Cierre de fase.

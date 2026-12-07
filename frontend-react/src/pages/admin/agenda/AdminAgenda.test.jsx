@@ -56,6 +56,10 @@ const server = setupServer(
   http.get("*/api/admin/clientes", () => HttpResponse.json([laura, ana])),
   http.get("*/api/servicios", () => HttpResponse.json([semipermanente, pedicura])),
   http.get("*/api/citas/disponibilidad", () => HttpResponse.json(["10:45", "11:00", "11:15"])),
+  // Para mover: sin contar la propia cita, así que sale su hora (las 10:00).
+  http.get("*/api/admin/citas/:id/horas-libres", ({ params }) =>
+    HttpResponse.json(params.id === "1" ? ["10:00", "10:15", "11:00"] : []),
+  ),
   http.post("*/api/admin/clientes", async ({ request }) => {
     enviadas.push(["POST clientes", await request.json()]);
     return HttpResponse.json({ id: 50, nombre: "Rocío", telefono: "600999888" }, { status: 201 });
@@ -401,6 +405,23 @@ describe("Una cita", () => {
       ]),
     );
     expect(await screen.findByText("Cita movida.")).toBeInTheDocument();
+  });
+
+  it("al moverla, su hora sale elegida y se puede retrasar un cuarto de hora", async () => {
+    const { usuaria } = abrirAgenda();
+    const detalle = await abrirCitaDeLaura(usuaria);
+
+    await usuaria.click(within(detalle).getByRole("button", { name: "Mover" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Mover cita" });
+    expect(await within(dialogo).findByRole("button", { name: "Mover a las 10:00" })).toBeInTheDocument();
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Hora"), "10:15");
+    await usuaria.click(within(dialogo).getByRole("button", { name: "Mover a las 10:15" }));
+
+    await waitFor(() =>
+      expect(enviadas).toEqual([
+        ["PUT citas/1", { idServicio: 10, idTrabajador: 3, fechaHoraInicio: "2030-01-14T10:15:00" }],
+      ]),
+    );
   });
 
   it("una cita que ya ha empezado no se mueve ni se cancela", async () => {

@@ -310,6 +310,16 @@ public class CitaService {
     }
 
     public List<String> getHorariosDisponibles(Long trabajadorId, Long servicioId, LocalDate fecha) {
+        return horasLibres(trabajadorId, servicioId, fecha, null);
+    }
+
+    /** Las horas libres para mover una cita: como las de la reserva, pero la cita no se solapa consigo misma. */
+    public List<String> getHorasParaMover(Long citaId, Long trabajadorId, Long servicioId, LocalDate fecha) {
+        buscarCita(citaId);
+        return horasLibres(trabajadorId, servicioId, fecha, citaId);
+    }
+
+    private List<String> horasLibres(Long trabajadorId, Long servicioId, LocalDate fecha, Long citaQueSeMueve) {
         validarAnio(fecha.getYear());
         Trabajador trabajador = repositorioTrabajador.findById(trabajadorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId));
@@ -319,7 +329,9 @@ public class CitaService {
         LocalDateTime finDelDia = fecha.plusDays(1).atStartOfDay();
         AgendaDelDia agenda = new AgendaDelDia(fecha, trabajador.isActivo(),
                 turnoRepository.findByTrabajadorIdAndFechaOrderByHoraInicioAsc(trabajadorId, fecha),
-                citasSinCancelar(trabajadorId, inicioDelDia, finDelDia),
+                citasSinCancelar(trabajadorId, inicioDelDia, finDelDia).stream()
+                        .filter(cita -> !cita.getId().equals(citaQueSeMueve))
+                        .toList(),
                 bloqueos(trabajadorId, inicioDelDia, finDelDia), LocalDateTime.now(clock));
         return agenda.huecos(servicio.getDuracionEnMinutos()).stream()
                 .map(hora -> hora.format(DateTimeFormatter.ofPattern("HH:mm")))

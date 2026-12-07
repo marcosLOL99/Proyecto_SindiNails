@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { huecosLibres } from "@/services/citas";
+import { horasParaMover, huecosLibres } from "@/services/citas";
 import { listarClientas } from "@/services/clientas";
 import { listarServicios } from "@/services/servicios";
 
@@ -9,7 +9,8 @@ const SIN_HORAS = [];
 
 // Lo que se elige al crear o mover una cita: clientas (solo al crear), servicios y las horas libres
 // del día para ese servicio y esa trabajadora. Las horas de una elección anterior se olvidan.
-export function useOpcionesDeLaCita({ conClientas, idServicio, idTrabajador, dia }) {
+// Al mover una cita (`citaQueSeMueve`), sus propias horas cuentan como libres.
+export function useOpcionesDeLaCita({ conClientas, citaQueSeMueve, idServicio, idTrabajador, dia }) {
   const [clientas, setClientas] = useState([]);
   const [servicios, setServicios] = useState([]);
   const [errorAlCargar, setErrorAlCargar] = useState(false);
@@ -36,13 +37,14 @@ export function useOpcionesDeLaCita({ conClientas, idServicio, idTrabajador, dia
       return;
     }
     let vigente = true;
-    huecosLibres({ servicioId: idServicio, trabajadorId: idTrabajador, fecha: dia })
+    const peticion = { servicioId: idServicio, trabajadorId: idTrabajador, fecha: dia };
+    (citaQueSeMueve ? horasParaMover({ citaId: citaQueSeMueve, ...peticion }) : huecosLibres(peticion))
       .then((lista) => vigente && setHoras({ clave, lista }))
       .catch(() => vigente && setHoras({ clave, lista: [] }));
     return () => {
       vigente = false;
     };
-  }, [clave, idServicio, idTrabajador, dia]);
+  }, [clave, citaQueSeMueve, idServicio, idTrabajador, dia]);
 
   const horasListas = clave !== null && horas.clave === clave;
   return {

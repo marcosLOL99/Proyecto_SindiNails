@@ -8,10 +8,12 @@ import com.SindiNails.backend.dto.CreateCitaDto;
 import com.SindiNails.backend.service.CitaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /** Citas de todas las clientas y resumen semanal del panel (solo administración). */
@@ -47,6 +49,16 @@ public class AdminCitasController {
     @PostMapping("/citas/{id}/cobro")
     public ResponseEntity<CitaDto> cobrarCita(@PathVariable Long id, @Valid @RequestBody CobrarCitaDto cobro) {
         return ResponseEntity.ok(citaService.cobrar(id, cobro));
+    }
+
+    /** Las horas libres para mover la cita (no se solapa consigo misma). */
+    @GetMapping("/citas/{id}/horas-libres")
+    public ResponseEntity<List<String>> getHorasParaMover(
+            @PathVariable Long id,
+            @RequestParam Long trabajadorId,
+            @RequestParam Long servicioId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+        return ResponseEntity.ok(citaService.getHorasParaMover(id, trabajadorId, servicioId, fecha));
     }
 
     /** Cancela desde el salón, sin la regla de las 12 horas: la cita queda en el historial. */

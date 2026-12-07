@@ -9,6 +9,11 @@ export const diasNoDisponibles = async ({ trabajadorId, servicioId, anio, mes })
 export const huecosLibres = async ({ trabajadorId, servicioId, fecha }) =>
   (await apiClient.get("/citas/disponibilidad", { params: { trabajadorId, servicioId, fecha } })).data;
 
+// Para mover una cita desde el panel: las mismas horas, pero sin contar la propia cita como ocupada.
+export const horasParaMover = async ({ citaId, trabajadorId, servicioId, fecha }) =>
+  (await apiClient.get(`/admin/citas/${citaId}/horas-libres`, { params: { trabajadorId, servicioId, fecha } }))
+    .data;
+
 export const reservarCita = async (datos) => (await apiClient.post("/citas", datos)).data;
 
 export const listarMisCitas = async () => (await apiClient.get("/citas/mis-citas")).data;

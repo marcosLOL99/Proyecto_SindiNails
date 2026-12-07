@@ -94,6 +94,7 @@ export default function FormularioDeCita({ cita, inicial, trabajadoras, onCerrar
   ]);
   const { clientas, setClientas, servicios, errorAlCargar, horas, cargandoHoras } = useOpcionesDeLaCita({
     conClientas: !moviendo,
+    citaQueSeMueve: cita?.id,
     idServicio,
     idTrabajador,
     dia,
