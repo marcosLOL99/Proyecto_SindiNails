@@ -168,6 +168,14 @@ class AgendaApiTest {
     }
 
     @Test
+    void los_años_1_y_9998_valen() {
+        assertThat(get("/api/admin/agenda?desde=0001-01-01&hasta=0001-01-02", admin).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(get("/api/admin/agenda?desde=9998-12-30&hasta=9998-12-31", admin).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(get("/api/admin/agenda?desde=0000-12-31&hasta=0001-01-01", admin).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void sin_fechas_responde_400() throws Exception {
         var r = get("/api/admin/agenda?desde=2033-03-01", admin);
 

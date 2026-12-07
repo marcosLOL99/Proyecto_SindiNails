@@ -28,6 +28,10 @@ describe("coincideConLaBusqueda", () => {
     expect(coincideConLaBusqueda(sinNada, "@")).toBe(false);
   });
 
+  it("no cuenta los espacios de antes y después de lo buscado", () => {
+    expect(coincideConLaBusqueda(rocio, "  rocío ")).toBe(true);
+  });
+
   it("sin texto, coinciden todas", () => {
     expect(coincideConLaBusqueda(sinNada, "  ")).toBe(true);
   });

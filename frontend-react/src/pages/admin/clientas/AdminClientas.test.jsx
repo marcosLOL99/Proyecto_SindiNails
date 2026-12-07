@@ -162,6 +162,21 @@ describe("Nueva clienta", () => {
     expect(enviadas).toEqual([]);
   });
 
+  it("las notas no pasan de 2000 caracteres", async () => {
+    const { usuaria } = abrirClientas();
+    await usuaria.click(await screen.findByRole("button", { name: "Nueva clienta" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Nueva clienta" });
+    await usuaria.type(within(dialogo).getByLabelText("Nombre"), "Lucía");
+    await usuaria.type(within(dialogo).getByLabelText("Teléfono"), "633444555");
+    await usuaria.click(within(dialogo).getByLabelText("Notas internas (opcional)"));
+    await usuaria.paste("a".repeat(2001));
+
+    await usuaria.click(within(dialogo).getByRole("button", { name: "Dar de alta" }));
+
+    expect(await within(dialogo).findByText("Las notas no pueden pasar de 2000 caracteres.")).toBeInTheDocument();
+    expect(enviadas).toEqual([]);
+  });
+
   it("si el email ya está en uso, lo dice sin cerrar", async () => {
     server.use(
       http.post("*/api/admin/clientes", () => HttpResponse.json({ message: "El email ya está en uso." }, { status: 409 })),
