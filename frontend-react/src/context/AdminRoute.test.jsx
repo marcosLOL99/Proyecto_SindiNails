@@ -37,7 +37,7 @@ describe("AdminRoute (panel de administración)", () => {
   // Por ejemplo, si a la administradora le caduca la sesión mientras gestiona las citas.
   it("tras iniciar sesión, vuelve a la página del panel que se pedía y no al panel de clienta", async () => {
     server.use(http.post("*/api/auth/login", () => HttpResponse.json({ token: tokenDe("ADMIN") })));
-    const router = renderizarApp("/admin/citas?dia=2030-01-14");
+    const router = renderizarApp("/admin/agenda?dia=2030-01-14");
     const usuaria = userEvent.setup();
 
     await usuaria.type(await screen.findByLabelText("Email"), "sindi@example.com");
@@ -48,7 +48,7 @@ describe("AdminRoute (panel de administración)", () => {
     expect(
       await screen.findByRole("heading", { name: "Panel de administración" }),
     ).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/admin/citas");
+    expect(router.state.location.pathname).toBe("/admin/agenda");
     expect(router.state.location.search).toBe("?dia=2030-01-14");
   });
 

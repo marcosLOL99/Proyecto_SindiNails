@@ -10,7 +10,9 @@ const server = setupServer(
   sesionDeAdministradora(),
   http.get("*/api/admin/clientes", () => HttpResponse.json([])),
   http.get("*/api/admin/trabajadores", () => HttpResponse.json([])),
-  http.get("*/api/admin/citas", () => HttpResponse.json([])),
+  http.get("*/api/admin/agenda", () =>
+    HttpResponse.json({ trabajadoras: [], turnos: [], ausencias: [], cierres: [], citas: [] }),
+  ),
   http.get("*/api/admin/stats/citas-semanales", () => HttpResponse.json([])),
 );
 
@@ -62,7 +64,7 @@ describe("Panel: menú", () => {
     const menu = menuDelPanel();
     const destinos = {
       Hoy: "/admin",
-      Agenda: "/admin/citas",
+      Agenda: "/admin/agenda",
       Clientas: "/admin/clientes",
       Servicios: "/admin/servicios",
       Equipo: "/admin/trabajadores",
@@ -82,7 +84,7 @@ describe("Panel: menú", () => {
     await screen.findByRole("heading", { level: 1 });
     await usuaria.click(within(menuDelPanel()).getByRole("link", { name: "Agenda" }));
 
-    expect(router.state.location.pathname).toBe("/admin/citas");
+    expect(router.state.location.pathname).toBe("/admin/agenda");
     expect(within(menuDelPanel()).getByRole("link", { name: "Agenda" })).toHaveAttribute(
       "aria-current",
       "page",

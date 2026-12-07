@@ -18,7 +18,7 @@ import logo from '@/assets/SindiNailsLogoSinFondo.PNG';
 // Mientras se construyen las páginas nuevas (Fases 8 y 9), cada sección lleva a la actual.
 const secciones = [
   { nombre: 'Hoy', ruta: '/admin', Icono: Sun, deCadaDia: true },
-  { nombre: 'Agenda', ruta: '/admin/citas', Icono: CalendarDays, deCadaDia: true },
+  { nombre: 'Agenda', ruta: '/admin/agenda', Icono: CalendarDays, deCadaDia: true },
   { nombre: 'Clientas', ruta: '/admin/clientes', Icono: Users, deCadaDia: true },
   { nombre: 'Servicios', ruta: '/admin/servicios', Icono: Sparkles },
   { nombre: 'Equipo', ruta: '/admin/trabajadores', Icono: Contact },

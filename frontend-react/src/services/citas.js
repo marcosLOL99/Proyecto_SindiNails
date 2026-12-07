@@ -24,6 +24,10 @@ export const crearCita = async (datos) => (await apiClient.post("/admin/citas", 
 export const actualizarCita = async (id, datos) =>
   (await apiClient.put(`/admin/citas/${id}`, datos)).data;
 
+// El salón cancela (sin la regla de las 12 horas): la cita queda en el historial.
+export const cancelarCitaDelSalon = async (id) =>
+  (await apiClient.patch(`/admin/citas/${id}/cancelar`)).data;
+
 export const borrarCita = async (id) => {
   await apiClient.delete(`/admin/citas/${id}`);
 };
