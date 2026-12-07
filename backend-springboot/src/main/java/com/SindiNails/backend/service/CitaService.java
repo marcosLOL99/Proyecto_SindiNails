@@ -290,6 +290,29 @@ public class CitaService {
         return CitaDto.de(repositorioCita.save(cita));
     }
 
+    /** Deshace un cobro equivocado: la cita vuelve a quedar confirmada y sin cobrar. */
+    @Transactional
+    public CitaDto anularCobro(Long citaId) {
+        Cita cita = buscarCita(citaId);
+        if (cita.getCobro() == null) {
+            throw new ReglaDeNegocioException("La cita no está cobrada.");
+        }
+        cita.setCobro(null);
+        cita.setEstado(EstadoCita.CONFIRMADA);
+        return CitaDto.de(repositorioCita.save(cita));
+    }
+
+    /** Deshace un «No vino» marcado por error: la cita vuelve a quedar confirmada. */
+    @Transactional
+    public CitaDto deshacerNoPresentada(Long citaId) {
+        Cita cita = buscarCita(citaId);
+        if (cita.getEstado() != EstadoCita.NO_PRESENTADA) {
+            throw new ReglaDeNegocioException("No está marcado que la clienta no vino.");
+        }
+        cita.setEstado(EstadoCita.CONFIRMADA);
+        return CitaDto.de(repositorioCita.save(cita));
+    }
+
     private Cita buscarCita(Long citaId) {
         return repositorioCita.findById(citaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cita no encontrada con id: " + citaId));

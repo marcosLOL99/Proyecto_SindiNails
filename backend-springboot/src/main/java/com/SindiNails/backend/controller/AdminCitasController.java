@@ -72,6 +72,16 @@ public class AdminCitasController {
         return ResponseEntity.ok(citaService.marcarNoPresentada(id));
     }
 
+    @DeleteMapping("/citas/{id}/cobro")
+    public ResponseEntity<CitaDto> anularCobro(@PathVariable Long id) {
+        return ResponseEntity.ok(citaService.anularCobro(id));
+    }
+
+    @DeleteMapping("/citas/{id}/no-presentada")
+    public ResponseEntity<CitaDto> deshacerNoPresentada(@PathVariable Long id) {
+        return ResponseEntity.ok(citaService.deshacerNoPresentada(id));
+    }
+
     @GetMapping("/stats/citas-semanales")
     public ResponseEntity<List<CitasPorDiaDto>> getCitasSemanales() {
         return ResponseEntity.ok(citaService.getCitasUltimaSemana());

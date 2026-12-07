@@ -17,6 +17,15 @@ public interface RepositorioCita extends JpaRepository<Cita, Long> {
 
     List<Cita> findByClienteIdOrderByFechaHoraInicioDesc(Long clienteId);
 
+    /** Las citas cobradas entre esas dos horas (por la hora del cobro), en el orden en que se cobraron. */
+    @Query("SELECT c FROM Cita c WHERE c.cobro.fechaHora >= :desde AND c.cobro.fechaHora < :hasta ORDER BY c.cobro.fechaHora")
+    List<Cita> findCobradasEntre(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
+
+    /** Las citas que empiezan entre esas dos horas sin cobrar, sin cancelar y sin «No vino», por hora. */
+    @Query("SELECT c FROM Cita c WHERE c.fechaHoraInicio >= :desde AND c.fechaHoraInicio <= :hasta "
+            + "AND c.cobro.importe IS NULL AND c.estado IN ('PENDIENTE', 'CONFIRMADA') ORDER BY c.fechaHoraInicio")
+    List<Cita> findPorCobrar(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
+
     boolean existsByClienteId(Long clienteId);
 
     List<Cita> findAllByOrderByFechaHoraInicioDesc();
