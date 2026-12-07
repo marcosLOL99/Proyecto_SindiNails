@@ -28,6 +28,10 @@ public class ServicioLocal {
     private double precio;
 
     private int duracionEnMinutos;
+    /** Posición dentro de su categoría (de menor a mayor; a igualdad, por id). */
+    private int orden;
+    /** Oculto a las clientas: no sale en el catálogo público ni se puede reservar. El salón sí lo usa. */
+    private boolean oculto;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "tipo_servicio_id")

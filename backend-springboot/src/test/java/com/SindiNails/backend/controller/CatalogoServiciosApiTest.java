@@ -79,7 +79,7 @@ class CatalogoServiciosApiTest {
 
         long id = json.readTree(r.getBody()).get("id").asLong();
         assertThat(resumen(r)).isEqualTo("""
-                201 {"id":%d,"nombre":"Pedicura","descripcion":"Completa","precio":25.5,"duracionEnMinutos":45,"tipoServicio":{"id":%d,"nombre":"Manicura"}}"""
+                201 {"id":%d,"nombre":"Pedicura","descripcion":"Completa","precio":25.5,"duracionEnMinutos":45,"tipoServicio":{"id":%d,"nombre":"Manicura"},"oculto":false}"""
                 .formatted(id, tipo.getId()));
     }
 
@@ -92,7 +92,7 @@ class CatalogoServiciosApiTest {
                 """.formatted(s.getTipoServicio().getId()));
 
         assertThat(resumen(r)).isEqualTo("""
-                200 {"id":%d,"nombre":"Manicura gel","descripcion":"Con gel","precio":30.0,"duracionEnMinutos":75,"tipoServicio":{"id":%d,"nombre":"Manicura"}}"""
+                200 {"id":%d,"nombre":"Manicura gel","descripcion":"Con gel","precio":30.0,"duracionEnMinutos":75,"tipoServicio":{"id":%d,"nombre":"Manicura"},"oculto":false}"""
                 .formatted(s.getId(), s.getTipoServicio().getId()));
     }
 
@@ -148,6 +148,24 @@ class CatalogoServiciosApiTest {
         }
         var guardado = json.readTree(http.getForEntity("/api/servicios/" + s.getId(), String.class).getBody());
         assertThat(guardado.path("nombre").asText()).isEqualTo("Manicura");
+    }
+
+    /** Las columnas son VARCHAR(255): un nombre o una descripción más largos se rechazan con su mensaje, no con un 500. */
+    @Test
+    void el_nombre_y_la_descripcion_de_un_servicio_no_pasan_de_255_caracteres() throws Exception {
+        var tipo = datos.servicio("Base", 30).getTipoServicio();
+
+        var r = comoAdmin(HttpMethod.POST, "/api/admin/servicios", """
+                {"nombre":"%s","descripcion":"%s","precio":20,"duracionEnMinutos":30,"tipoServicioId":%d}
+                """.formatted("a".repeat(256), "b".repeat(256), tipo.getId()));
+        var justo = comoAdmin(HttpMethod.POST, "/api/admin/servicios", """
+                {"nombre":"%s","descripcion":"%s","precio":20,"duracionEnMinutos":30,"tipoServicioId":%d}
+                """.formatted("a".repeat(255), "b".repeat(255), tipo.getId()));
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(json.readTree(r.getBody()).path("message").asText())
+                .isEqualTo("La descripción no puede pasar de 255 caracteres. El nombre no puede pasar de 255 caracteres.");
+        assertThat(justo.getStatusCode()).isEqualTo(HttpStatus.CREATED);
     }
 
     @Test

@@ -45,9 +45,13 @@ public class CitaService {
 
     private static final int DIAS_DE_LA_REJILLA = 42;
 
+    /** Reserva de una clienta: como la del salón, pero no con un servicio oculto (Fase 9). */
     @Transactional
     public CitaDto createCita(CreateCitaDto createCitaDto, Usuario cliente) {
         Trabajador trabajador = bloquearTrabajadora(createCitaDto.getIdTrabajador());
+        if (repositorioServicios.findById(createCitaDto.getIdServicio()).map(ServicioLocal::isOculto).orElse(false)) {
+            throw new ReglaDeNegocioException("Este servicio no se puede reservar.");
+        }
         return crearCita(createCitaDto, cliente, trabajador);
     }
 
