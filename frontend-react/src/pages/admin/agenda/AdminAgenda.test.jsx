@@ -16,6 +16,7 @@ const ana = { id: 2, nombre: "Ana", apellidos: "Ruiz", email: null, telefono: "6
 const manos = { id: 1, nombre: "Manos" };
 const semipermanente = { id: 10, nombre: "Semipermanente", precio: 20, duracionEnMinutos: 45, tipoServicio: manos };
 const pedicura = { id: 11, nombre: "Pedicura completa", precio: 30, duracionEnMinutos: 60, tipoServicio: { id: 2, nombre: "Pies" } };
+const retirarGel = { id: 12, nombre: "Retirar gel", precio: 5, duracionEnMinutos: 15, tipoServicio: manos, oculto: true };
 
 const cita = (id, inicio, fin, cliente, servicio, trabajador, estado = "CONFIRMADA") => ({
   id,
@@ -54,7 +55,8 @@ const server = setupServer(
     });
   }),
   http.get("*/api/admin/clientes", () => HttpResponse.json([laura, ana])),
-  http.get("*/api/servicios", () => HttpResponse.json([semipermanente, pedicura])),
+  // El panel ve también los servicios ocultos a las clientas.
+  http.get("*/api/admin/servicios", () => HttpResponse.json([semipermanente, pedicura, retirarGel])),
   http.get("*/api/citas/disponibilidad", () => HttpResponse.json(["10:45", "11:00", "11:15"])),
   // Para mover: sin contar la propia cita, así que sale su hora (las 10:00).
   http.get("*/api/admin/citas/:id/horas-libres", ({ params }) =>
@@ -335,6 +337,16 @@ describe("Crear una cita", () => {
     return screen.findByRole("dialog", { name: "Nueva cita" });
   };
 
+  it("el salón puede dar cita con un servicio oculto a las clientas, que sale marcado", async () => {
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+
+    await usuaria.click(within(dialogo).getByLabelText("Servicio"));
+
+    expect(await screen.findByRole("option", { name: "Retirar gel (oculto), 15 min, 5 €" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Semipermanente, 45 min, 20 €" })).toBeInTheDocument();
+  });
+
   it("encuentra a la clienta por su teléfono aunque se escriba con espacios", async () => {
     const { usuaria } = abrirAgenda();
     const dialogo = await abrirHuecoDeSindi(usuaria);
@@ -390,7 +402,7 @@ describe("Crear una cita", () => {
   });
 
   it("si no cargan los servicios, lo dice", async () => {
-    server.use(http.get("*/api/servicios", () => HttpResponse.json({ message: "Fallo" }, { status: 500 })));
+    server.use(http.get("*/api/admin/servicios", () => HttpResponse.json({ message: "Fallo" }, { status: 500 })));
     const { usuaria } = abrirAgenda();
     const dialogo = await abrirHuecoDeSindi(usuaria);
 

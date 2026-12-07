@@ -12,7 +12,7 @@ import AdminLayout from "../pages/admin/AdminLayout.jsx";
 import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
 import AdminAgenda from "../pages/admin/agenda/AdminAgenda.jsx";
 import AdminCaja from "../pages/admin/caja/AdminCaja.jsx";
-import AdminGestionServicios from "../pages/admin/AdminGestionServicios.jsx";
+import AdminServicios from "../pages/admin/servicios/AdminServicios.jsx";
 import AdminGestionTrabajadores from "../pages/admin/AdminGestionTrabajadores.jsx";
 import AdminClientas from "../pages/admin/clientas/AdminClientas.jsx";
 import FichaDeClienta from "../pages/admin/clientas/FichaDeClienta.jsx";
@@ -43,7 +43,7 @@ export const abrirPanelAdmin = (ruta) => {
               { path: "agenda", element: <AdminAgenda /> },
               { path: "caja", element: <AdminCaja /> },
               { path: "citas", element: <Navigate to="/admin/agenda" replace /> },
-              { path: "servicios", element: <AdminGestionServicios /> },
+              { path: "servicios", element: <AdminServicios /> },
               { path: "trabajadores", element: <AdminGestionTrabajadores /> },
               { path: "clientes", element: <AdminClientas /> },
               { path: "clientes/:id", element: <FichaDeClienta /> },

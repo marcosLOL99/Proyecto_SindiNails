@@ -294,7 +294,8 @@ export default function FormularioDeCita({ cita, inicial, trabajadoras, onCerrar
                         <SelectLabel>{tipo}</SelectLabel>
                         {lista.map((s) => (
                           <SelectItem key={s.id} value={String(s.id)}>
-                            {s.nombre}, {s.duracionEnMinutos} min, {formatearPrecio(s.precio)}
+                            {s.nombre}
+                            {s.oculto && " (oculto)"}, {s.duracionEnMinutos} min, {formatearPrecio(s.precio)}
                           </SelectItem>
                         ))}
                       </SelectGroup>
