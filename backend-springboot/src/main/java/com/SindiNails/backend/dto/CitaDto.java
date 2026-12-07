@@ -44,6 +44,7 @@ public class CitaDto {
                 .nombre(cita.getCliente().getNombre())
                 .apellidos(cita.getCliente().getApellidos())
                 .email(cita.getCliente().getEmail())
+                .telefono(cita.getCliente().getTelefono())
                 .build();
 
         return CitaDto.builder()

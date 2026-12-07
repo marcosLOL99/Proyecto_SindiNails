@@ -205,6 +205,23 @@ public class CitaService {
         repositorioCita.deleteById(citaId);
     }
 
+    /** El salón cancela (la clienta ha llamado): sin la regla de las 12 horas, pero no una cita ya empezada o cobrada. */
+    @Transactional
+    public CitaDto cancelarDesdeElSalon(Long citaId) {
+        Cita cita = buscarCita(citaId);
+        if (cita.getEstado() == EstadoCita.CANCELADA) {
+            throw new ReglaDeNegocioException("La cita ya está cancelada.");
+        }
+        if (cita.getCobro() != null) {
+            throw new ReglaDeNegocioException("La cita ya está cobrada.");
+        }
+        if (!cita.getFechaHoraInicio().isAfter(LocalDateTime.now(clock))) {
+            throw new ReglaDeNegocioException("No se puede cancelar una cita que ya ha empezado.");
+        }
+        cita.setEstado(EstadoCita.CANCELADA);
+        return CitaDto.de(repositorioCita.save(cita));
+    }
+
     @Transactional
     public void cancelarCita(Long citaId, Usuario cliente) {
         Cita cita = buscarCita(citaId);

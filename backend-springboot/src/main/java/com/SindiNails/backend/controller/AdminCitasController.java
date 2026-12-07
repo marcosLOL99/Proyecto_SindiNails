@@ -49,6 +49,12 @@ public class AdminCitasController {
         return ResponseEntity.ok(citaService.cobrar(id, cobro));
     }
 
+    /** Cancela desde el salón, sin la regla de las 12 horas: la cita queda en el historial. */
+    @PatchMapping("/citas/{id}/cancelar")
+    public ResponseEntity<CitaDto> cancelarDesdeElSalon(@PathVariable Long id) {
+        return ResponseEntity.ok(citaService.cancelarDesdeElSalon(id));
+    }
+
     @PatchMapping("/citas/{id}/no-presentada")
     public ResponseEntity<CitaDto> marcarNoPresentada(@PathVariable Long id) {
         return ResponseEntity.ok(citaService.marcarNoPresentada(id));
