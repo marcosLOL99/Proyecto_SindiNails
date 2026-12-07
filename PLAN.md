@@ -64,10 +64,11 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
   - Estado nuevo de la cita «No se presentó» (`PATCH /api/admin/citas/{id}/no-presentada`).
   - Cobro de una cita (`POST /api/admin/citas/{id}/cobro`): importe, método de pago (efectivo, tarjeta, Bizum) y cuándo.
   - Notas internas de la clienta (`ClientaAdminDto`), que nunca salen por `/api/users/me`.
-- [ ] 8.3 Agenda (backend: citas, turnos y ausencias de un rango de fechas en una sola consulta):
-  - Vista de día con una columna por trabajadora y vista de semana; en el móvil, un día y una trabajadora a la vez.
-  - Se ven los turnos, las ausencias y los cierres del salón; los huecos libres se distinguen.
-  - Crear una cita pulsando un hueco (con una clienta existente o una nueva sin cuenta), moverla y cancelarla, con las reglas de `CitaService`.
+- [x] 8.3 Agenda (`/admin/agenda`; backend `GET /api/admin/agenda` y `PATCH /api/admin/citas/{id}/cancelar`; la antigua página de citas ya no existe):
+  - Vista de día con una columna por trabajadora y vista de semana de una trabajadora; en el móvil, un día y una trabajadora a la vez, y la semana en lista.
+  - Se ven los turnos, las ausencias y los cierres del salón; cada tramo libre es un botón.
+  - Crear una cita pulsando un hueco (con una clienta existente o una nueva sin cuenta), moverla y cancelarla desde el salón, con las reglas de `CitaService`.
+  - Pendiente: al mover una cita no se ofrecen las horas que se solapan con ella misma (el cálculo de huecos la cuenta como ocupada). Se resuelve en la 8.4, con el detalle de la cita.
 - [ ] 8.4 Detalle de la cita y cobro: confirmar, completar y cobrar, marcar «No se presentó» o cancelar; la caja del día (lo cobrado por método de pago).
 - [ ] 8.5 Clientas: lista con búsqueda (nombre, teléfono, email), alta sin cuenta y ficha con su historial, lo que ha gastado, la última visita, las citas canceladas y no presentadas, y las notas internas.
 - [ ] 8.6 Cierre de fase.
