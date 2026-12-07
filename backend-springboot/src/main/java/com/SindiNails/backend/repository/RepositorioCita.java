@@ -17,6 +17,25 @@ public interface RepositorioCita extends JpaRepository<Cita, Long> {
 
     List<Cita> findByClienteIdOrderByFechaHoraInicioDesc(Long clienteId);
 
+    /** La última visita (el comienzo de la última cita completada y ya empezada) de cada clienta que ha venido: [id, fecha]. */
+    @Query("SELECT c.cliente.id, MAX(c.fechaHoraInicio) FROM Cita c WHERE c.estado = 'COMPLETADA' "
+            + "AND c.fechaHoraInicio <= :ahora GROUP BY c.cliente.id")
+    List<Object[]> findUltimasVisitas(@Param("ahora") LocalDateTime ahora);
+
+    /** Las citas cobradas entre esas dos horas (por la hora del cobro), en el orden en que se cobraron. */
+    @Query("SELECT c FROM Cita c WHERE c.cobro.fechaHora >= :desde AND c.cobro.fechaHora < :hasta ORDER BY c.cobro.fechaHora")
+    List<Cita> findCobradasEntre(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
+
+    /**
+     * Las citas sin cobrar, sin cancelar y sin «No vino» que empiezan desde {@code desde} (incluida) hasta
+     * {@code fin} (sin incluir) y no después de {@code ahora}, por hora.
+     */
+    @Query("SELECT c FROM Cita c WHERE c.fechaHoraInicio >= :desde AND c.fechaHoraInicio < :fin "
+            + "AND c.fechaHoraInicio <= :ahora "
+            + "AND c.cobro.importe IS NULL AND c.estado IN ('PENDIENTE', 'CONFIRMADA') ORDER BY c.fechaHoraInicio")
+    List<Cita> findPorCobrar(@Param("desde") LocalDateTime desde, @Param("fin") LocalDateTime fin,
+                             @Param("ahora") LocalDateTime ahora);
+
     boolean existsByClienteId(Long clienteId);
 
     List<Cita> findAllByOrderByFechaHoraInicioDesc();

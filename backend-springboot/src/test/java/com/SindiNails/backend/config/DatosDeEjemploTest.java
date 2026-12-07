@@ -56,7 +56,23 @@ class DatosDeEjemploTest {
         var clientas = get("/api/admin/clientes", token);
 
         assertThat(clientas.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(campo(clientas, "email")).containsExactlyInAnyOrder("laura@sindinails.local", "marta@sindinails.local");
+        assertThat(campo(clientas, "nombre")).containsExactlyInAnyOrder("Laura", "Marta", "Rocío");
+    }
+
+    /** Lo nuevo del panel (Fase 8): una clienta sin cuenta con notas, una cita cobrada y una a la que no vinieron. */
+    @Test
+    void hay_una_clienta_sin_cuenta_una_cita_cobrada_y_otra_a_la_que_no_vinieron() throws Exception {
+        String token = login("admin@sindinails.local");
+
+        JsonNode rocio = StreamSupport.stream(json.readTree(get("/api/admin/clientes", token).getBody()).spliterator(), false)
+                .filter(n -> n.path("nombre").asText().equals("Rocío")).findFirst().orElseThrow();
+        assertThat(rocio.path("tieneCuenta").asBoolean()).isFalse();
+        assertThat(rocio.path("notas").asText()).contains("látex");
+
+        var citas = get("/api/admin/citas", token);
+        assertThat(campo(citas, "estado")).contains("NO_PRESENTADA");
+        assertThat(StreamSupport.stream(json.readTree(citas.getBody()).spliterator(), false))
+                .anyMatch(c -> c.path("cobro").path("metodoPago").asText().equals("EFECTIVO"));
     }
 
     @Test

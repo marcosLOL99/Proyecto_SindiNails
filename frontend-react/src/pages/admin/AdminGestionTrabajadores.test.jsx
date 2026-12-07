@@ -206,7 +206,7 @@ describe("Panel: trabajadoras", () => {
       await screen.findByText("Selecciona un trabajador para ver sus ausencias."),
     ).toBeInTheDocument();
 
-    await usuaria.click(screen.getByText("Sindi García"));
+    await usuaria.click(within(screen.getByRole("main")).getByText("Sindi García"));
     expect(await screen.findByText("Ausencias de Sindi")).toBeInTheDocument();
     expect(await screen.findByText("Vacaciones")).toBeInTheDocument();
     expect(screen.getByText("Desde: 20/1/30, 9:00")).toBeInTheDocument();
@@ -221,7 +221,7 @@ describe("Panel: trabajadoras", () => {
   it("si no se pueden cargar las ausencias de otra trabajadora, no se quedan las de la anterior", async () => {
     const usuaria = userEvent.setup();
     abrirPanelAdmin("/admin/trabajadores");
-    await usuaria.click(await screen.findByText("Sindi García"));
+    await usuaria.click(await within(await screen.findByRole("main")).findByText("Sindi García"));
     await screen.findByText("Vacaciones");
 
     server.use(
@@ -249,7 +249,7 @@ describe("Panel: trabajadoras", () => {
     const usuaria = userEvent.setup();
     abrirPanelAdmin("/admin/trabajadores");
 
-    await usuaria.click(await screen.findByText("Sindi García"));
+    await usuaria.click(await within(await screen.findByRole("main")).findByText("Sindi García"));
     await usuaria.click(screen.getByText("Marta López"));
     expect(await screen.findByText("Ausencias de Marta")).toBeInTheDocument();
     soltarLasDeSindi();
@@ -377,7 +377,7 @@ describe("Panel: trabajadoras", () => {
   it("borra una ausencia tras confirmarlo", async () => {
     const usuaria = userEvent.setup();
     abrirPanelAdmin("/admin/trabajadores");
-    await usuaria.click(await screen.findByText("Sindi García"));
+    await usuaria.click(await within(await screen.findByRole("main")).findByText("Sindi García"));
     await screen.findByText("Vacaciones");
 
     await usuaria.click(screen.getByRole("button", { name: "Eliminar ausencia Vacaciones" }));

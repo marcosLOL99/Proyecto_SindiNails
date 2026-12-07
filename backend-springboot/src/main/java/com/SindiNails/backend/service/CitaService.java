@@ -74,7 +74,7 @@ public class CitaService {
             // La clienta o el servicio se han borrado mientras se reservaba (la trabajadora está bloqueada).
             throw new ReglaDeNegocioException("No se ha podido guardar la cita: la clienta o el servicio ya no existen.");
         }
-        return convertToDto(citaGuardada);
+        return CitaDto.de(citaGuardada);
     }
 
     @Transactional
@@ -90,8 +90,7 @@ public class CitaService {
     @Transactional
     public CitaDto updateCita(Long citaId, CreateCitaDto updateCitaDto) {
         Trabajador trabajador = bloquearTrabajadora(updateCitaDto.getIdTrabajador());
-        Cita citaExistente = repositorioCita.findById(citaId)
-                .orElseThrow(() -> new ResourceNotFoundException("Cita no encontrada con id: " + citaId));
+        Cita citaExistente = buscarCita(citaId);
         if (citaExistente.getEstado() == EstadoCita.CANCELADA) {
             throw new ReglaDeNegocioException("No se puede modificar una cita cancelada.");
         }
@@ -121,7 +120,7 @@ public class CitaService {
         citaExistente.setFechaHoraFin(reserva.fin());
 
         Cita citaActualizada = repositorioCita.save(citaExistente);
-        return convertToDto(citaActualizada);
+        return CitaDto.de(citaActualizada);
     }
 
     /** El servicio pedido y la franja que ocupa la cita: empieza a la hora pedida y dura lo que el servicio. */
@@ -206,10 +205,26 @@ public class CitaService {
         repositorioCita.deleteById(citaId);
     }
 
+    /** El salón cancela (la clienta ha llamado): sin la regla de las 12 horas, pero no una cita ya empezada o cobrada. */
+    @Transactional
+    public CitaDto cancelarDesdeElSalon(Long citaId) {
+        Cita cita = buscarCita(citaId);
+        if (cita.getEstado() == EstadoCita.CANCELADA) {
+            throw new ReglaDeNegocioException("La cita ya está cancelada.");
+        }
+        if (cita.getCobro() != null) {
+            throw new ReglaDeNegocioException("La cita ya está cobrada.");
+        }
+        if (!cita.getFechaHoraInicio().isAfter(LocalDateTime.now(clock))) {
+            throw new ReglaDeNegocioException("No se puede cancelar una cita que ya ha empezado.");
+        }
+        cita.setEstado(EstadoCita.CANCELADA);
+        return CitaDto.de(repositorioCita.save(cita));
+    }
+
     @Transactional
     public void cancelarCita(Long citaId, Usuario cliente) {
-        Cita cita = repositorioCita.findById(citaId)
-                .orElseThrow(() -> new ResourceNotFoundException("Cita no encontrada con id: " + citaId));
+        Cita cita = buscarCita(citaId);
 
         // 1. Solo la dueña: a cualquier otra se le responde como si la cita no existiera (no revela qué ids existen)
         if (!cita.getCliente().getId().equals(cliente.getId())) {
@@ -218,6 +233,9 @@ public class CitaService {
 
         if (cita.getEstado() == EstadoCita.CANCELADA) {
             throw new ReglaDeNegocioException("La cita ya está cancelada.");
+        }
+        if (cita.getCobro() != null) {
+            throw new ReglaDeNegocioException("La cita ya está cobrada.");
         }
 
         LocalDateTime ahora = LocalDateTime.now(clock);
@@ -236,21 +254,98 @@ public class CitaService {
         repositorioCita.save(cita);
     }
 
+    /** Cobra la cita y la da por completada. Puede cobrarse antes de que empiece, pero no dos veces. */
+    @Transactional
+    public CitaDto cobrar(Long citaId, CobrarCitaDto datos) {
+        Cita cita = buscarCita(citaId);
+        if (cita.getEstado() == EstadoCita.CANCELADA) {
+            throw new ReglaDeNegocioException("No se puede cobrar una cita cancelada.");
+        }
+        if (cita.getEstado() == EstadoCita.NO_PRESENTADA) {
+            throw new ReglaDeNegocioException("No se puede cobrar una cita a la que la clienta no vino.");
+        }
+        if (cita.getCobro() != null) {
+            throw new ReglaDeNegocioException("La cita ya está cobrada.");
+        }
+        cita.setCobro(new Cobro(datos.getImporte(), datos.getMetodoPago(), LocalDateTime.now(clock)));
+        cita.setEstado(EstadoCita.COMPLETADA);
+        return CitaDto.de(repositorioCita.save(cita));
+    }
+
+    /** La clienta no vino: solo se marca cuando la cita ya ha empezado, y nunca en una cancelada o cobrada. */
+    @Transactional
+    public CitaDto marcarNoPresentada(Long citaId) {
+        Cita cita = buscarCita(citaId);
+        if (cita.getEstado() == EstadoCita.CANCELADA) {
+            throw new ReglaDeNegocioException("La cita está cancelada.");
+        }
+        if (cita.getCobro() != null) {
+            throw new ReglaDeNegocioException("La cita ya está cobrada.");
+        }
+        if (cita.getEstado() == EstadoCita.NO_PRESENTADA) {
+            throw new ReglaDeNegocioException("Ya está marcado que la clienta no vino.");
+        }
+        if (cita.getFechaHoraInicio().isAfter(LocalDateTime.now(clock))) {
+            throw new ReglaDeNegocioException(
+                    "Solo se puede marcar que la clienta no vino cuando la cita ya ha empezado.");
+        }
+        cita.setEstado(EstadoCita.NO_PRESENTADA);
+        return CitaDto.de(repositorioCita.save(cita));
+    }
+
+    /** Deshace un cobro equivocado: la cita vuelve a quedar confirmada y sin cobrar. */
+    @Transactional
+    public CitaDto anularCobro(Long citaId) {
+        Cita cita = buscarCita(citaId);
+        if (cita.getCobro() == null) {
+            throw new ReglaDeNegocioException("La cita no está cobrada.");
+        }
+        cita.setCobro(null);
+        cita.setEstado(EstadoCita.CONFIRMADA);
+        return CitaDto.de(repositorioCita.save(cita));
+    }
+
+    /** Deshace un «No vino» marcado por error: la cita vuelve a quedar confirmada. */
+    @Transactional
+    public CitaDto deshacerNoPresentada(Long citaId) {
+        Cita cita = buscarCita(citaId);
+        if (cita.getEstado() != EstadoCita.NO_PRESENTADA) {
+            throw new ReglaDeNegocioException("No está marcado que la clienta no vino.");
+        }
+        cita.setEstado(EstadoCita.CONFIRMADA);
+        return CitaDto.de(repositorioCita.save(cita));
+    }
+
+    private Cita buscarCita(Long citaId) {
+        return repositorioCita.findById(citaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cita no encontrada con id: " + citaId));
+    }
+
     public List<CitaDto> getMisCitas(Usuario cliente) {
         List<Cita> citas = repositorioCita.findByClienteIdOrderByFechaHoraInicioDesc(cliente.getId());
         return citas.stream()
-                .map(this::convertToDto)
+                .map(CitaDto::de)
                 .collect(Collectors.toList());
     }
 
     public List<CitaDto> getAllCitas() {
         List<Cita> citas = repositorioCita.findAllByOrderByFechaHoraInicioDesc();
         return citas.stream()
-                .map(this::convertToDto)
+                .map(CitaDto::de)
                 .collect(Collectors.toList());
     }
 
     public List<String> getHorariosDisponibles(Long trabajadorId, Long servicioId, LocalDate fecha) {
+        return horasLibres(trabajadorId, servicioId, fecha, null);
+    }
+
+    /** Las horas libres para mover una cita: como las de la reserva, pero la cita no se solapa consigo misma. */
+    public List<String> getHorasParaMover(Long citaId, Long trabajadorId, Long servicioId, LocalDate fecha) {
+        buscarCita(citaId);
+        return horasLibres(trabajadorId, servicioId, fecha, citaId);
+    }
+
+    private List<String> horasLibres(Long trabajadorId, Long servicioId, LocalDate fecha, Long citaQueSeMueve) {
         validarAnio(fecha.getYear());
         Trabajador trabajador = repositorioTrabajador.findById(trabajadorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId));
@@ -260,7 +355,9 @@ public class CitaService {
         LocalDateTime finDelDia = fecha.plusDays(1).atStartOfDay();
         AgendaDelDia agenda = new AgendaDelDia(fecha, trabajador.isActivo(),
                 turnoRepository.findByTrabajadorIdAndFechaOrderByHoraInicioAsc(trabajadorId, fecha),
-                citasSinCancelar(trabajadorId, inicioDelDia, finDelDia),
+                citasSinCancelar(trabajadorId, inicioDelDia, finDelDia).stream()
+                        .filter(cita -> !cita.getId().equals(citaQueSeMueve))
+                        .toList(),
                 bloqueos(trabajadorId, inicioDelDia, finDelDia), LocalDateTime.now(clock));
         return agenda.huecos(servicio.getDuracionEnMinutos()).stream()
                 .map(hora -> hora.format(DateTimeFormatter.ofPattern("HH:mm")))
@@ -338,35 +435,4 @@ public class CitaService {
                         }));
     }
 
-    private CitaDto convertToDto(Cita cita) {
-        ServicioResumenDto servicioDto = ServicioResumenDto.builder()
-                .id(cita.getServicio().getId())
-                .nombre(cita.getServicio().getNombre())
-                .precio(cita.getServicio().getPrecio())
-                .duracionEnMinutos(cita.getServicio().getDuracionEnMinutos())
-                .build();
-
-        TrabajadorDto trabajadorDto = TrabajadorDto.builder()
-                .id(cita.getTrabajador().getId())
-                .nombre(cita.getTrabajador().getNombre())
-                .apellidos(cita.getTrabajador().getApellidos())
-                .build();
-
-        UsuarioResumenDto clienteDto = UsuarioResumenDto.builder()
-                .id(cita.getCliente().getId())
-                .nombre(cita.getCliente().getNombre())
-                .apellidos(cita.getCliente().getApellidos())
-                .email(cita.getCliente().getEmail())
-                .build();
-
-        return CitaDto.builder()
-                .id(cita.getId())
-                .fechaHoraInicio(cita.getFechaHoraInicio())
-                .fechaHoraFin(cita.getFechaHoraFin())
-                .estado(cita.getEstado())
-                .servicio(servicioDto)
-                .trabajador(trabajadorDto)
-                .cliente(clienteDto)
-                .build();
-    }
 }

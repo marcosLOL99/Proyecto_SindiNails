@@ -24,19 +24,24 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
 
+    /**
+     * Crea la cuenta. Si el salón ya tenía una ficha sin cuenta con ese email (una clienta que pidió
+     * cita por teléfono), la completa en vez de crear otra: así conserva su historial y sus citas.
+     */
     public AuthResponseDto register(RegistroDto request) {
-        if (repositorioUsuario.findByEmail(request.getEmail()).isPresent()) {
+        var existente = repositorioUsuario.findByEmail(request.getEmail());
+        boolean esFichaSinCuenta = existente
+                .filter(u -> u.getPassword() == null && u.getRole() == Role.USER)
+                .isPresent();
+        if (existente.isPresent() && !esFichaSinCuenta) {
             throw new ReglaDeNegocioException("El email ya está en uso.");
         }
 
-        var user = Usuario.builder()
-                .password(passwordEncoder.encode(request.getPassword()))
-                .nombre(request.getNombre())
-                .apellidos(request.getApellidos())
-                .email(request.getEmail())
-                .telefono(request.getTelefono())
-                .role(Role.USER)
-                .build();
+        var user = existente.orElseGet(() -> Usuario.builder().email(request.getEmail()).role(Role.USER).build());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setNombre(request.getNombre());
+        user.setApellidos(request.getApellidos());
+        user.setTelefono(request.getTelefono());
         try {
             repositorioUsuario.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {

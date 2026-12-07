@@ -4,5 +4,7 @@ public enum EstadoCita {
     PENDIENTE,
     CONFIRMADA,
     CANCELADA,
-    COMPLETADA
+    COMPLETADA,
+    /** La clienta no vino (lo marca el salón cuando la cita ya ha empezado). */
+    NO_PRESENTADA
 }

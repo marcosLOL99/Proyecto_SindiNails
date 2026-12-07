@@ -58,7 +58,7 @@ public class PeriodoNoDisponibleService {
         validarSinCitasDentro(periodo);
 
         PeriodoNoDisponible savedPeriodo = periodoNoDisponibleRepository.save(periodo);
-        return toDto(savedPeriodo);
+        return BloqueoDto.de(savedPeriodo);
     }
 
     public List<BloqueoDto> getBloqueosPorTrabajador(Long trabajadorId) {
@@ -66,13 +66,13 @@ public class PeriodoNoDisponibleService {
             throw new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId);
         }
         return periodoNoDisponibleRepository.findByTrabajadorIdOrderByFechaHoraInicioAsc(trabajadorId).stream()
-                .map(this::toDto)
+                .map(BloqueoDto::de)
                 .collect(Collectors.toList());
     }
 
     public List<BloqueoDto> getBloqueosGlobales() {
         return periodoNoDisponibleRepository.findByTipoOrderByFechaHoraInicioAsc(TipoBloqueo.GLOBAL).stream()
-                .map(this::toDto)
+                .map(BloqueoDto::de)
                 .collect(Collectors.toList());
     }
 
@@ -98,17 +98,5 @@ public class PeriodoNoDisponibleService {
         }
     }
 
-    private BloqueoDto toDto(PeriodoNoDisponible periodo) {
-        BloqueoDto dto = new BloqueoDto();
-        dto.setId(periodo.getId());
-        dto.setFechaHoraInicio(periodo.getFechaHoraInicio());
-        dto.setFechaHoraFin(periodo.getFechaHoraFin());
-        dto.setMotivo(periodo.getMotivo());
-        dto.setTipo(periodo.getTipo());
-        if (periodo.getTrabajador() != null) {
-            dto.setTrabajadorId(periodo.getTrabajador().getId());
-        }
-        return dto;
-    }
 }
 

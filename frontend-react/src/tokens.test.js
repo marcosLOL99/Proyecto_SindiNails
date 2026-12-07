@@ -48,6 +48,11 @@ describe("tokens de color", () => {
     // Pie de página: fondo de tinta.
     ["background", "foreground"],
     ["secondary", "foreground"],
+    // Menú del panel de administración.
+    ["panel-foreground", "panel"],
+    ["panel-muted-foreground", "panel"],
+    ["panel-foreground", "panel-accent"],
+    ["panel-muted-foreground", "panel-accent"],
   ])("el texto %s sobre %s tiene un contraste de al menos 4,5:1", (texto, fondo) => {
     expect(contraste(texto, fondo)).toBeGreaterThanOrEqual(4.5);
   });
@@ -57,6 +62,8 @@ describe("tokens de color", () => {
     ["ring", "background"],
     ["trazo", "background"],
     ["destello", "foreground"], // foco de los enlaces del pie
+    ["destello", "panel"], // foco y sección elegida en el menú del panel
+    ["destello", "panel-accent"],
   ])("el elemento gráfico %s sobre %s tiene un contraste de al menos 3:1", (grafico, fondo) => {
     expect(contraste(grafico, fondo)).toBeGreaterThanOrEqual(3);
   });

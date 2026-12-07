@@ -2,6 +2,7 @@ package com.SindiNails.backend.model;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -48,4 +49,8 @@ public class Cita {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "servicio_id", nullable = false)
     private ServicioLocal servicio;
+
+    /** Nulo mientras no se ha cobrado (Hibernate lo carga nulo si sus tres columnas lo son). */
+    @Embedded
+    private Cobro cobro;
 }

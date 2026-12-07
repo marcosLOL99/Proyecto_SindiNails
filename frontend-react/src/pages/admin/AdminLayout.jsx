@@ -1,53 +1,174 @@
-import { NavLink, Outlet } from 'react-router-dom';
-import { LayoutDashboard, Calendar, Hammer, Users, UserCircle, Clock } from 'lucide-react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { CalendarDays, Clock, Contact, Ellipsis, Globe, LogOut, ReceiptEuro, Sparkles, Sun, Users } from 'lucide-react';
 
-const navLinks = [
-  { to: '/admin', text: 'Dashboard', icon: <LayoutDashboard size={20} /> },
-  { to: '/admin/citas', text: 'Gestionar Citas', icon: <Calendar size={20} /> },
-  { to: '/admin/servicios', text: 'Gestionar Servicios', icon: <Hammer size={20} /> },
-  { to: '/admin/trabajadores', text: 'Gestionar Trabajadores', icon: <Users size={20} /> },
-  { to: '/admin/turnos', text: 'Gestionar Turnos', icon: <Clock size={20} /> },
-  { to: '/admin/clientes', text: 'Gestionar Clientes', icon: <UserCircle size={20} /> },
+import { useAuth } from '@/context/useAuth';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
+import logo from '@/assets/SindiNailsLogoSinFondo.PNG';
+
+// Estructura del panel (dirección "Trazo", ver DISENO.md): menú de tinta con el logo y el
+// contenido sobre el fondo claro. En el móvil, el menú es una barra inferior con las secciones
+// de cada día y "Más"; en la tablet, una columna de iconos; en el ordenador, la columna entera.
+// Mientras se construyen las páginas nuevas (Fases 8 y 9), cada sección lleva a la actual.
+const secciones = [
+  { nombre: 'Hoy', ruta: '/admin', Icono: Sun, deCadaDia: true },
+  { nombre: 'Agenda', ruta: '/admin/agenda', Icono: CalendarDays, deCadaDia: true },
+  { nombre: 'Caja', ruta: '/admin/caja', Icono: ReceiptEuro, deCadaDia: true },
+  { nombre: 'Clientas', ruta: '/admin/clientes', Icono: Users, deCadaDia: true },
+  { nombre: 'Servicios', ruta: '/admin/servicios', Icono: Sparkles },
+  { nombre: 'Equipo', ruta: '/admin/trabajadores', Icono: Contact },
+  { nombre: 'Turnos y ausencias', ruta: '/admin/turnos', Icono: Clock },
 ];
 
-const AdminLayout = () => {
+// El foco, en turquesa: el violeta de siempre no se ve sobre la tinta.
+const focoSobreTinta = 'focus-visible:outline-destello';
+
+// Móvil: icono y nombre en columna, la sección elegida con el trazo turquesa arriba.
+// Tablet: igual, en la columna, con el trazo a la izquierda. Ordenador: en fila.
+const enlaceDelMenu = ({ isActive }) =>
+  cn(
+    'relative flex h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold text-panel-muted transition-colors hover:text-panel-foreground',
+    'md:h-auto md:py-3 md:hover:bg-panel-accent lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-6 lg:text-base',
+    focoSobreTinta,
+    "before:absolute before:rounded-full before:bg-destello before:content-['']",
+    'before:inset-x-5 before:top-0 before:h-0.5 md:before:inset-x-auto md:before:inset-y-2 md:before:left-0 md:before:h-auto md:before:w-0.5',
+    isActive ? 'text-panel-foreground md:bg-panel-accent' : 'before:hidden',
+  );
+
+const accionDelPie = cn(
+  'flex w-full flex-col items-center gap-1 rounded-md py-2 text-xs font-semibold text-panel-muted transition-colors hover:bg-panel-accent hover:text-panel-foreground',
+  'lg:min-h-11 lg:flex-row lg:gap-3 lg:px-4 lg:text-base',
+  focoSobreTinta,
+);
+
+const elementoDeMas = 'min-h-11 cursor-pointer text-base';
+
+export default function AdminLayout() {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const nombreCompleto = [user?.nombre, user?.apellidos].filter(Boolean).join(' ');
+
+  // Primero se sale de la web: si se cerrara antes la sesión, AdminRoute llevaría al login.
+  const cerrarSesion = async () => {
+    await navigate('/');
+    logout();
+  };
+
   return (
-    <div className="flex min-h-screen bg-gray-100">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white shadow-md flex-shrink-0">
-        <div className="p-4">
-          <h2 className="text-xl font-bold text-cyan-700">Panel Admin</h2>
-        </div>
-        <nav className="mt-4">
-          <ul>
-            {navLinks.map((link) => (
-              <li key={link.to}>
-                <NavLink
-                  to={link.to}
-                  end={link.to === '/admin'}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-cyan-50 hover:text-cyan-600 transition-colors ${
-                      isActive ? 'bg-cyan-100 text-cyan-700 font-semibold border-r-4 border-cyan-500' : ''
-                    }`
-                  }
-                >
-                  {link.icon}
-                  <span>{link.text}</span>
+    <div className="min-h-dvh md:flex">
+      <aside className="bg-panel text-panel-foreground md:sticky md:top-0 md:flex md:h-dvh md:w-24 md:shrink-0 md:flex-col lg:w-64">
+        <Link
+          to="/admin"
+          className={cn('flex justify-center rounded-md px-4 md:px-2 md:pt-4 lg:px-6 lg:pt-6', focoSobreTinta)}
+        >
+          {/* El PNG es cuadrado y el dibujo ocupa la franja central: se recorta arriba y abajo. */}
+          <img
+            src={logo}
+            alt="Sindi Nails Beauty Studio"
+            className="aspect-[2.2] h-14 w-auto object-cover md:h-auto md:w-full"
+          />
+        </Link>
+
+        <nav
+          aria-label="Panel de administración"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-panel-accent bg-panel pb-[env(safe-area-inset-bottom)] md:static md:mt-6 md:flex-1 md:overflow-y-auto md:border-0 md:pb-0"
+        >
+          <ul className="flex md:flex-col">
+            {secciones.map(({ nombre, ruta, Icono, deCadaDia }) => (
+              <li key={ruta} className={cn('flex-1 md:flex-none', !deCadaDia && 'hidden md:block')}>
+                <NavLink to={ruta} end={ruta === '/admin'} className={enlaceDelMenu}>
+                  {({ isActive }) => (
+                    <>
+                      <Icono aria-hidden="true" className="size-5 shrink-0" />
+                      <span className="text-center lg:text-left">{nombre}</span>
+                      {isActive && (
+                        <span aria-hidden="true" className="ml-auto hidden text-destello lg:inline">
+                          ✦
+                        </span>
+                      )}
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}
+            <li className="flex-1 md:hidden">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={cn(enlaceDelMenu({ isActive: false }), 'w-full')}
+                >
+                  <Ellipsis aria-hidden="true" className="size-5" />
+                  <span>Más</span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="top" align="end" className="min-w-56">
+                  {secciones
+                    .filter((seccion) => !seccion.deCadaDia)
+                    .map(({ nombre, ruta, Icono }) => (
+                      <DropdownMenuItem key={ruta} asChild className={elementoDeMas}>
+                        <Link to={ruta}>
+                          <Icono aria-hidden="true" />
+                          {nombre}
+                        </Link>
+                      </DropdownMenuItem>
+                    ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild className={elementoDeMas}>
+                    <Link to="/">
+                      <Globe aria-hidden="true" />
+                      Ver la web
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={cerrarSesion}
+                    className={cn(elementoDeMas, 'text-destructive focus:text-destructive')}
+                  >
+                    <LogOut aria-hidden="true" />
+                    Cerrar sesión
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </li>
           </ul>
         </nav>
+
+        {/* Tablet y ordenador: quién ha iniciado sesión, la web y cerrar sesión. En el móvil, en "Más". */}
+        <div className="hidden space-y-1 border-t border-panel-accent p-2 md:block lg:p-4">
+          <p className="flex items-center justify-center gap-3 py-2 lg:justify-start lg:px-4">
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-destello font-bold text-destello-foreground"
+            >
+              {user?.nombre?.[0]}
+            </span>
+            <span className="sr-only truncate font-semibold lg:not-sr-only">{nombreCompleto}</span>
+          </p>
+          <Link to="/" className={accionDelPie}>
+            <Globe aria-hidden="true" className="size-5 shrink-0" />
+            Ver la web
+          </Link>
+          <button type="button" onClick={cerrarSesion} className={accionDelPie}>
+            <LogOut aria-hidden="true" className="size-5 shrink-0" />
+            Cerrar sesión
+          </button>
+        </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto">
+      {/* tabIndex -1: el enlace "Saltar al contenido" (App.jsx) puede llevar el foco aquí.
+          En el móvil deja sitio abajo para la barra del menú. */}
+      <main
+        id="contenido"
+        tabIndex={-1}
+        className="min-w-0 flex-1 px-4 pb-24 pt-6 focus:outline-none sm:px-6 md:pb-10 md:pt-8 lg:px-10"
+      >
+        <div className="mx-auto max-w-7xl">
           <Outlet />
         </div>
       </main>
     </div>
   );
-};
-
-export default AdminLayout;
+}
