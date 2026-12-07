@@ -30,6 +30,16 @@ Fijadas por `ClientasSinCuentaApiTest`, `CobrosApiTest` y `ClientasAdminApiTest`
 - **Cancelar desde el salón** (`PATCH /api/admin/citas/{id}/cancelar`): sin la regla de las 12 horas de las clientas, pero no una cita ya empezada, ya cancelada o cobrada (409). La cita queda en el historial; borrarla (`DELETE`) se queda para los errores. Fijado en `CancelarDesdeElSalonApiTest`.
 - **Agenda** (`GET /api/admin/agenda?desde=…&hasta=…`, los dos días incluidos, como mucho 31; año del 1 al 9998): en una respuesta, las trabajadoras activas y las inactivas con citas esos días, los turnos, las ausencias y los cierres del salón que tocan esos días, y las citas **sin cancelar** (también las que empiezan el día anterior y acaban dentro), por hora. Para mover una cita, `GET /api/admin/citas/{id}/horas-libres?trabajadorId=…&servicioId=…&fecha=…` da las horas libres sin contar esa cita (no se solapa consigo misma, como al guardar el cambio; fijado en `HorasParaMoverApiTest`). Cada cita lleva el teléfono de la clienta (`CitaDto.cliente.telefono`, también en las citas de la clienta). Fijado en `AgendaApiTest`.
 
+## Catálogo: categorías, orden y servicios ocultos (`ServicioService`, Fase 9)
+
+Fijadas por `CategoriasDeServiciosApiTest`, `ServiciosOcultosApiTest` y `CatalogoServiciosApiTest`:
+
+- **Orden**: categorías (`tipo_servicio.orden`) y servicios dentro de cada una (`servicio_local.orden`), por orden y después por id (migración `V3`). El catálogo público y el del panel salen en ese orden. Una categoría o un servicio nuevos van los últimos; un servicio que cambia de categoría, el último de la nueva.
+- **Ordenar** (`PUT /api/admin/tiposervicios/orden` y `PUT /api/admin/tiposervicios/{id}/servicios/orden`, con la lista de ids): la lista tiene que traer exactamente todas las categorías (o todos los servicios de la categoría, también los ocultos), cada una una vez; si no, 409 «… Vuelve a cargar la página.» y no cambia nada.
+- **Categorías** (`/api/admin/tiposervicios`): crear y renombrar (nombre obligatorio, hasta 255 caracteres; 400). Solo se borra una categoría vacía (409, también si se le añade un servicio mientras se borra). Crear un servicio, o moverlo a otra categoría, bloquea la fila de la categoría (`findByIdBloqueando`): un borrado a la vez espera y da 409, o el servicio da 404 si la categoría ya se borró; nunca 500.
+- **Servicios ocultos** (`oculto`): no salen en el catálogo público (`/api/servicios`, y `/api/servicios/{id}` da 404) y una clienta no los puede reservar (409 «Este servicio no se puede reservar.»). La administración los ve en `GET /api/admin/servicios` (`ServicioAdminDto`, con `oculto`) y puede dar citas con ellos. La edición (`PUT`) sustituye todos los campos: sin `oculto`, queda visible.
+- Nombre y descripción de un servicio, hasta 255 caracteres (400 con su mensaje, no el 500 de MySQL).
+
 ## Reglas de turnos, ausencias y bloqueos (`TurnoService`, `PeriodoNoDisponibleService`)
 
 Fijadas en la Fase 3 por `TurnosAdminApiTest` y `BloqueosAdminApiTest`:
