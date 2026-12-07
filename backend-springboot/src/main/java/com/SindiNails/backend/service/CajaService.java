@@ -45,9 +45,7 @@ public class CajaService {
         }
         BigDecimal total = totales.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        LocalDateTime ahora = LocalDateTime.now(clock);
-        LocalDateTime hasta = ahora.isBefore(fin) ? ahora : fin;
         return new CajaDto(cobradas.stream().map(CitaDto::de).toList(), totales, total,
-                repositorioCita.findPorCobrar(inicio, hasta).stream().map(CitaDto::de).toList());
+                repositorioCita.findPorCobrar(inicio, fin, LocalDateTime.now(clock)).stream().map(CitaDto::de).toList());
     }
 }

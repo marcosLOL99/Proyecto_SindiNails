@@ -241,6 +241,21 @@ class CobrosApiTest {
         assertThat(suya.path("cobro").path("importe").decimalValue()).isEqualByComparingTo("18");
     }
 
+    /** Pagada por adelantado: ya no la cancela ella (lo cobrado seguiría en la caja). */
+    @Test
+    void la_clienta_no_puede_cancelar_una_cita_cobrada() throws Exception {
+        Cita cita = cita(DENTRO_DE_UNA_SEMANA, EstadoCita.CONFIRMADA);
+        cobrar(cita, """
+                {"importe":20,"metodoPago":"BIZUM"}
+                """);
+
+        var r = conToken(jwtService.generateToken(ana), HttpMethod.PATCH, "/api/citas/" + cita.getId() + "/cancelar", null);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(mensaje(r)).isEqualTo("La cita ya está cobrada.");
+        assertThat(citas.findById(cita.getId()).orElseThrow().getEstado()).isEqualTo(EstadoCita.COMPLETADA);
+    }
+
     // ---------------------------------------------------------------- no se presentó
 
     @Test

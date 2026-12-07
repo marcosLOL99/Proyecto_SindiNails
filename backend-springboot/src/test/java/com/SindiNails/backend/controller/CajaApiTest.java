@@ -113,6 +113,16 @@ class CajaApiTest {
     }
 
     @Test
+    void una_cita_a_las_00_00_del_dia_siguiente_no_esta_por_cobrar_en_este() throws Exception {
+        LocalDate dia = DIA.plusDays(5);
+        datos.cita(ana, sindi, manicura, dia.atTime(23, 0), EstadoCita.CONFIRMADA);
+        datos.cita(ana, sindi, manicura, dia.plusDays(1).atStartOfDay(), EstadoCita.CONFIRMADA);
+
+        assertThat(horas(caja(dia).path("porCobrar"), null)).containsExactly("2025-02-16T23:00:00");
+        assertThat(horas(caja(dia.plusDays(1)).path("porCobrar"), null)).containsExactly("2025-02-17T00:00:00");
+    }
+
+    @Test
     void no_estan_por_cobrar_las_citas_que_aun_no_han_empezado() throws Exception {
         LocalDateTime dentroDeUnaHora = LocalDateTime.now().plusHours(1).withSecond(0).withNano(0);
         Cita futura = datos.cita(ana, sindi, manicura, dentroDeUnaHora, EstadoCita.CONFIRMADA);

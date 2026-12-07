@@ -234,6 +234,9 @@ public class CitaService {
         if (cita.getEstado() == EstadoCita.CANCELADA) {
             throw new ReglaDeNegocioException("La cita ya está cancelada.");
         }
+        if (cita.getCobro() != null) {
+            throw new ReglaDeNegocioException("La cita ya está cobrada.");
+        }
 
         LocalDateTime ahora = LocalDateTime.now(clock);
         if (cita.getFechaHoraInicio().isBefore(ahora)) {
