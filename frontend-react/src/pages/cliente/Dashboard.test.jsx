@@ -312,6 +312,23 @@ describe("Panel de la clienta", () => {
     ).toBeEnabled();
   });
 
+  it("una cita ya pagada no se cancela aquí: dice que se llame al salón", async () => {
+    misCitas = [
+      { ...dentroDeUnaSemana, estado: "COMPLETADA", cobro: { importe: 20, metodoPago: "BIZUM", fechaHora: "2030-01-13T18:00:00" } },
+    ];
+    abrirPanel();
+    await screen.findByText("Semipermanente");
+
+    expect(
+      within(proximas()).queryByRole("button", { name: CANCELAR_LA_DE_DENTRO_DE_UNA_SEMANA }),
+    ).not.toBeInTheDocument();
+    expect(within(proximas()).getByText(/Ya está pagada/)).toBeInTheDocument();
+    expect(within(proximas()).getByRole("link", { name: "674 13 22 33" })).toHaveAttribute(
+      "href",
+      "tel:+34674132233",
+    );
+  });
+
   it("si el backend rechaza la cancelación, lo dice con su mensaje", async () => {
     server.use(
       http.patch("*/api/citas/:id/cancelar", () =>

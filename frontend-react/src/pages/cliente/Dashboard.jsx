@@ -38,10 +38,11 @@ const cuandoEs = (cita) =>
   format(inicio(cita), `${conAno(inicio(cita), "'del' EEEE d 'de' MMMM")} 'a las' HH:mm`, { locale: es });
 
 function Cancelar({ cita, onCancelar }) {
-  if (!sePuedeCancelar(cita)) {
+  // Una cita ya pagada tampoco se cancela desde aquí (el backend lo rechaza): se habla con el salón.
+  if (cita.cobro || !sePuedeCancelar(cita)) {
     return (
       <p className="text-sm text-muted-foreground">
-        Quedan menos de 12 horas: para cambiarla, llámanos al{" "}
+        {cita.cobro ? "Ya está pagada" : "Quedan menos de 12 horas"}: para cambiarla, llámanos al{" "}
         <a href={datosDelSalon.telefono.enlace} className="font-semibold text-primary underline-offset-4 hover:underline">
           {datosDelSalon.telefono.texto}
         </a>
