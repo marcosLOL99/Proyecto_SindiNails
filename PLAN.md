@@ -27,7 +27,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 5 | Frontend: lógica y tests (antes del rediseño) | `refactor/fase-5-frontend-logica` | ✅ Fusionada |
 | 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ✅ Fusionada |
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ✅ Fusionada |
-| 8 | Panel de administración nuevo (I): base, agenda, cobro y clientas | `feat/fase-8-rediseno-admin` | 🔄 En curso |
+| 8 | Panel de administración nuevo (I): base, agenda, cobro y clientas | `feat/fase-8-rediseno-admin` | ✅ Cerrada (falta el merge a `main`, con la aprobación del usuario) |
 | 9 | Panel de administración nuevo (II): equipo, catálogo e informes | `feat/fase-9-panel-equipo-informes` | ⏳ Pendiente |
 | 10 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-10-calidad` | ⏳ Pendiente |
 | 11 | Preparar la publicación | `chore/fase-11-publicacion` | ⏳ Pendiente |
@@ -53,32 +53,11 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - Accesibilidad pendiente de la Fase 5, a cumplir en las páginas nuevas: calendarios en español (`locale`, `labels` y `formatters`, como en `ReservarCita.jsx`); listas que se eligen con botones y teclado, no pulsando un `<li>`; campos repetidos por día que dicen de qué día son.
 - Fuera del alcance (ver "Notas e ideas fuera del plan"): recordatorios por SMS o email, pagos online, venta de productos e inventario, reseñas.
 
-## Fase 8 — Panel de administración nuevo (I): base, agenda, cobro y clientas
-
-- [ ] 8.1 Base del panel.
-  - [x] `AdminRoute` lleva al login con la página que se pedía (`state.desde`), como `ProtectedRoute`. El panel ya no pinta un segundo `<main>` y "Saltar al contenido" lleva al contenido del panel, sin el menú.
-  - [x] Dirección visual del panel nuevo: menú de tinta con el logo (en `DISENO.md`, "Panel de administración").
-  - [x] Estructura nueva (`AdminLayout.jsx`): el panel sin la cabecera ni el pie de la web; menú lateral en el ordenador, columna de iconos en la tablet y barra inferior con "Más" en el móvil. Secciones: Hoy, Agenda, Clientas, Servicios, Equipo y Turnos y ausencias, que de momento llevan a las páginas actuales; cada página nueva cambiará su ruta (por ejemplo `/admin/agenda`). Caja e Informes se añaden al menú cuando existan (8.4 y 9.4); "Turnos y ausencias" se une a Equipo en la 9.3.
-- [x] 8.2 Modelo de datos (backend; reglas en `backend-springboot/CLAUDE.md`, "Clientas, cobros y «No se presentó»"; migración `V2`):
-  - Clientas sin cuenta: alta del salón con nombre y teléfono (`POST /api/admin/clientes`), sin contraseña. Si después se registra con el mismo email, el registro completa su ficha (peligro 12); por teléfono no se enlaza.
-  - Estado nuevo de la cita «No se presentó» (`PATCH /api/admin/citas/{id}/no-presentada`).
-  - Cobro de una cita (`POST /api/admin/citas/{id}/cobro`): importe, método de pago (efectivo, tarjeta, Bizum) y cuándo.
-  - Notas internas de la clienta (`ClientaAdminDto`), que nunca salen por `/api/users/me`.
-- [x] 8.3 Agenda (`/admin/agenda`; backend `GET /api/admin/agenda` y `PATCH /api/admin/citas/{id}/cancelar`; la antigua página de citas ya no existe):
-  - Vista de día con una columna por trabajadora y vista de semana de una trabajadora; en el móvil, un día y una trabajadora a la vez, y la semana en lista.
-  - Se ven los turnos, las ausencias y los cierres del salón; cada tramo libre es un botón.
-  - Crear una cita pulsando un hueco (con una clienta existente o una nueva sin cuenta), moverla y cancelarla desde el salón, con las reglas de `CitaService`.
-  - Al mover una cita se ofrecen también las horas que se solapan con ella misma (`GET /api/admin/citas/{id}/horas-libres`).
-- [x] 8.4 Detalle de la cita y caja del día (`/admin/caja`; backend `GET /api/admin/caja`, `DELETE /api/admin/citas/{id}/cobro` y `DELETE /api/admin/citas/{id}/no-presentada`):
-  - El detalle de la cita de la agenda cobra (importe con el precio del servicio, que se puede cambiar, y método), marca «No vino» cuando la cita ya ha empezado, y deshace los errores: anular el cobro y deshacer «No vino». No hay «Confirmar»: todas las reservas nacen confirmadas.
-  - Caja del día: el ticket con lo cobrado ese día (por la hora del cobro) y los totales por método, y las citas que quedan por cobrar, que se cobran desde allí. «Caja» va en el menú detrás de Agenda (también en la barra del móvil).
-- [x] 8.5 Clientas (`/admin/clientes` y `/admin/clientes/:id`; backend `GET /api/admin/clientes/{id}/ficha` y `ultimaVisita` en la lista; la antigua página de clientas ya no existe):
-  - Lista con búsqueda (nombre y email sin tildes ni mayúsculas, teléfono sin contar los espacios), la última visita de cada una y si tiene cuenta; alta sin cuenta en un diálogo, que abre su ficha.
-  - Ficha: contacto, resumen (lo gastado, visitas, última visita, «No vino» y canceladas), notas internas que se guardan en la propia ficha, próximas citas e historial (cada cita lleva a su día en la agenda); editar sus datos o borrarla, y «Nueva cita», que abre la agenda con ella elegida.
-  - El detalle de una cita de la agenda lleva a la ficha de la clienta.
-- [ ] 8.6 Cierre de fase.
-
 ## Fase 9 — Panel de administración nuevo (II): equipo, catálogo e informes
+
+Pendientes de la Fase 8 (del `/code-review` del cierre), a decidir con el usuario al empezar la fase:
+- Una cita marcada «No vino» sigue ocupando su hueco hasta la hora de fin (la agenda y las reservas no lo ofrecen). ¿Debe quedar libre para una clienta sin cita? Si se libera, «Deshacer No vino» tendrá que comprobar que el hueco no se ha ocupado.
+- En «Mis citas», una cita futura ya cobrada sigue mostrando «Cancelar cita»; desde la Fase 8 el backend responde 409 «La cita ya está cobrada.» y la página lo dice. Mejor no ofrecer el botón.
 
 - [ ] 9.1 Servicios y categorías: crear, renombrar y ordenar categorías; ocultar un servicio sin borrarlo (la web pública y la reserva dejan de mostrarlo).
 - [ ] 9.2 Equipo: qué servicios hace cada trabajadora (la disponibilidad y la reserva de las clientas solo ofrecen a quien lo hace; cambia el flujo de reserva y sus tests) y un color por trabajadora para la agenda.
