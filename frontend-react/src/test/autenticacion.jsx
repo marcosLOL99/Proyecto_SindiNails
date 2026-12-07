@@ -63,7 +63,8 @@ export const renderizarApp = (rutaInicial, { dashboard = <h1>Mi panel</h1> } = {
             ],
           },
           {
-            path: "admin",
+            // Con "/*", cualquier página del panel ("/admin/citas") pasa por AdminRoute.
+            path: "admin/*",
             element: (
               <AdminRoute>
                 <h1>Panel de administración</h1>
