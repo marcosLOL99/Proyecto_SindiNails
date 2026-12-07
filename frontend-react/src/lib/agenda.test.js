@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { aHora, bloquesDelDia, franjaDelDia, tramosLibres } from "./agenda";
+import { aHora, bloquesDelDia, esDia, franjaDelDia, tramosLibres } from "./agenda";
 
 const LUNES = "2030-01-14";
 const turno = (trabajadorId, fecha, horaInicio, horaFin) => ({ trabajadorId, fecha, horaInicio, horaFin });
@@ -47,6 +47,58 @@ describe("tramosLibres", () => {
     expect(enHoras(tramosLibres(agenda, 1, LUNES, new Date(`${LUNES}T11:15:00`)))).toEqual(["11:15-14:00"]);
   });
 
+  it("un hueco de justo 15 minutos sí se ofrece", () => {
+    const agenda = {
+      ...vacia,
+      turnos: [turno(1, LUNES, "10:00:00", "11:00:00")],
+      citas: [cita(1, `${LUNES}T10:15:00`, `${LUNES}T11:00:00`)],
+    };
+
+    expect(enHoras(tramosLibres(agenda, 1, LUNES, ANTES))).toEqual(["10:00-10:15"]);
+  });
+
+  it("salen por hora aunque los turnos lleguen desordenados", () => {
+    const agenda = {
+      ...vacia,
+      turnos: [turno(1, LUNES, "16:00:00", "20:00:00"), turno(1, LUNES, "10:00:00", "14:00:00")],
+    };
+
+    expect(enHoras(tramosLibres(agenda, 1, LUNES, ANTES))).toEqual(["10:00-14:00", "16:00-20:00"]);
+  });
+
+  it("que otra trabajadora esté inactiva no le quita los huecos", () => {
+    const agenda = {
+      ...vacia,
+      trabajadoras: [{ id: 2, activo: false }, { id: 1, activo: true }],
+      turnos: [turno(1, LUNES, "10:00:00", "14:00:00")],
+    };
+
+    expect(enHoras(tramosLibres(agenda, 1, LUNES, ANTES))).toEqual(["10:00-14:00"]);
+  });
+
+  it("una trabajadora inactiva no tiene huecos (no se le puede dar cita)", () => {
+    const agenda = {
+      ...vacia,
+      trabajadoras: [{ id: 1, activo: false }],
+      turnos: [turno(1, LUNES, "10:00:00", "14:00:00")],
+    };
+
+    expect(tramosLibres(agenda, 1, LUNES, ANTES)).toEqual([]);
+  });
+
+  // El domingo 29 de marzo de 2026 dura 23 horas en Madrid (a las 2:00 son las 3:00): las citas se colocan por la
+  // hora del reloj, como los turnos, y no por el tiempo transcurrido desde las 00:00.
+  it("el día del cambio de hora, las citas restan su hora del reloj", () => {
+    const domingo = "2026-03-29";
+    const agenda = {
+      ...vacia,
+      turnos: [turno(1, domingo, "10:00:00", "14:00:00")],
+      citas: [cita(1, `${domingo}T11:00:00`, `${domingo}T12:00:00`)],
+    };
+
+    expect(enHoras(tramosLibres(agenda, 1, domingo, new Date("2026-03-28T12:00:00")))).toEqual(["10:00-11:00", "12:00-14:00"]);
+  });
+
   it("un día que ya ha pasado no tiene huecos", () => {
     const agenda = { ...vacia, turnos: [turno(1, LUNES, "10:00:00", "14:00:00")] };
 
@@ -55,11 +107,33 @@ describe("tramosLibres", () => {
 });
 
 describe("bloquesDelDia", () => {
+  it("el día del cambio de hora de otoño (25 horas), una ausencia de 10:00 a 12:00 va de 10:00 a 12:00", () => {
+    const [bloque] = bloquesDelDia([periodo("2026-10-25T10:00:00", "2026-10-25T12:00:00")], "2026-10-25");
+
+    expect([aHora(bloque.inicio), aHora(bloque.fin)]).toEqual(["10:00", "12:00"]);
+  });
+
+  it("un periodo que acaba justo a las 00:00 del día no lo toca", () => {
+    expect(bloquesDelDia([periodo("2030-01-13T20:00:00", `${LUNES}T00:00:00`)], LUNES)).toEqual([]);
+  });
+
   it("recorta al día los periodos que empiezan antes o acaban después", () => {
     const bloques = bloquesDelDia([periodo("2030-01-13T18:00:00", `${LUNES}T11:00:00`),
       periodo(`${LUNES}T19:00:00`, "2030-01-16T00:00:00"), periodo("2030-01-15T10:00:00", "2030-01-15T11:00:00")], LUNES);
 
     expect(bloques.map((b) => `${aHora(b.inicio)}-${aHora(b.fin)}`)).toEqual(["00:00-11:00", "19:00-24:00"]);
+  });
+});
+
+describe("esDia", () => {
+  it("solo acepta días que existen, escritos yyyy-MM-dd", () => {
+    expect(esDia("2030-01-14")).toBe(true);
+    expect(esDia("2028-02-29")).toBe(true);
+    expect(esDia("2030-02-31")).toBe(false);
+    expect(esDia("2030-13-01")).toBe(false);
+    expect(esDia("14-01-2030")).toBe(false);
+    expect(esDia("")).toBe(false);
+    expect(esDia(null)).toBe(false);
   });
 });
 

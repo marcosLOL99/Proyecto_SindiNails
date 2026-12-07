@@ -157,6 +157,13 @@ describe("Caja del día", () => {
     expect(screen.queryByText("Laura Pérez")).not.toBeInTheDocument();
   });
 
+  it("un día que no existe en la dirección enseña el de hoy", async () => {
+    abrirCaja("/admin/caja?dia=2030-02-31");
+
+    expect(await screen.findByRole("button", { name: "Lunes, 14 de enero" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Cobros" })).toBeInTheDocument();
+  });
+
   it("si no carga, lo dice y deja reintentarlo", async () => {
     cajas = "error";
     const { usuaria } = abrirCaja();

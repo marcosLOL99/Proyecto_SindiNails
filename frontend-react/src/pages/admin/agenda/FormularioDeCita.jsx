@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { normalizar } from "@/lib/clientas";
+import { coincideConLaBusqueda } from "@/lib/clientas";
 import { formatearPrecio } from "@/lib/formato";
 import { actualizarCita, crearCita } from "@/services/citas";
 import { crearClienta } from "@/services/clientas";
@@ -90,7 +90,8 @@ export default function FormularioDeCita({ cita, inicial, trabajadoras, onCerrar
     "dia",
     "hora",
   ]);
-  const { clientas, setClientas, servicios, errorAlCargar, horas, cargandoHoras } = useOpcionesDeLaCita({
+  const { clientas, setClientas, servicios, errorAlCargar, horas, cargandoHoras, errorEnHoras, reintentarHoras } =
+    useOpcionesDeLaCita({
     conClientas: !moviendo,
     citaQueSeMueve: cita?.id,
     idServicio,
@@ -104,6 +105,9 @@ export default function FormularioDeCita({ cita, inicial, trabajadoras, onCerrar
   const horaPreferida = useRef(cita ? horaDe(cita.fechaHoraInicio) : inicial.hora);
   useEffect(() => {
     if (cargandoHoras) {
+      // Mientras llegan las horas nuevas no queda ninguna elegida (la de antes puede no estar libre); se recuerda.
+      horaPreferida.current = form.getValues("hora") || horaPreferida.current;
+      setValue("hora", "");
       return;
     }
     const actual = form.getValues("hora") || horaPreferida.current;
@@ -112,13 +116,10 @@ export default function FormularioDeCita({ cita, inicial, trabajadoras, onCerrar
 
   const elegida = moviendo ? cita.cliente : clientas.find((c) => String(c.id) === idCliente);
   const resultados = useMemo(() => {
-    const buscado = normalizar(busqueda.trim());
-    if (!buscado) {
+    if (!busqueda.trim()) {
       return [];
     }
-    return clientas
-      .filter((c) => normalizar(nombreCompleto(c)).includes(buscado) || (c.telefono ?? "").includes(buscado))
-      .slice(0, MAXIMO_DE_RESULTADOS);
+    return clientas.filter((c) => coincideConLaBusqueda(c, busqueda)).slice(0, MAXIMO_DE_RESULTADOS);
   }, [busqueda, clientas]);
 
   const porTipo = useMemo(() => {
@@ -337,6 +338,13 @@ export default function FormularioDeCita({ cita, inicial, trabajadoras, onCerrar
                 <p role="status" className="text-sm text-muted-foreground">
                   Buscando las horas libres…
                 </p>
+              ) : errorEnHoras ? (
+                <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+                  <span>No se pudieron cargar las horas libres.</span>
+                  <Button type="button" variant="outline" size="sm" onClick={reintentarHoras}>
+                    Reintentar
+                  </Button>
+                </div>
               ) : horas.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No hay horas libres ese día para este servicio.</p>
               ) : (

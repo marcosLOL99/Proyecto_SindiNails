@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { Cargando, EstadoError } from "@/components/estados/Estados";
 import { Button } from "@/components/ui/button";
-import { aHora, franjaDelDia } from "@/lib/agenda";
+import { aHora, esDia, franjaDelDia } from "@/lib/agenda";
 
 import NavegacionDeDias from "../NavegacionDeDias";
 
@@ -118,7 +118,7 @@ export default function AdminAgenda() {
   const ancha = usePantallaAncha();
   const [params, setParams] = useSearchParams();
   const hoy = aDia(ahora);
-  const dia = /^\d{4}-\d{2}-\d{2}$/.test(params.get("dia") ?? "") ? params.get("dia") : hoy;
+  const dia = esDia(params.get("dia")) ? params.get("dia") : hoy;
   const semana = params.get("vista") === "semana";
   const lunes = startOfWeek(parseISO(dia), { weekStartsOn: 1 });
   const dias = semana ? Array.from({ length: 7 }, (_, i) => aDia(addDays(lunes, i))) : [dia];
@@ -136,7 +136,11 @@ export default function AdminAgenda() {
   };
 
   const trabajadoras = agenda?.trabajadoras ?? [];
-  const elegida = trabajadoras.find((t) => String(t.id) === params.get("trabajadora")) ?? trabajadoras[0];
+  // Por defecto, la primera activa: a una inactiva no se le puede dar cita.
+  const elegida =
+    trabajadoras.find((t) => String(t.id) === params.get("trabajadora")) ??
+    trabajadoras.find((t) => t.activo) ??
+    trabajadoras[0];
   const unaSola = semana || !ancha;
 
   const hecho = (mensaje) => {

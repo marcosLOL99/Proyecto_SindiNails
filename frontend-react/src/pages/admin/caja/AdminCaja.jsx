@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Cargando, EstadoError } from "@/components/estados/Estados";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { esDia } from "@/lib/agenda";
 import { formatearImporte } from "@/lib/formato";
 
 import FormularioDeCobro from "../FormularioDeCobro";
@@ -20,7 +21,7 @@ const queYConQuien = (cita) => `${cita.servicio.nombre}, con ${cita.trabajador.n
 // sumados en el backend) y lo que queda por cobrar, que se cobra desde aquí. /admin/caja?dia=yyyy-MM-dd.
 export default function AdminCaja() {
   const [params, setParams] = useSearchParams();
-  const dia = /^\d{4}-\d{2}-\d{2}$/.test(params.get("dia") ?? "") ? params.get("dia") : format(new Date(), "yyyy-MM-dd");
+  const dia = esDia(params.get("dia")) ? params.get("dia") : format(new Date(), "yyyy-MM-dd");
   const { caja, error, recargar } = useCaja(dia);
   const [cobrando, setCobrando] = useState(null);
 

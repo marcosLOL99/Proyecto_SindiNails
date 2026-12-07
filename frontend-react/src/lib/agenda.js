@@ -1,6 +1,6 @@
 // Cálculos de la agenda del panel, en minutos desde las 00:00 del día que se pinta.
 // Los días van como "yyyy-MM-dd" y las fechas con hora como "yyyy-MM-ddTHH:mm:ss" (hora del salón).
-import { differenceInMinutes, format, parseISO } from "date-fns";
+import { differenceInCalendarDays, format, isValid, parseISO } from "date-fns";
 
 const MINUTOS_DEL_DIA = 24 * 60;
 // Por debajo de esto no cabe ningún servicio: no se ofrece como hueco.
@@ -14,7 +14,14 @@ export const aMinutos = (hora) => {
 export const aHora = (minutos) =>
   `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
 
-const minutoDelDia = (fechaHora, dia) => differenceInMinutes(parseISO(fechaHora), parseISO(dia));
+// El minuto del reloj respecto a las 00:00 del día (negativo si es de antes, más de 1440 si es de después). Va por
+// la hora del reloj, como los turnos, y no por el tiempo transcurrido: los días del cambio de hora duran 23 o 25 h.
+const minutoDelDia = (fechaHora, dia) =>
+  differenceInCalendarDays(parseISO(fechaHora.slice(0, 10)), parseISO(dia)) * MINUTOS_DEL_DIA +
+  aMinutos(fechaHora.slice(11, 16));
+
+// Si el texto es un día que existe, escrito "yyyy-MM-dd" (como llega en la dirección: "2030-02-31" no vale).
+export const esDia = (texto) => /^\d{4}-\d{2}-\d{2}$/.test(texto ?? "") && isValid(parseISO(texto));
 
 // Los periodos (citas, ausencias, cierres) que tocan el día, recortados a él y con su `inicio` y `fin`.
 export function bloquesDelDia(periodos, dia) {
@@ -29,9 +36,11 @@ export function bloquesDelDia(periodos, dia) {
 
 // Lo libre de los turnos de una trabajadora en un día: sin sus citas, sus ausencias ni los cierres del salón,
 // y nunca antes de ahora (hoy empieza en el siguiente cuarto de hora).
-export function tramosLibres({ turnos, ausencias, cierres, citas }, trabajadoraId, dia, ahora) {
+// A una trabajadora inactiva no se le puede dar cita: no tiene huecos.
+export function tramosLibres({ trabajadoras, turnos, ausencias, cierres, citas }, trabajadoraId, dia, ahora) {
   const hoy = format(ahora, "yyyy-MM-dd");
-  if (dia < hoy) {
+  const inactiva = trabajadoras?.find((t) => t.id === trabajadoraId)?.activo === false;
+  if (dia < hoy || inactiva) {
     return [];
   }
   const desde = dia === hoy ? Math.ceil((ahora.getHours() * 60 + ahora.getMinutes()) / 15) * 15 : 0;

@@ -209,6 +209,28 @@ describe("Vista de día", () => {
     expect(screen.queryByRole("group", { name: "Eva" })).not.toBeInTheDocument();
   });
 
+  it("mientras carga otro día, no enseña la agenda del anterior", async () => {
+    let soltar;
+    const retenida = new Promise((resolver) => (soltar = resolver));
+    server.use(
+      http.get("*/api/admin/agenda", async ({ request }) => {
+        if (new URL(request.url).searchParams.get("desde") === "2030-01-15") {
+          await retenida;
+          return HttpResponse.json({ trabajadoras: [sindi, marta], turnos: [], ausencias: [], cierres: [], citas: [] });
+        }
+      }),
+    );
+    const { usuaria } = abrirAgenda();
+    expect(within(await columnaDe("Sindi")).getByRole("button", { name: /Laura Pérez/ })).toBeInTheDocument();
+
+    await usuaria.click(screen.getByRole("button", { name: "Día siguiente" }));
+
+    expect(await screen.findByText("Martes, 15 de enero")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Cargando la agenda…");
+    expect(screen.queryByRole("group", { name: "Sindi" })).not.toBeInTheDocument();
+    soltar();
+  });
+
   it("si la agenda no carga, se puede reintentar", async () => {
     todo = "error";
     const { usuaria } = abrirAgenda();
@@ -223,6 +245,19 @@ describe("Vista de día", () => {
 });
 
 describe("Vista de semana", () => {
+  it("elige por defecto a la primera trabajadora activa", async () => {
+    const eva = { id: 5, nombre: "Eva", apellidos: "Mora", activo: false };
+    server.use(
+      http.get("*/api/admin/agenda", () =>
+        HttpResponse.json({ trabajadoras: [eva, sindi, marta], turnos: [], ausencias: [], cierres: [], citas: [] }),
+      ),
+    );
+    abrirAgenda("/admin/agenda?vista=semana&dia=2030-01-14");
+
+    expect(await screen.findByRole("button", { name: "Sindi" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Eva" })).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("enseña los siete días de una trabajadora", async () => {
     const { router, usuaria } = abrirAgenda();
     await columnaDe("Sindi");
@@ -300,6 +335,86 @@ describe("Crear una cita", () => {
     return screen.findByRole("dialog", { name: "Nueva cita" });
   };
 
+  it("encuentra a la clienta por su teléfono aunque se escriba con espacios", async () => {
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+
+    await usuaria.type(within(dialogo).getByLabelText("Clienta"), "600 111");
+
+    expect(within(dialogo).getByRole("button", { name: /^Laura Pérez/ })).toBeInTheDocument();
+  });
+
+  it("si no cargan las horas, lo dice y deja reintentarlo", async () => {
+    let falla = true;
+    server.use(
+      http.get("*/api/citas/disponibilidad", () =>
+        falla ? HttpResponse.json({ message: "Fallo" }, { status: 500 }) : HttpResponse.json(["10:45"]),
+      ),
+    );
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), /^Semipermanente/);
+
+    expect(await within(dialogo).findByRole("alert")).toHaveTextContent("No se pudieron cargar las horas libres.");
+    expect(within(dialogo).queryByText(/No hay horas libres/)).not.toBeInTheDocument();
+    falla = false;
+    await usuaria.click(within(dialogo).getByRole("button", { name: "Reintentar" }));
+    expect(await within(dialogo).findByRole("button", { name: "Reservar a las 10:45" })).toBeInTheDocument();
+  });
+
+  it("mientras busca las horas de otro servicio, no ofrece las del anterior", async () => {
+    let soltar;
+    const retenida = new Promise((resolver) => (soltar = resolver));
+    server.use(
+      http.get("*/api/citas/disponibilidad", async ({ request }) => {
+        if (new URL(request.url).searchParams.get("servicioId") === "11") {
+          await retenida;
+          return HttpResponse.json([]);
+        }
+        return HttpResponse.json(["10:45"]);
+      }),
+    );
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), /^Semipermanente/);
+    expect(await within(dialogo).findByRole("button", { name: "Reservar a las 10:45" })).toBeInTheDocument();
+
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), /^Pedicura completa/);
+
+    expect(await within(dialogo).findByText("Buscando las horas libres…")).toBeInTheDocument();
+    expect(within(dialogo).queryByRole("button", { name: /^Reservar a las/ })).not.toBeInTheDocument();
+    expect(within(dialogo).queryByText(/No hay horas libres/)).not.toBeInTheDocument();
+    soltar();
+    expect(await within(dialogo).findByText("No hay horas libres ese día para este servicio.")).toBeInTheDocument();
+  });
+
+  it("si no cargan los servicios, lo dice", async () => {
+    server.use(http.get("*/api/servicios", () => HttpResponse.json({ message: "Fallo" }, { status: 500 })));
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+
+    expect(await within(dialogo).findByRole("alert")).toHaveTextContent(
+      "No se pudieron cargar las clientas o los servicios. Cierra y vuelve a intentarlo.",
+    );
+  });
+
+  it("una clienta nueva necesita nombre y teléfono", async () => {
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+    await usuaria.type(within(dialogo).getByLabelText("Clienta"), "Rocío");
+    await usuaria.click(within(dialogo).getByRole("button", { name: "Nueva clienta: Rocío" }));
+    await usuaria.clear(within(dialogo).getByLabelText("Nombre"));
+    await usuaria.type(within(dialogo).getByLabelText("Nombre"), "   ");
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), /^Semipermanente/);
+
+    await usuaria.click(await within(dialogo).findByRole("button", { name: "Reservar a las 10:45" }));
+
+    expect(await within(dialogo).findByText("El nombre es obligatorio.")).toBeInTheDocument();
+    expect(within(dialogo).getByText("El teléfono es obligatorio.")).toBeInTheDocument();
+    expect(enviadas).toEqual([]);
+  });
+
   it("desde un hueco, con una clienta que ya existe", async () => {
     const { usuaria } = abrirAgenda();
     const dialogo = await abrirHuecoDeSindi(usuaria);
@@ -317,6 +432,17 @@ describe("Crear una cita", () => {
     ]);
     expect(await screen.findByText("Cita reservada.")).toBeInTheDocument();
     await waitFor(() => expect(pedidas.length).toBeGreaterThan(antes));
+  });
+
+  it("al cambiar de servicio, la hora elegida se queda si sigue libre", async () => {
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), /^Pedicura completa/);
+    await elegirOpcion(usuaria, await within(dialogo).findByLabelText("Hora"), "11:15");
+
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), /^Semipermanente/);
+
+    expect(await within(dialogo).findByRole("button", { name: "Reservar a las 11:15" })).toBeInTheDocument();
   });
 
   it("con otra hora de las libres", async () => {
@@ -435,6 +561,22 @@ describe("Una cita", () => {
     await waitFor(() => expect(pedidas.length).toBeGreaterThan(antes));
   });
 
+  it("si no se puede cancelar, lo dice sin cerrar", async () => {
+    server.use(
+      http.patch("*/api/admin/citas/:id/cancelar", () =>
+        HttpResponse.json({ message: "No se puede cancelar una cita que ya ha empezado." }, { status: 409 }),
+      ),
+    );
+    const { usuaria } = abrirAgenda();
+    const detalle = await abrirCitaDeLaura(usuaria);
+
+    await usuaria.click(within(detalle).getByRole("button", { name: "Cancelar cita" }));
+    await usuaria.click(within(detalle).getByRole("button", { name: "Sí, cancelar cita" }));
+
+    expect(await within(detalle).findByRole("alert")).toHaveTextContent("No se puede cancelar una cita que ya ha empezado.");
+    expect(screen.getByRole("dialog", { name: "Laura Pérez" })).toBeInTheDocument();
+  });
+
   it("se mueve a otra hora", async () => {
     const { usuaria } = abrirAgenda();
     const detalle = await abrirCitaDeLaura(usuaria);
@@ -510,10 +652,13 @@ describe("Cobrar", () => {
 
     await usuaria.clear(within(detalle).getByLabelText("Importe"));
     await usuaria.type(within(detalle).getByLabelText("Importe"), "17,5");
+    expect(within(detalle).getByRole("button", { name: "Cobrar" })).toBeInTheDocument();
     await usuaria.click(within(detalle).getByRole("radio", { name: "Efectivo" }));
-    await usuaria.click(within(detalle).getByRole("button", { name: "Cobrar 17,50\u00a0€ en efectivo" }));
+    expect(within(detalle).getByRole("button", { name: "Cobrar 17,50\u00a0€ en efectivo" })).toBeInTheDocument();
+    await usuaria.type(within(detalle).getByLabelText("Importe"), "5");
+    await usuaria.click(within(detalle).getByRole("button", { name: "Cobrar 17,55\u00a0€ en efectivo" }));
 
-    await waitFor(() => expect(enviadas).toEqual([["POST citas/1/cobro", { importe: 17.5, metodoPago: "EFECTIVO" }]]));
+    await waitFor(() => expect(enviadas).toEqual([["POST citas/1/cobro", { importe: 17.55, metodoPago: "EFECTIVO" }]]));
   });
 
   it("sin método ni un importe válido, dice qué falta y no cobra", async () => {
@@ -589,6 +734,7 @@ describe("«No vino»", () => {
     const detalle = await screen.findByRole("dialog", { name: "Laura Pérez" });
 
     expect(within(detalle).queryByRole("button", { name: "No vino" })).not.toBeInTheDocument();
+    expect(within(detalle).queryByRole("button", { name: "Deshacer «No vino»" })).not.toBeInTheDocument();
   });
 
   it("se puede deshacer", async () => {
@@ -596,6 +742,7 @@ describe("«No vino»", () => {
     const { usuaria } = abrirAgenda();
     await usuaria.click(within(await columnaDe("Marta")).getByRole("button", { name: /^08:00 a 08:45, Ana Ruiz, Semipermanente, No vino/ }));
     const detalle = await screen.findByRole("dialog", { name: "Ana Ruiz" });
+    expect(within(detalle).queryByRole("button", { name: /^Cobrar/ })).not.toBeInTheDocument();
 
     await usuaria.click(within(detalle).getByRole("button", { name: "Deshacer «No vino»" }));
 
@@ -605,6 +752,13 @@ describe("«No vino»", () => {
 });
 
 describe("Direcciones", () => {
+  it("un día que no existe en la dirección enseña el de hoy", async () => {
+    abrirAgenda("/admin/agenda?dia=2030-02-31");
+
+    expect(await screen.findByRole("button", { name: "Lunes, 14 de enero" })).toBeInTheDocument();
+    await waitFor(() => expect(pedidas).toContain("2030-01-14/2030-01-14"));
+  });
+
   it("la antigua página de citas lleva a la agenda", async () => {
     const { router } = abrirAgenda("/admin/citas");
 
