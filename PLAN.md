@@ -27,8 +27,8 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 5 | Frontend: lógica y tests (antes del rediseño) | `refactor/fase-5-frontend-logica` | ✅ Fusionada |
 | 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ✅ Fusionada |
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ✅ Fusionada |
-| 8 | Panel de administración nuevo (I): base, agenda, cobro y clientas | `feat/fase-8-rediseno-admin` | ✅ Cerrada (falta el merge a `main`, con la aprobación del usuario) |
-| 9 | Panel de administración nuevo (II): equipo, catálogo e informes | `feat/fase-9-panel-equipo-informes` | ⏳ Pendiente |
+| 8 | Panel de administración nuevo (I): base, agenda, cobro y clientas | `feat/fase-8-rediseno-admin` | ✅ Fusionada |
+| 9 | Panel de administración nuevo (II): equipo, catálogo e informes | `feat/fase-9-panel-equipo-informes` | 🔄 En curso |
 | 10 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-10-calidad` | ⏳ Pendiente |
 | 11 | Preparar la publicación | `chore/fase-11-publicacion` | ⏳ Pendiente |
 
@@ -55,10 +55,9 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 ## Fase 9 — Panel de administración nuevo (II): equipo, catálogo e informes
 
-Pendientes de la Fase 8 (del `/code-review` del cierre), a decidir con el usuario al empezar la fase:
-- Una cita marcada «No vino» sigue ocupando su hueco hasta la hora de fin (la agenda y las reservas no lo ofrecen). ¿Debe quedar libre para una clienta sin cita? Si se libera, «Deshacer No vino» tendrá que comprobar que el hueco no se ha ocupado.
-- En «Mis citas», una cita futura ya cobrada sigue mostrando «Cancelar cita»; desde la Fase 8 el backend responde 409 «La cita ya está cobrada.» y la página lo dice. Mejor no ofrecer el botón.
-
+- [x] 9.0 Pendientes de la Fase 8 (del `/code-review` del cierre; decididos con el usuario el 07/12/2026):
+  - [x] Una cita «No vino» deja libre su hueco: la agenda y las reservas lo ofrecen otra vez (en la agenda va en la mitad derecha de su columna). «Deshacer No vino» comprueba que el hueco no se ha ocupado (si lo está, 409).
+  - [x] En «Mis citas», una cita ya cobrada no muestra «Cancelar cita»: dice «Ya está pagada» y da el teléfono del salón, como con menos de 12 horas.
 - [ ] 9.1 Servicios y categorías: crear, renombrar y ordenar categorías; ocultar un servicio sin borrarlo (la web pública y la reserva dejan de mostrarlo).
 - [ ] 9.2 Equipo: qué servicios hace cada trabajadora (la disponibilidad y la reserva de las clientas solo ofrecen a quien lo hace; cambia el flujo de reserva y sus tests) y un color por trabajadora para la agenda.
 - [ ] 9.3 Horario semanal fijo y ausencias: un horario habitual por trabajadora que genera sus turnos (decidir cuántas semanas por delante y qué pasa con los turnos cambiados a mano); ausencias y cierres del salón.
