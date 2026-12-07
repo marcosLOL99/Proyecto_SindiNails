@@ -27,11 +27,12 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 5 | Frontend: lógica y tests (antes del rediseño) | `refactor/fase-5-frontend-logica` | ✅ Fusionada |
 | 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ✅ Fusionada |
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ✅ Fusionada |
-| 8 | Rediseño del panel de administración | `feat/fase-8-rediseno-admin` | ⏳ Pendiente |
-| 9 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-9-calidad` | ⏳ Pendiente |
-| 10 | Preparar la publicación | `chore/fase-10-publicacion` | ⏳ Pendiente |
+| 8 | Panel de administración nuevo (I): base, agenda, cobro y clientas | `feat/fase-8-rediseno-admin` | 🔄 En curso |
+| 9 | Panel de administración nuevo (II): equipo, catálogo e informes | `feat/fase-9-panel-equipo-informes` | ⏳ Pendiente |
+| 10 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-10-calidad` | ⏳ Pendiente |
+| 11 | Preparar la publicación | `chore/fase-11-publicacion` | ⏳ Pendiente |
 
-**Por qué este orden:** primero el backend queda fijado por tests y sin bugs conocidos (3), después se reestructura con esa red (4). Luego se hace lo mismo con la lógica del frontend (5), para que el rediseño (6–8) solo cambie la presentación y los tests de comportamiento sigan en verde. Al final vienen la calidad de extremo a extremo (9) y la publicación (10).
+**Por qué este orden:** primero el backend queda fijado por tests y sin bugs conocidos (3), después se reestructura con esa red (4). Luego se hace lo mismo con la lógica del frontend (5), para que el rediseño (6–7) solo cambie la presentación y los tests de comportamiento sigan en verde. El panel de administración (8–9) no se rediseña sino que se rehace desde cero con funcionalidad nueva (decidido con el usuario el 07/12/2026, con Booksy como referencia de lo que debe poder hacer, no de su aspecto): cada módulo lleva su parte de backend (con `tdd` y migraciones de Flyway) y su página nueva. Al final vienen la calidad de extremo a extremo (10) y la publicación (11).
 
 ## Cierre de cada fase (siempre igual)
 
@@ -44,34 +45,59 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 ---
 
-## Fase 8 — Rediseño del panel de administración
+## Panel de administración nuevo (Fases 8 y 9): reglas comunes
 
-- [ ] 8.0 Accesibilidad pendiente de la Fase 5 (hacerla con el rediseño de cada página): los calendarios del panel (filtro de citas, formulario de cita y semana de turnos) no tienen `locale` y salen enteros en inglés (las etiquetas en español de `ReservarCita.jsx` sirven de modelo); la lista de clientas del panel no tiene nombre y cada clienta se elige pulsando un `<li>` (no es un botón ni se usa con teclado); en el formulario de turnos, los campos "Inicio"/"Fin" se repiten en los 7 días sin decir de qué día son.
-- [ ] 8.1 Layout del panel y resumen (dashboard con gráfica semanal). `AdminRoute` debe llevar al login con la página que se pedía (`state.desde`), como `ProtectedRoute` desde la 7.2b: hoy, una administradora a la que le caduca la sesión en `/admin/citas` vuelve al panel de clienta. `AdminLayout` pinta un segundo `<main>` dentro del `<main id="contenido">` de `App.jsx`: cambiarlo por un `<div>` y que "Saltar al contenido" lleve al contenido del panel, no a la barra lateral. La gráfica no tiene tests (Recharts no dibuja en jsdom): cubrirla con el E2E de la Fase 9 o comprobando sus datos de otra forma.
-- [ ] 8.2 Gestión de citas.
-- [ ] 8.3 Servicios.
-- [ ] 8.4 Trabajadoras.
-- [ ] 8.5 Turnos y ausencias.
-- [ ] 8.6 Clientas.
-- [ ] 8.7 Cierre de fase.
+- Se rehace desde cero: las páginas actuales del panel (`pages/admin/`) se sustituyen por las nuevas módulo a módulo, y sus tests se reescriben con ellas. Los servicios de `src/services/` y los hooks se reutilizan donde sirvan.
+- Cada módulo: primero su backend con `tdd` (migración de Flyway nueva, DTOs, reglas en el servicio, tests con Testcontainers), después su página. Lo que cambie el flujo de las clientas (la reserva) lleva también sus tests de frontend.
+- Funciona igual de bien en móvil, tablet y ordenador (la dueña lo usará en los tres).
+- Accesibilidad pendiente de la Fase 5, a cumplir en las páginas nuevas: calendarios en español (`locale`, `labels` y `formatters`, como en `ReservarCita.jsx`); listas que se eligen con botones y teclado, no pulsando un `<li>`; campos repetidos por día que dicen de qué día son.
+- Fuera del alcance (ver "Notas e ideas fuera del plan"): recordatorios por SMS o email, pagos online, venta de productos e inventario, reseñas.
 
-## Fase 9 — Calidad final
+## Fase 8 — Panel de administración nuevo (I): base, agenda, cobro y clientas
 
-- [ ] 9.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita.
-- [ ] 9.2 Auditoría de accesibilidad (axe/Lighthouse, `web-design-guidelines`, teclado, lector de pantalla) y corrección de lo que salga.
-- [ ] 9.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
-- [ ] 9.4 Detalles menores: repasar que `README.md` (ya en UTF-8 desde la Fase 6, con la guía de arranque) siga al día. Pendientes de la Fase 7: cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón; conseguir el logo con las líneas oscuras o en vectorial (`DISENO.md`, "Logo"); las anclas de los tipos de Servicios (`anclaDe`) pueden coincidir entre dos tipos que solo difieren en acentos o signos, o quedar vacías con un nombre sin letras (caso improbable, encontrado en el `/code-review`).
-- [ ] 9.5 Cierre de fase.
+- [ ] 8.1 Base del panel.
+  - [x] `AdminRoute` lleva al login con la página que se pedía (`state.desde`), como `ProtectedRoute`. El panel ya no pinta un segundo `<main>` y "Saltar al contenido" lleva al contenido del panel, sin el menú.
+  - [x] Dirección visual del panel nuevo: menú de tinta con el logo (en `DISENO.md`, "Panel de administración").
+  - [x] Estructura nueva (`AdminLayout.jsx`): el panel sin la cabecera ni el pie de la web; menú lateral en el ordenador, columna de iconos en la tablet y barra inferior con "Más" en el móvil. Secciones: Hoy, Agenda, Clientas, Servicios, Equipo y Turnos y ausencias, que de momento llevan a las páginas actuales; cada página nueva cambiará su ruta (por ejemplo `/admin/agenda`). Caja e Informes se añaden al menú cuando existan (8.4 y 9.4); "Turnos y ausencias" se une a Equipo en la 9.3.
+- [ ] 8.2 Modelo de datos (backend, `tdd`, `codebase-design` para las decisiones):
+  - Clientas sin cuenta: el salón da de alta a una clienta solo con nombre y teléfono (email opcional y sin contraseña). Decidir qué pasa si después se registra en la web con el mismo email o teléfono.
+  - Estado nuevo de la cita: «No se presentó».
+  - Cobro de una cita: importe cobrado (puede diferir del precio del servicio), método de pago (efectivo, tarjeta, Bizum) y cuándo se cobró.
+  - Notas internas de la clienta (alergias, preferencias), que la clienta no ve.
+- [ ] 8.3 Agenda (backend: citas, turnos y ausencias de un rango de fechas en una sola consulta):
+  - Vista de día con una columna por trabajadora y vista de semana; en el móvil, un día y una trabajadora a la vez.
+  - Se ven los turnos, las ausencias y los cierres del salón; los huecos libres se distinguen.
+  - Crear una cita pulsando un hueco (con una clienta existente o una nueva sin cuenta), moverla y cancelarla, con las reglas de `CitaService`.
+- [ ] 8.4 Detalle de la cita y cobro: confirmar, completar y cobrar, marcar «No se presentó» o cancelar; la caja del día (lo cobrado por método de pago).
+- [ ] 8.5 Clientas: lista con búsqueda (nombre, teléfono, email), alta sin cuenta y ficha con su historial, lo que ha gastado, la última visita, las citas canceladas y no presentadas, y las notas internas.
+- [ ] 8.6 Cierre de fase.
 
-## Fase 10 — Preparar la publicación
+## Fase 9 — Panel de administración nuevo (II): equipo, catálogo e informes
+
+- [ ] 9.1 Servicios y categorías: crear, renombrar y ordenar categorías; ocultar un servicio sin borrarlo (la web pública y la reserva dejan de mostrarlo).
+- [ ] 9.2 Equipo: qué servicios hace cada trabajadora (la disponibilidad y la reserva de las clientas solo ofrecen a quien lo hace; cambia el flujo de reserva y sus tests) y un color por trabajadora para la agenda.
+- [ ] 9.3 Horario semanal fijo y ausencias: un horario habitual por trabajadora que genera sus turnos (decidir cuántas semanas por delante y qué pasa con los turnos cambiados a mano); ausencias y cierres del salón.
+- [ ] 9.4 Informes (backend: estadísticas de un rango de fechas): ingresos por día, semana y mes (lo cobrado); servicios más pedidos; ocupación y facturación por trabajadora; clientas nuevas frente a habituales; cancelaciones y no presentadas. Sin Recharts si las gráficas pueden hacerse en HTML y probarse con los tests normales (hoy no se puede probar en jsdom).
+- [ ] 9.5 Resumen (la portada del panel): la agenda de hoy, lo cobrado hoy, las próximas citas y lo que requiere atención.
+- [ ] 9.6 Cierre de fase.
+
+## Fase 10 — Calidad final
+
+- [ ] 10.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita (crearla en la agenda, cobrarla).
+- [ ] 10.2 Auditoría de accesibilidad (axe/Lighthouse, `web-design-guidelines`, teclado, lector de pantalla) y corrección de lo que salga.
+- [ ] 10.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
+- [ ] 10.4 Detalles menores: repasar que `README.md` (ya en UTF-8 desde la Fase 6, con la guía de arranque) siga al día. Pendientes de la Fase 7: cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón; conseguir el logo con las líneas oscuras o en vectorial (`DISENO.md`, "Logo"); las anclas de los tipos de Servicios (`anclaDe`) pueden coincidir entre dos tipos que solo difieren en acentos o signos, o quedar vacías con un nombre sin letras (caso improbable, encontrado en el `/code-review`).
+- [ ] 10.5 Cierre de fase.
+
+## Fase 11 — Preparar la publicación
 
 Todo se decide con el usuario. Hasta aquí el proyecto solo se usa en local.
 
-- [ ] 10.1 Elegir dónde publicarlo (backend, base de datos y frontend).
-- [ ] 10.2 Decidir dónde se guarda la sesión (peligro 5: token en `localStorage` frente a cookie `httpOnly`) y aplicarlo con `tdd` y `/security-review`.
-- [ ] 10.3 Configuración de producción por variables de entorno: secretos nuevos, CORS, HTTPS, `docker-compose` o equivalente.
-- [ ] 10.4 Copias de seguridad de la base de datos y registro de errores.
-- [ ] 10.5 Primer despliegue y prueba de los flujos críticos en el entorno real.
+- [ ] 11.1 Elegir dónde publicarlo (backend, base de datos y frontend).
+- [ ] 11.2 Decidir dónde se guarda la sesión (peligro 5: token en `localStorage` frente a cookie `httpOnly`) y aplicarlo con `tdd` y `/security-review`.
+- [ ] 11.3 Configuración de producción por variables de entorno: secretos nuevos, CORS, HTTPS, `docker-compose` o equivalente.
+- [ ] 11.4 Copias de seguridad de la base de datos y registro de errores.
+- [ ] 11.5 Primer despliegue y prueba de los flujos críticos en el entorno real.
 
 ---
 
@@ -79,4 +105,4 @@ Todo se decide con el usuario. Hasta aquí el proyecto solo se usa en local.
 
 Funcionalidades nuevas que surjan (por ejemplo, recordatorios de citas) se apuntan aquí y **no** se hacen hasta decidirlo con el usuario: el plan es refactor y rediseño, no funcionalidad nueva.
 
-- _(vacío)_
+- Del panel de administración (descartadas por ahora el 07/12/2026, se deciden tras publicar la web porque dependen del hosting o de proveedores externos): recordatorios de citas por SMS o email, pagos online, venta de productos e inventario, reseñas de clientas.
