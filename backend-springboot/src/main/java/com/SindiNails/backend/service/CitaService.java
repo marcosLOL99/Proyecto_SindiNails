@@ -90,8 +90,7 @@ public class CitaService {
     @Transactional
     public CitaDto updateCita(Long citaId, CreateCitaDto updateCitaDto) {
         Trabajador trabajador = bloquearTrabajadora(updateCitaDto.getIdTrabajador());
-        Cita citaExistente = repositorioCita.findById(citaId)
-                .orElseThrow(() -> new ResourceNotFoundException("Cita no encontrada con id: " + citaId));
+        Cita citaExistente = buscarCita(citaId);
         if (citaExistente.getEstado() == EstadoCita.CANCELADA) {
             throw new ReglaDeNegocioException("No se puede modificar una cita cancelada.");
         }
@@ -208,8 +207,7 @@ public class CitaService {
 
     @Transactional
     public void cancelarCita(Long citaId, Usuario cliente) {
-        Cita cita = repositorioCita.findById(citaId)
-                .orElseThrow(() -> new ResourceNotFoundException("Cita no encontrada con id: " + citaId));
+        Cita cita = buscarCita(citaId);
 
         // 1. Solo la dueña: a cualquier otra se le responde como si la cita no existiera (no revela qué ids existen)
         if (!cita.getCliente().getId().equals(cliente.getId())) {
