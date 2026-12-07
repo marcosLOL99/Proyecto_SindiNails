@@ -13,7 +13,8 @@ const estiloDeCita = {
   PENDIENTE: "border-dashed",
   CONFIRMADA: "",
   COMPLETADA: "opacity-70",
-  NO_PRESENTADA: "border-destructive text-destructive line-through",
+  // Deja libre su hueco: va en la mitad derecha, por encima, y el hueco (o la cita que lo ocupe) asoma a la izquierda.
+  NO_PRESENTADA: "left-1/2 z-20 border-destructive text-destructive line-through",
 };
 
 // Una columna de la agenda: un día de una trabajadora, con sus turnos (en blanco; fuera de turno, rayado),

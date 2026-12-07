@@ -15,6 +15,7 @@ import com.SindiNails.backend.repository.RepositorioTurno;
 import org.springframework.dao.DataIntegrityViolationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -305,12 +306,23 @@ public class CitaService {
         return CitaDto.de(repositorioCita.save(cita));
     }
 
-    /** Deshace un «No vino» marcado por error: la cita vuelve a quedar confirmada. */
-    @Transactional
+    /**
+     * Deshace un «No vino» marcado por error: la cita vuelve a quedar confirmada, si nadie ha ocupado su hueco
+     * mientras tanto (una cita «No vino» lo deja libre).
+     * Bloquea a la trabajadora, como una reserva: así una reserva en ese hueco y deshacer «No vino» van de uno en
+     * uno. READ COMMITTED: la cita se lee antes de saber qué trabajadora bloquear (como al editar un turno, ver
+     * {@link TurnoService}), y el solape se comprueba después del bloqueo con lo último confirmado.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CitaDto deshacerNoPresentada(Long citaId) {
         Cita cita = buscarCita(citaId);
         if (cita.getEstado() != EstadoCita.NO_PRESENTADA) {
             throw new ReglaDeNegocioException("No está marcado que la clienta no vino.");
+        }
+        Trabajador trabajadora = bloquearTrabajadora(cita.getTrabajador().getId());
+        if (agendaDe(trabajadora, cita.getFechaHoraInicio(), cita.getFechaHoraFin(), citaId)
+                .solapaConUnaCita(cita.getFechaHoraInicio(), cita.getFechaHoraFin())) {
+            throw new ReglaDeNegocioException("No se puede deshacer: otra cita ocupa ya ese horario.");
         }
         cita.setEstado(EstadoCita.CONFIRMADA);
         return CitaDto.de(repositorioCita.save(cita));

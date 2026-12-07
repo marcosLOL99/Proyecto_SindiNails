@@ -4,6 +4,8 @@ import com.SindiNails.backend.TestcontainersConfiguration;
 import com.SindiNails.backend.model.Cita;
 import com.SindiNails.backend.model.EstadoCita;
 import com.SindiNails.backend.model.Role;
+import com.SindiNails.backend.model.ServicioLocal;
+import com.SindiNails.backend.model.Trabajador;
 import com.SindiNails.backend.model.Usuario;
 import com.SindiNails.backend.repository.RepositorioCita;
 import com.SindiNails.backend.repository.RepositorioUsuario;
@@ -121,6 +123,33 @@ class DeshacerCobroYNoVinoApiTest {
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(json.readTree(r.getBody()).path("estado").asText()).isEqualTo("CONFIRMADA");
         assertThat(citas.findById(cita.getId()).orElseThrow().getEstado()).isEqualTo(EstadoCita.CONFIRMADA);
+    }
+
+    /** Fase 9: una cita «No vino» deja libre su hueco; si otra lo ha ocupado, no se puede deshacer. */
+    @Test
+    void no_se_deshace_no_vino_si_otra_cita_ocupa_ya_su_hueco() throws Exception {
+        Trabajador sindi = datos.trabajadora("Sindi");
+        ServicioLocal servicio = datos.servicio("Semipermanente", 60);
+        Cita noVino = datos.cita(ana, sindi, servicio, AYER, EstadoCita.NO_PRESENTADA);
+        datos.cita(datos.clienta("Marta"), sindi, servicio, AYER.plusMinutes(30), EstadoCita.COMPLETADA);
+
+        var r = comoAdmin(HttpMethod.DELETE, "/api/admin/citas/" + noVino.getId() + "/no-presentada", null);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(mensaje(r)).isEqualTo("No se puede deshacer: otra cita ocupa ya ese horario.");
+        assertThat(citas.findById(noVino.getId()).orElseThrow().getEstado()).isEqualTo(EstadoCita.NO_PRESENTADA);
+    }
+
+    @Test
+    void la_cita_de_otra_trabajadora_a_la_misma_hora_no_impide_deshacer_no_vino() throws Exception {
+        ServicioLocal servicio = datos.servicio("Semipermanente", 60);
+        Cita noVino = datos.cita(ana, datos.trabajadora("Sindi"), servicio, AYER, EstadoCita.NO_PRESENTADA);
+        datos.cita(datos.clienta("Marta"), datos.trabajadora("Luz"), servicio, AYER, EstadoCita.COMPLETADA);
+
+        var r = comoAdmin(HttpMethod.DELETE, "/api/admin/citas/" + noVino.getId() + "/no-presentada", null);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(citas.findById(noVino.getId()).orElseThrow().getEstado()).isEqualTo(EstadoCita.CONFIRMADA);
     }
 
     @Test

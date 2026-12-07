@@ -9,7 +9,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface RepositorioCita extends JpaRepository<Cita, Long> {
-    @Query("SELECT c FROM Cita c WHERE c.trabajador.id = :trabajadorId AND c.estado != 'CANCELADA' AND c.fechaHoraInicio < :fechaHoraFin AND c.fechaHoraFin > :fechaHoraInicio")
+    /** Las citas de la trabajadora que ocupan su hueco en ese periodo: ni las canceladas ni las «No vino» (Fase 9). */
+    @Query("SELECT c FROM Cita c WHERE c.trabajador.id = :trabajadorId AND c.estado NOT IN ('CANCELADA', 'NO_PRESENTADA') AND c.fechaHoraInicio < :fechaHoraFin AND c.fechaHoraFin > :fechaHoraInicio")
     List<Cita> findCitasSolapadas(@Param("trabajadorId") Long trabajadorId, @Param("fechaHoraInicio") LocalDateTime fechaHoraInicio, @Param("fechaHoraFin") LocalDateTime fechaHoraFin);
 
     @Query("SELECT c FROM Cita c WHERE c.estado != 'CANCELADA' AND c.fechaHoraInicio < :fechaHoraFin AND c.fechaHoraFin > :fechaHoraInicio")

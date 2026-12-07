@@ -135,6 +135,16 @@ class CitaServiceTest {
             assertThat(huecos(manicura60)).containsExactly("10:00", "10:15", "10:30", "10:45", "11:00");
         }
 
+        /** Fase 9: si la clienta no vino, su hueco queda libre para otra (son las 10:00 y la cita era a las 9:30). */
+        @Test
+        void una_cita_en_la_que_la_clienta_no_vino_deja_libre_su_hueco() {
+            datos.turno(sindi, HOY, "09:00", "12:00");
+            datos.cita(laura, sindi, manicura60, HOY.atTime(9, 30), EstadoCita.NO_PRESENTADA);
+
+            assertThat(citaService.getHorariosDisponibles(sindi.getId(), manicura60.getId(), HOY))
+                    .containsExactly("10:00", "10:15", "10:30", "10:45", "11:00");
+        }
+
         @Test
         void una_ausencia_de_la_trabajadora_ocupa_los_huecos_que_pisa() {
             datos.turno(sindi, manana, "10:00", "13:00");
@@ -369,6 +379,16 @@ class CitaServiceTest {
             datos.cita(datos.clienta("Marta"), sindi, manicura60, manana.atTime(10, 0), EstadoCita.CANCELADA);
 
             CitaDto creada = citaService.createCita(reserva(manicura60, sindi, manana.atTime(10, 0)), laura);
+
+            assertThat(creada.getEstado()).isEqualTo(EstadoCita.CONFIRMADA);
+        }
+
+        @Test
+        void se_puede_reservar_en_el_hueco_de_una_cita_en_la_que_la_clienta_no_vino() {
+            datos.turno(sindi, HOY, "09:00", "12:00");
+            datos.cita(datos.clienta("Marta"), sindi, manicura60, HOY.atTime(9, 30), EstadoCita.NO_PRESENTADA);
+
+            CitaDto creada = citaService.createCita(reserva(manicura60, sindi, RelojFijo.AHORA), laura);
 
             assertThat(creada.getEstado()).isEqualTo(EstadoCita.CONFIRMADA);
         }

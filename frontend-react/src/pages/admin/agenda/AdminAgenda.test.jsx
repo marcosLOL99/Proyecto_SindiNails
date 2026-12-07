@@ -749,6 +749,34 @@ describe("«No vino»", () => {
     expect(await screen.findByText("«No vino» deshecho.")).toBeInTheDocument();
     expect(enviadas).toEqual([["DELETE citas/3/no-presentada"]]);
   });
+
+  it("deja libre su hueco para otra clienta", async () => {
+    vi.setSystemTime(new Date("2030-01-14T10:15:00"));
+    todo.citas[0].estado = "NO_PRESENTADA";
+    abrirAgenda();
+
+    expect(
+      await within(await columnaDe("Sindi")).findByRole("button", { name: "Hueco libre de 10:15 a 14:00 con Sindi" }),
+    ).toBeInTheDocument();
+  });
+
+  it("si otra cita ya ocupa su hueco, no se deshace y se dice por qué", async () => {
+    todo.citas.push(cita(3, "2030-01-14T08:00:00", "2030-01-14T08:45:00", ana, semipermanente, marta, "NO_PRESENTADA"));
+    server.use(
+      http.delete("*/api/admin/citas/:id/no-presentada", () =>
+        HttpResponse.json({ message: "No se puede deshacer: otra cita ocupa ya ese horario." }, { status: 409 }),
+      ),
+    );
+    const { usuaria } = abrirAgenda();
+    await usuaria.click(within(await columnaDe("Marta")).getByRole("button", { name: /^08:00 a 08:45, Ana Ruiz/ }));
+    const detalle = await screen.findByRole("dialog", { name: "Ana Ruiz" });
+
+    await usuaria.click(within(detalle).getByRole("button", { name: "Deshacer «No vino»" }));
+
+    expect(await within(detalle).findByRole("alert")).toHaveTextContent(
+      "No se puede deshacer: otra cita ocupa ya ese horario.",
+    );
+  });
 });
 
 describe("Direcciones", () => {

@@ -100,6 +100,16 @@ class ReservasCruzadasTest {
         })).doesNotContain("las dos");
     }
 
+    /** Fase 9: una cita «No vino» deja libre su hueco; reservarlo y deshacer «No vino» a la vez no salen bien las dos. */
+    @Test
+    void una_reserva_en_el_hueco_de_una_cita_no_vino_y_deshacerlo_a_la_vez_no_salen_bien_las_dos() throws Exception {
+        assertThat(rondas(sindi -> {
+            datos.turno(sindi, LUNES, "10:00", "14:00");
+            Cita noVino = datos.cita(datos.clienta("Marta"), sindi, servicio, LUNES.atTime(10, 0), EstadoCita.NO_PRESENTADA);
+            return () -> admin(HttpMethod.DELETE, "/api/admin/citas/" + noVino.getId() + "/no-presentada", null);
+        })).doesNotContain("las dos");
+    }
+
     @Test
     void dos_turnos_solapados_creados_a_la_vez_no_se_guardan_los_dos() throws Exception {
         nuevaAdministradora();

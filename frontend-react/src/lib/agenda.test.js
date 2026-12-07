@@ -30,6 +30,19 @@ describe("tramosLibres", () => {
     expect(enHoras(tramosLibres(agenda, 1, LUNES, ANTES))).toEqual(["10:45-12:00", "13:00-14:00", "16:00-19:00"]);
   });
 
+  it("una cita en la que la clienta no vino deja libre su hueco", () => {
+    const agenda = {
+      ...vacia,
+      turnos: [turno(1, LUNES, "10:00:00", "12:00:00")],
+      citas: [
+        { ...cita(1, `${LUNES}T10:00:00`, `${LUNES}T11:00:00`), estado: "NO_PRESENTADA" },
+        { ...cita(1, `${LUNES}T11:00:00`, `${LUNES}T11:30:00`), estado: "CONFIRMADA" },
+      ],
+    };
+
+    expect(enHoras(tramosLibres(agenda, 1, LUNES, ANTES))).toEqual(["10:00-11:00", "11:30-12:00"]);
+  });
+
   it("no ofrece huecos de menos de 15 minutos", () => {
     const agenda = {
       ...vacia,
