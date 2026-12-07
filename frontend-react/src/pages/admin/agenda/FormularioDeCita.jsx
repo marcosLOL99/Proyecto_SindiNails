@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { normalizar } from "@/lib/clientas";
 import { formatearPrecio } from "@/lib/formato";
 import { actualizarCita, crearCita } from "@/services/citas";
 import { crearClienta } from "@/services/clientas";
@@ -49,9 +50,6 @@ const esquema = z
   });
 
 // Sin tildes ni mayúsculas, para buscar "rocio" y encontrar a Rocío.
-const normalizar = (texto) =>
-  (texto ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
 const MAXIMO_DE_RESULTADOS = 6;
 
 // Radix Select avisa con "" al montarse con un valor (vaciaría la hora preelegida): solo cuenta una elección real.
