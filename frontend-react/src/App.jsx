@@ -4,7 +4,8 @@ import Pie from './components/Pie';
 import { Toaster } from "@/components/ui/sonner"
 
 function App() {
-  // El panel de administración no lleva pie: su layout se rediseña en la Fase 8.
+  // El panel de administración tiene su propia estructura (AdminLayout): su menú y su
+  // <main id="contenido">, sin la cabecera ni el pie de la web.
   const enElPanel = useMatch('/admin/*') !== null;
 
   return (
@@ -15,13 +16,19 @@ function App() {
       >
         Saltar al contenido
       </a>
-      <Navbar />
-      {/* tabIndex -1: el enlace "Saltar al contenido" puede llevar el foco aquí. */}
-      <main id="contenido" tabIndex={-1} className="focus:outline-none">
-        <Toaster richColors position="top-center" />
+      <Toaster richColors position="top-center" />
+      {enElPanel ? (
         <Outlet />
-      </main>
-      {!enElPanel && <Pie />}
+      ) : (
+        <>
+          <Navbar />
+          {/* tabIndex -1: el enlace "Saltar al contenido" puede llevar el foco aquí. */}
+          <main id="contenido" tabIndex={-1} className="focus:outline-none">
+            <Outlet />
+          </main>
+          <Pie />
+        </>
+      )}
     </>
   );
 }

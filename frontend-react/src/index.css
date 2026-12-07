@@ -31,6 +31,11 @@
     --trazo: 254.3 83.7% 68.6%;              /* #8C6CF2 violeta del logo: solo líneas */
     --destello: 170.6 64.6% 69%;             /* #7DE3D3 turquesa del logo: nunca texto */
     --destello-foreground: 250.7 39.1% 22.5%;
+    /* Menú del panel de administración: fondo de tinta, donde se ve el logo (líneas blancas). */
+    --panel: 250.7 39.1% 22.5%;              /* #2B2350 tinta */
+    --panel-foreground: 252 100% 99%;        /* #FBFAFF */
+    --panel-muted-foreground: 250.3 41.2% 83.3%; /* #C9C3E6 secciones no elegidas */
+    --panel-accent: 250.2 35.1% 29.6%;       /* #3A3166 sección elegida y hover */
     --chart-1: 252.4 65.4% 53.5%;
     --chart-2: 170.6 64.6% 69%;
     --chart-3: 254.3 83.7% 68.6%;

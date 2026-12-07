@@ -46,3 +46,7 @@ Solo modo claro.
 ## Logo
 
 El logo disponible (`src/assets/SindiNailsLogoSinFondo.PNG`) tiene las líneas y el nombre en blanco y no se ve sobre fondo claro. **Pendiente:** conseguir una versión con las líneas oscuras (o el original en vectorial). Mientras tanto se usa el que hay (sobre un fondo oscuro o de color, o el nombre como texto en Bodoni Moda).
+
+## Panel de administración
+
+Elegido en la Fase 8 (paso 8.1). Es la mesa de trabajo de la dueña: más denso que la web, con los mismos tokens. El menú va sobre la tinta (`#2B2350`), donde se ve el logo real; la sección actual lleva el trazo turquesa y el destello ✦ (en el ordenador). El contenido va sobre el fondo claro, sin tarjetas con sombra: las zonas se separan con líneas finas y superficies lila. Cada página lleva su título en Bodoni Moda y su acción principal a la derecha.

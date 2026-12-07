@@ -34,6 +34,12 @@ export default {
         ring: color("ring"),
         trazo: color("trazo"),
         destello: { DEFAULT: color("destello"), foreground: color("destello-foreground") },
+        panel: {
+          DEFAULT: color("panel"),
+          foreground: color("panel-foreground"),
+          muted: color("panel-muted-foreground"),
+          accent: color("panel-accent"),
+        },
         chart: {
           1: color("chart-1"),
           2: color("chart-2"),

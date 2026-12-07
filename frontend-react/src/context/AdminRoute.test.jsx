@@ -86,15 +86,22 @@ describe("AdminRoute (panel de administración)", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("la administradora entra en el panel y ve el enlace al panel de administración", async () => {
+  it("la administradora entra en el panel", async () => {
     usuariaActual = administradora;
     iniciarSesionComo("ADMIN");
-    const usuaria = userEvent.setup();
     renderizarApp("/admin");
 
     expect(
       await screen.findByRole("heading", { name: "Panel de administración" }),
     ).toBeInTheDocument();
+  });
+
+  // El panel tiene su propio menú (AdminLayout.test.jsx); en la web, el de la cabecera lleva a él.
+  it("en la web, la administradora ve el enlace al panel de administración en su menú", async () => {
+    usuariaActual = administradora;
+    iniciarSesionComo("ADMIN");
+    const usuaria = userEvent.setup();
+    renderizarApp("/");
 
     await usuaria.click(await screen.findByRole("button", { name: /Hola, Sindi/ }));
     expect(await screen.findByRole("menuitem", { name: "Panel de administración" })).toBeInTheDocument();
