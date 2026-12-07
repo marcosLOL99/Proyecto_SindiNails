@@ -1,5 +1,6 @@
 package com.SindiNails.backend.dto;
 
+import com.SindiNails.backend.model.PeriodoNoDisponible;
 import com.SindiNails.backend.model.TipoBloqueo;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,5 +25,17 @@ public class BloqueoDto {
     private TipoBloqueo tipo;
 
     private Long trabajadorId;
-}
 
+    public static BloqueoDto de(PeriodoNoDisponible periodo) {
+        BloqueoDto dto = new BloqueoDto();
+        dto.setId(periodo.getId());
+        dto.setFechaHoraInicio(periodo.getFechaHoraInicio());
+        dto.setFechaHoraFin(periodo.getFechaHoraFin());
+        dto.setMotivo(periodo.getMotivo());
+        dto.setTipo(periodo.getTipo());
+        if (periodo.getTrabajador() != null) {
+            dto.setTrabajadorId(periodo.getTrabajador().getId());
+        }
+        return dto;
+    }
+}

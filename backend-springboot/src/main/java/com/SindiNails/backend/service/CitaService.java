@@ -74,7 +74,7 @@ public class CitaService {
             // La clienta o el servicio se han borrado mientras se reservaba (la trabajadora está bloqueada).
             throw new ReglaDeNegocioException("No se ha podido guardar la cita: la clienta o el servicio ya no existen.");
         }
-        return convertToDto(citaGuardada);
+        return CitaDto.de(citaGuardada);
     }
 
     @Transactional
@@ -120,7 +120,7 @@ public class CitaService {
         citaExistente.setFechaHoraFin(reserva.fin());
 
         Cita citaActualizada = repositorioCita.save(citaExistente);
-        return convertToDto(citaActualizada);
+        return CitaDto.de(citaActualizada);
     }
 
     /** El servicio pedido y la franja que ocupa la cita: empieza a la hora pedida y dura lo que el servicio. */
@@ -249,7 +249,7 @@ public class CitaService {
         }
         cita.setCobro(new Cobro(datos.getImporte(), datos.getMetodoPago(), LocalDateTime.now(clock)));
         cita.setEstado(EstadoCita.COMPLETADA);
-        return convertToDto(repositorioCita.save(cita));
+        return CitaDto.de(repositorioCita.save(cita));
     }
 
     /** La clienta no vino: solo se marca cuando la cita ya ha empezado, y nunca en una cancelada o cobrada. */
@@ -270,7 +270,7 @@ public class CitaService {
                     "Solo se puede marcar que la clienta no vino cuando la cita ya ha empezado.");
         }
         cita.setEstado(EstadoCita.NO_PRESENTADA);
-        return convertToDto(repositorioCita.save(cita));
+        return CitaDto.de(repositorioCita.save(cita));
     }
 
     private Cita buscarCita(Long citaId) {
@@ -281,14 +281,14 @@ public class CitaService {
     public List<CitaDto> getMisCitas(Usuario cliente) {
         List<Cita> citas = repositorioCita.findByClienteIdOrderByFechaHoraInicioDesc(cliente.getId());
         return citas.stream()
-                .map(this::convertToDto)
+                .map(CitaDto::de)
                 .collect(Collectors.toList());
     }
 
     public List<CitaDto> getAllCitas() {
         List<Cita> citas = repositorioCita.findAllByOrderByFechaHoraInicioDesc();
         return citas.stream()
-                .map(this::convertToDto)
+                .map(CitaDto::de)
                 .collect(Collectors.toList());
     }
 
@@ -380,40 +380,4 @@ public class CitaService {
                         }));
     }
 
-    private CitaDto convertToDto(Cita cita) {
-        ServicioResumenDto servicioDto = ServicioResumenDto.builder()
-                .id(cita.getServicio().getId())
-                .nombre(cita.getServicio().getNombre())
-                .precio(cita.getServicio().getPrecio())
-                .duracionEnMinutos(cita.getServicio().getDuracionEnMinutos())
-                .build();
-
-        TrabajadorDto trabajadorDto = TrabajadorDto.builder()
-                .id(cita.getTrabajador().getId())
-                .nombre(cita.getTrabajador().getNombre())
-                .apellidos(cita.getTrabajador().getApellidos())
-                .build();
-
-        UsuarioResumenDto clienteDto = UsuarioResumenDto.builder()
-                .id(cita.getCliente().getId())
-                .nombre(cita.getCliente().getNombre())
-                .apellidos(cita.getCliente().getApellidos())
-                .email(cita.getCliente().getEmail())
-                .build();
-
-        return CitaDto.builder()
-                .id(cita.getId())
-                .fechaHoraInicio(cita.getFechaHoraInicio())
-                .fechaHoraFin(cita.getFechaHoraFin())
-                .estado(cita.getEstado())
-                .servicio(servicioDto)
-                .trabajador(trabajadorDto)
-                .cliente(clienteDto)
-                .cobro(cita.getCobro() == null ? null : CobroDto.builder()
-                        .importe(cita.getCobro().getImporte())
-                        .metodoPago(cita.getCobro().getMetodoPago())
-                        .fechaHora(cita.getCobro().getFechaHora())
-                        .build())
-                .build();
-    }
 }

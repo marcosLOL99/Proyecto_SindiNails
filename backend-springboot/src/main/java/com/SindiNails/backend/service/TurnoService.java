@@ -44,7 +44,7 @@ public class TurnoService {
             throw new ResourceNotFoundException("Trabajador no encontrado con id: " + trabajadorId);
         }
         return turnoRepository.findByTrabajadorIdOrderByFechaAscHoraInicioAsc(trabajadorId).stream()
-                .map(this::mapToDto)
+                .map(TurnoDto::de)
                 .collect(Collectors.toList());
     }
 
@@ -62,7 +62,7 @@ public class TurnoService {
         turno.setHoraFin(turnoDto.getHoraFin());
 
         Turno nuevoTurno = turnoRepository.save(turno);
-        return mapToDto(nuevoTurno);
+        return TurnoDto.de(nuevoTurno);
     }
 
     /** Ver {@link #bloquearTrabajadoras}: por qué READ COMMITTED. */
@@ -92,7 +92,7 @@ public class TurnoService {
         turno.setHoraFin(turnoDto.getHoraFin());
 
         Turno turnoActualizado = turnoRepository.save(turno);
-        return mapToDto(turnoActualizado);
+        return TurnoDto.de(turnoActualizado);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -133,7 +133,7 @@ public class TurnoService {
 
         List<Turno> turnosGuardados = turnoRepository.saveAll(nuevosTurnos);
         return turnosGuardados.stream()
-                .map(this::mapToDto)
+                .map(TurnoDto::de)
                 .collect(Collectors.toList());
     }
 
@@ -261,16 +261,4 @@ public class TurnoService {
         }
     }
 
-    private TurnoDto mapToDto(Turno turno) {
-        TurnoDto dto = new TurnoDto();
-        dto.setId(turno.getId());
-        dto.setFecha(turno.getFecha());
-        dto.setHoraInicio(turno.getHoraInicio());
-        dto.setHoraFin(turno.getHoraFin());
-        if (turno.getTrabajador() != null) {
-            dto.setTrabajadorId(turno.getTrabajador().getId());
-            dto.setTrabajadorNombre(turno.getTrabajador().getNombre());
-        }
-        return dto;
-    }
 }
