@@ -52,6 +52,7 @@ Los días no disponibles cargan todo el rango de una vez (turnos, citas, ausenci
 ## Testing — JUnit 5 + Spring Boot Test + Testcontainers (MySQL 8)
 
 - Todo test de Spring lleva `@ActiveProfiles("test")` + `@Import(TestcontainersConfiguration.class)`. Así usa un MySQL 8 desechable (`@ServiceConnection`) y los valores fijos de `src/test/resources/application-test.properties` (incluido un secreto JWT solo para tests). No depende del `.env`.
+- Los tests corren con la JVM en la hora de Madrid (`-Duser.timezone=Europe/Madrid` en `maven-surefire-plugin` y en los `jvmArgs` de PIT), como el backend en local: no dependen del equipo.
 - Los tests de integración nunca usan el MySQL de desarrollo ni ninguna base de datos remota. La base de datos del contenedor empieza con el esquema de las migraciones y sin datos: cada test crea los suyos.
 - `testcontainers.version` está fijada a 1.21.4 en el `pom.xml`, porque la 1.21.3 que trae Spring Boot no funciona con Docker Engine 29. No la quites al actualizar Spring Boot salvo que este ya traiga una versión igual o superior.
 - Prioridad de caracterización: `CitaService` (disponibilidad de horarios, días no disponibles, solapes con turnos y ausencias, cancelación), autenticación/JWT y permisos por rol (`/api/admin/**` solo para ADMIN).
