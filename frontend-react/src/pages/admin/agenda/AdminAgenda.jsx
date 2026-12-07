@@ -2,35 +2,24 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { addDays, endOfWeek, format, isSameMonth, parseISO, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { Cargando, EstadoError } from "@/components/estados/Estados";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { aHora, franjaDelDia } from "@/lib/agenda";
+
+import NavegacionDeDias from "../NavegacionDeDias";
 
 import ColumnaDeAgenda, { PX_POR_MINUTO } from "./ColumnaDeAgenda";
 import DetalleDeCita from "./DetalleDeCita";
 import FormularioDeCita from "./FormularioDeCita";
-import { conMayuscula, descripcionDeCita, diaCorto, diaLargo, horaDe, nombreCompleto } from "./textos";
+import { descripcionDeCita, diaCorto, diaLargo, horaDe, nombreCompleto } from "./textos";
 import { useAgenda } from "./useAgenda";
 import { useAhora } from "./useAhora";
 import { usePantallaAncha } from "./usePantallaAncha";
 
 const aDia = (fecha) => format(fecha, "yyyy-MM-dd");
-
-const etiquetasDelCalendario = {
-  labelPrevious: () => "Mes anterior",
-  labelNext: () => "Mes siguiente",
-  labelNav: () => "Cambiar de mes",
-  labelDayButton: (dia, modificadores) =>
-    `${modificadores.today ? "Hoy, " : ""}${format(dia, "PPPP", { locale: es })}`,
-};
-const formatosDelCalendario = {
-  formatCaption: (mes) => conMayuscula(format(mes, "LLLL 'de' yyyy", { locale: es })),
-};
 
 // "Semana del 14 al 20 de enero" o "Semana del 28 de enero al 3 de febrero".
 const tituloDeSemana = (lunes, domingo) =>
@@ -141,7 +130,6 @@ export default function AdminAgenda() {
     const siguientes = { dia, ...(semana ? { vista: "semana" } : {}), ...Object.fromEntries(params), ...cambios };
     setParams(Object.fromEntries(Object.entries(siguientes).filter(([, v]) => v != null)));
   };
-  const mover = (pasos) => cambiar({ dia: aDia(addDays(parseISO(dia), pasos * (semana ? 7 : 1))) });
 
   const trabajadoras = agenda?.trabajadoras ?? [];
   const elegida = trabajadoras.find((t) => String(t.id) === params.get("trabajadora")) ?? trabajadoras[0];
@@ -200,35 +188,12 @@ export default function AdminAgenda() {
         </div>
       </header>
 
-      <nav aria-label="Días" className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" aria-label={semana ? "Semana anterior" : "Día anterior"} onClick={() => mover(-1)}>
-          <ChevronLeft aria-hidden="true" />
-        </Button>
-        <Button variant="outline" onClick={() => cambiar({ dia: hoy })}>
-          Hoy
-        </Button>
-        <Button variant="outline" size="icon" aria-label={semana ? "Semana siguiente" : "Día siguiente"} onClick={() => mover(1)}>
-          <ChevronRight aria-hidden="true" />
-        </Button>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" className="text-lg font-semibold">
-              {semana ? tituloDeSemana(lunes, endOfWeek(lunes, { weekStartsOn: 1 })) : diaLargo(dia)}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-2" align="start">
-            <Calendar
-              mode="single"
-              locale={es}
-              labels={etiquetasDelCalendario}
-              formatters={formatosDelCalendario}
-              selected={parseISO(dia)}
-              defaultMonth={parseISO(dia)}
-              onSelect={(d) => d && cambiar({ dia: aDia(d) })}
-            />
-          </PopoverContent>
-        </Popover>
-      </nav>
+      <NavegacionDeDias
+        dia={dia}
+        semana={semana}
+        titulo={semana ? tituloDeSemana(lunes, endOfWeek(lunes, { weekStartsOn: 1 })) : diaLargo(dia)}
+        onCambiarDia={(nuevo) => cambiar({ dia: nuevo })}
+      />
 
       {unaSola && trabajadoras.length > 1 && (
         <Botonera
