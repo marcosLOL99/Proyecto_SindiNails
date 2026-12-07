@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { addDays, endOfWeek, format, isSameMonth, parseISO, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
 import { Plus } from "lucide-react";
@@ -123,7 +123,11 @@ export default function AdminAgenda() {
   const lunes = startOfWeek(parseISO(dia), { weekStartsOn: 1 });
   const dias = semana ? Array.from({ length: 7 }, (_, i) => aDia(addDays(lunes, i))) : [dia];
   const { agenda, error, recargar } = useAgenda(dias[0], dias[dias.length - 1]);
-  const [formulario, setFormulario] = useState(null);
+  // Desde la ficha de una clienta («Nueva cita»), el formulario se abre con ella elegida.
+  const { state } = useLocation();
+  const [formulario, setFormulario] = useState(() =>
+    state?.nuevaCitaPara ? { inicial: { dia, hora: null, clientaId: state.nuevaCitaPara } } : null,
+  );
   const [detalle, setDetalle] = useState(null);
 
   const cambiar = (cambios) => {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Phone } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -109,15 +110,23 @@ export default function DetalleDeCita({ cita, ahora, onCerrar, onMover, onHecho 
           )}
         </dl>
 
-        {cita.cliente.telefono && (
-          <a
-            href={`tel:${cita.cliente.telefono}`}
-            className="inline-flex items-center gap-2 self-start rounded-md font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {cita.cliente.telefono && (
+            <a
+              href={`tel:${cita.cliente.telefono}`}
+              className="inline-flex items-center gap-2 self-start rounded-md font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Phone aria-hidden="true" className="size-4" />
+              Llamar al {cita.cliente.telefono}
+            </a>
+          )}
+          <Link
+            to={`/admin/clientes/${cita.cliente.id}`}
+            className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Phone aria-hidden="true" className="size-4" />
-            Llamar al {cita.cliente.telefono}
-          </a>
-        )}
+            Ver la ficha de {nombreCompleto(cita.cliente)}
+          </Link>
+        </div>
 
         {error && (
           <p role="alert" className="text-sm font-semibold text-destructive">

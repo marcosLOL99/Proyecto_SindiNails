@@ -11,3 +11,7 @@ export const actualizarClienta = async (id, datos) =>
 export const borrarClienta = async (id) => {
   await apiClient.delete(`/admin/clientes/${id}`);
 };
+
+// La ficha de una clienta: { clienta, gastado, visitas, noVino, canceladas, citas } (citas de la más nueva a la
+// más antigua).
+export const fichaDeClienta = async (id) => (await apiClient.get(`/admin/clientes/${id}/ficha`)).data;

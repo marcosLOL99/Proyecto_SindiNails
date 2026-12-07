@@ -274,6 +274,25 @@ describe("En el móvil", () => {
 });
 
 describe("Crear una cita", () => {
+  it("viniendo de la ficha de una clienta, se abre con ella elegida", async () => {
+    const { usuaria } = abrirAgenda({ pathname: "/admin/agenda", state: { nuevaCitaPara: 1 } });
+
+    const dialogo = await screen.findByRole("dialog", { name: "Nueva cita" });
+
+    expect(await within(dialogo).findByText("Laura Pérez")).toBeInTheDocument();
+    expect(within(dialogo).getByLabelText("Día")).toHaveValue("2030-01-14");
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), /^Semipermanente/);
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Trabajadora"), "Sindi García");
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Hora"), "10:45");
+    await usuaria.click(within(dialogo).getByRole("button", { name: "Reservar a las 10:45" }));
+
+    await waitFor(() =>
+      expect(enviadas).toEqual([
+        ["POST citas", { idCliente: 1, idServicio: 10, idTrabajador: 3, fechaHoraInicio: "2030-01-14T10:45:00" }],
+      ]),
+    );
+  });
+
   const abrirHuecoDeSindi = async (usuaria) => {
     await usuaria.click(
       within(await columnaDe("Sindi")).getByRole("button", { name: "Hueco libre de 10:45 a 14:00 con Sindi" }),
@@ -388,6 +407,17 @@ describe("Una cita", () => {
     expect(within(detalle).getByText("Lunes, 14 de enero, de 10:00 a 10:45")).toBeInTheDocument();
     expect(within(detalle).getByText(/Semipermanente/)).toBeInTheDocument();
     expect(within(detalle).getByRole("link", { name: "Llamar al 600111222" })).toHaveAttribute("href", "tel:600111222");
+  });
+
+  it("lleva a la ficha de la clienta", async () => {
+    const { usuaria } = abrirAgenda();
+
+    const detalle = await abrirCitaDeLaura(usuaria);
+
+    expect(within(detalle).getByRole("link", { name: "Ver la ficha de Laura Pérez" })).toHaveAttribute(
+      "href",
+      "/admin/clientes/1",
+    );
   });
 
   it("se cancela tras confirmarlo y la agenda se actualiza", async () => {

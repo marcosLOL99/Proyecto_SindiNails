@@ -72,7 +72,7 @@ export default function FormularioDeCita({ cita, inicial, trabajadoras, onCerrar
     resolver: zodResolver(esquema),
     defaultValues: {
       modo: "buscar",
-      idCliente: cita ? String(cita.cliente.id) : "",
+      idCliente: String(cita ? cita.cliente.id : (inicial.clientaId ?? "")),
       nombre: "",
       telefono: "",
       idServicio: cita ? String(cita.servicio.id) : "",

@@ -72,7 +72,10 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [x] 8.4 Detalle de la cita y caja del día (`/admin/caja`; backend `GET /api/admin/caja`, `DELETE /api/admin/citas/{id}/cobro` y `DELETE /api/admin/citas/{id}/no-presentada`):
   - El detalle de la cita de la agenda cobra (importe con el precio del servicio, que se puede cambiar, y método), marca «No vino» cuando la cita ya ha empezado, y deshace los errores: anular el cobro y deshacer «No vino». No hay «Confirmar»: todas las reservas nacen confirmadas.
   - Caja del día: el ticket con lo cobrado ese día (por la hora del cobro) y los totales por método, y las citas que quedan por cobrar, que se cobran desde allí. «Caja» va en el menú detrás de Agenda (también en la barra del móvil).
-- [ ] 8.5 Clientas: lista con búsqueda (nombre, teléfono, email), alta sin cuenta y ficha con su historial, lo que ha gastado, la última visita, las citas canceladas y no presentadas, y las notas internas.
+- [x] 8.5 Clientas (`/admin/clientes` y `/admin/clientes/:id`; backend `GET /api/admin/clientes/{id}/ficha` y `ultimaVisita` en la lista; la antigua página de clientas ya no existe):
+  - Lista con búsqueda (nombre y email sin tildes ni mayúsculas, teléfono sin contar los espacios), la última visita de cada una y si tiene cuenta; alta sin cuenta en un diálogo, que abre su ficha.
+  - Ficha: contacto, resumen (lo gastado, visitas, última visita, «No vino» y canceladas), notas internas que se guardan en la propia ficha, próximas citas e historial (cada cita lleva a su día en la agenda); editar sus datos o borrarla, y «Nueva cita», que abre la agenda con ella elegida.
+  - El detalle de una cita de la agenda lleva a la ficha de la clienta.
 - [ ] 8.6 Cierre de fase.
 
 ## Fase 9 — Panel de administración nuevo (II): equipo, catálogo e informes
