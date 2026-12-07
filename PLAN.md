@@ -59,11 +59,11 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
   - [x] `AdminRoute` lleva al login con la página que se pedía (`state.desde`), como `ProtectedRoute`. El panel ya no pinta un segundo `<main>` y "Saltar al contenido" lleva al contenido del panel, sin el menú.
   - [x] Dirección visual del panel nuevo: menú de tinta con el logo (en `DISENO.md`, "Panel de administración").
   - [x] Estructura nueva (`AdminLayout.jsx`): el panel sin la cabecera ni el pie de la web; menú lateral en el ordenador, columna de iconos en la tablet y barra inferior con "Más" en el móvil. Secciones: Hoy, Agenda, Clientas, Servicios, Equipo y Turnos y ausencias, que de momento llevan a las páginas actuales; cada página nueva cambiará su ruta (por ejemplo `/admin/agenda`). Caja e Informes se añaden al menú cuando existan (8.4 y 9.4); "Turnos y ausencias" se une a Equipo en la 9.3.
-- [ ] 8.2 Modelo de datos (backend, `tdd`, `codebase-design` para las decisiones):
-  - Clientas sin cuenta: el salón da de alta a una clienta solo con nombre y teléfono (email opcional y sin contraseña). Decidir qué pasa si después se registra en la web con el mismo email o teléfono.
-  - Estado nuevo de la cita: «No se presentó».
-  - Cobro de una cita: importe cobrado (puede diferir del precio del servicio), método de pago (efectivo, tarjeta, Bizum) y cuándo se cobró.
-  - Notas internas de la clienta (alergias, preferencias), que la clienta no ve.
+- [x] 8.2 Modelo de datos (backend; reglas en `backend-springboot/CLAUDE.md`, "Clientas, cobros y «No se presentó»"; migración `V2`):
+  - Clientas sin cuenta: alta del salón con nombre y teléfono (`POST /api/admin/clientes`), sin contraseña. Si después se registra con el mismo email, el registro completa su ficha (peligro 12); por teléfono no se enlaza.
+  - Estado nuevo de la cita «No se presentó» (`PATCH /api/admin/citas/{id}/no-presentada`).
+  - Cobro de una cita (`POST /api/admin/citas/{id}/cobro`): importe, método de pago (efectivo, tarjeta, Bizum) y cuándo.
+  - Notas internas de la clienta (`ClientaAdminDto`), que nunca salen por `/api/users/me`.
 - [ ] 8.3 Agenda (backend: citas, turnos y ausencias de un rango de fechas en una sola consulta):
   - Vista de día con una columna por trabajadora y vista de semana; en el móvil, un día y una trabajadora a la vez.
   - Se ven los turnos, las ausencias y los cierres del salón; los huecos libres se distinguen.
