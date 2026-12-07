@@ -10,6 +10,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 /**
  * Una clienta tal y como la ve y la edita el salón (/api/admin/clientes). A diferencia de
  * {@link UsuarioDto} (el perfil que ve la propia clienta), lleva las notas internas y dice si
@@ -42,6 +44,10 @@ public class ClientaAdminDto {
     /** Si puede entrar en la web (tiene contraseña). */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean tieneCuenta;
+
+    /** El comienzo de su última visita (cita completada que ya ha empezado); nulo si nunca ha venido. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private LocalDateTime ultimaVisita;
 
     /** Siempre USER: se devuelve, pero nunca se cambia desde aquí. */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

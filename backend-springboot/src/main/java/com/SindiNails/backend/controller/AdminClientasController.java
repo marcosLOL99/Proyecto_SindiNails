@@ -1,6 +1,7 @@
 package com.SindiNails.backend.controller;
 
 import com.SindiNails.backend.dto.ClientaAdminDto;
+import com.SindiNails.backend.dto.FichaDeClientaDto;
 import com.SindiNails.backend.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,11 @@ public class AdminClientasController {
     @GetMapping
     public ResponseEntity<List<ClientaAdminDto>> getAllClientes() {
         return ResponseEntity.ok(usuarioService.getAllClientes());
+    }
+
+    @GetMapping("/{id}/ficha")
+    public ResponseEntity<FichaDeClientaDto> getFicha(@PathVariable Long id) {
+        return ResponseEntity.ok(usuarioService.getFicha(id));
     }
 
     @PostMapping
