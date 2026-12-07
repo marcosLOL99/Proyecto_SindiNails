@@ -65,6 +65,7 @@ describe("Panel: menú", () => {
     const destinos = {
       Hoy: "/admin",
       Agenda: "/admin/agenda",
+      Caja: "/admin/caja",
       Clientas: "/admin/clientes",
       Servicios: "/admin/servicios",
       Equipo: "/admin/trabajadores",

@@ -69,7 +69,9 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
   - Se ven los turnos, las ausencias y los cierres del salón; cada tramo libre es un botón.
   - Crear una cita pulsando un hueco (con una clienta existente o una nueva sin cuenta), moverla y cancelarla desde el salón, con las reglas de `CitaService`.
   - Al mover una cita se ofrecen también las horas que se solapan con ella misma (`GET /api/admin/citas/{id}/horas-libres`).
-- [ ] 8.4 Detalle de la cita y cobro: confirmar, completar y cobrar, marcar «No se presentó» o cancelar; la caja del día (lo cobrado por método de pago).
+- [x] 8.4 Detalle de la cita y caja del día (`/admin/caja`; backend `GET /api/admin/caja`, `DELETE /api/admin/citas/{id}/cobro` y `DELETE /api/admin/citas/{id}/no-presentada`):
+  - El detalle de la cita de la agenda cobra (importe con el precio del servicio, que se puede cambiar, y método), marca «No vino» cuando la cita ya ha empezado, y deshace los errores: anular el cobro y deshacer «No vino». No hay «Confirmar»: todas las reservas nacen confirmadas.
+  - Caja del día: el ticket con lo cobrado ese día (por la hora del cobro) y los totales por método, y las citas que quedan por cobrar, que se cobran desde allí. «Caja» va en el menú detrás de Agenda (también en la barra del móvil).
 - [ ] 8.5 Clientas: lista con búsqueda (nombre, teléfono, email), alta sin cuenta y ficha con su historial, lo que ha gastado, la última visita, las citas canceladas y no presentadas, y las notas internas.
 - [ ] 8.6 Cierre de fase.
 

@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { CalendarDays, Clock, Contact, Ellipsis, Globe, LogOut, Sparkles, Sun, Users } from 'lucide-react';
+import { CalendarDays, Clock, Contact, Ellipsis, Globe, LogOut, ReceiptEuro, Sparkles, Sun, Users } from 'lucide-react';
 
 import { useAuth } from '@/context/useAuth';
 import {
@@ -19,6 +19,7 @@ import logo from '@/assets/SindiNailsLogoSinFondo.PNG';
 const secciones = [
   { nombre: 'Hoy', ruta: '/admin', Icono: Sun, deCadaDia: true },
   { nombre: 'Agenda', ruta: '/admin/agenda', Icono: CalendarDays, deCadaDia: true },
+  { nombre: 'Caja', ruta: '/admin/caja', Icono: ReceiptEuro, deCadaDia: true },
   { nombre: 'Clientas', ruta: '/admin/clientes', Icono: Users, deCadaDia: true },
   { nombre: 'Servicios', ruta: '/admin/servicios', Icono: Sparkles },
   { nombre: 'Equipo', ruta: '/admin/trabajadores', Icono: Contact },

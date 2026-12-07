@@ -27,3 +27,13 @@ export const estadoDe = (cita) =>
 export const descripcionDeCita = (cita) =>
   `${horaDe(cita.fechaHoraInicio)} a ${horaDe(cita.fechaHoraFin)}, ${nombreCompleto(cita.cliente)}, ` +
   `${cita.servicio.nombre}, ${estadoDe(cita)}`;
+
+// Los métodos de pago, en el orden en que se ofrecen, y cómo se dice que se pagó con cada uno.
+export const METODOS_DE_PAGO = [
+  { valor: "EFECTIVO", nombre: "Efectivo", como: "en efectivo" },
+  { valor: "TARJETA", nombre: "Tarjeta", como: "con tarjeta" },
+  { valor: "BIZUM", nombre: "Bizum", como: "con Bizum" },
+];
+
+// "con tarjeta", "en efectivo"…
+export const comoSePago = (metodoPago) => METODOS_DE_PAGO.find((m) => m.valor === metodoPago)?.como ?? "";

@@ -72,6 +72,22 @@ const server = setupServer(
     enviadas.push([`PUT citas/${params.id}`, await request.json()]);
     return HttpResponse.json({});
   }),
+  http.post("*/api/admin/citas/:id/cobro", async ({ request, params }) => {
+    enviadas.push([`POST citas/${params.id}/cobro`, await request.json()]);
+    return HttpResponse.json({});
+  }),
+  http.delete("*/api/admin/citas/:id/cobro", ({ params }) => {
+    enviadas.push([`DELETE citas/${params.id}/cobro`]);
+    return HttpResponse.json({});
+  }),
+  http.patch("*/api/admin/citas/:id/no-presentada", ({ params }) => {
+    enviadas.push([`PATCH citas/${params.id}/no-presentada`]);
+    return HttpResponse.json({});
+  }),
+  http.delete("*/api/admin/citas/:id/no-presentada", ({ params }) => {
+    enviadas.push([`DELETE citas/${params.id}/no-presentada`]);
+    return HttpResponse.json({});
+  }),
   http.patch("*/api/admin/citas/:id/cancelar", ({ params }) => {
     enviadas.push([`PATCH citas/${params.id}/cancelar`]);
     return HttpResponse.json({});
@@ -432,6 +448,129 @@ describe("Una cita", () => {
 
     expect(within(detalle).queryByRole("button", { name: "Mover" })).not.toBeInTheDocument();
     expect(within(detalle).queryByRole("button", { name: "Cancelar cita" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Cobrar", () => {
+  const abrirCobroDeLaura = async (usuaria) => {
+    await usuaria.click(within(await columnaDe("Sindi")).getByRole("button", { name: /^10:00 a 10:45, Laura Pérez/ }));
+    const detalle = await screen.findByRole("dialog", { name: "Laura Pérez" });
+    await usuaria.click(within(detalle).getByRole("button", { name: "Cobrar" }));
+    return detalle;
+  };
+
+  it("con el precio del servicio y el método elegido", async () => {
+    const { usuaria } = abrirAgenda();
+    const detalle = await abrirCobroDeLaura(usuaria);
+    const antes = pedidas.length;
+
+    expect(within(detalle).getByLabelText("Importe")).toHaveValue("20");
+    await usuaria.click(within(detalle).getByRole("radio", { name: "Tarjeta" }));
+    await usuaria.click(within(detalle).getByRole("button", { name: "Cobrar 20,00\u00a0€ con tarjeta" }));
+
+    expect(await screen.findByText("Cobrado: 20,00 € con tarjeta.")).toBeInTheDocument();
+    expect(enviadas).toEqual([["POST citas/1/cobro", { importe: 20, metodoPago: "TARJETA" }]]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(pedidas.length).toBeGreaterThan(antes));
+  });
+
+  it("con otro importe, escrito con coma", async () => {
+    const { usuaria } = abrirAgenda();
+    const detalle = await abrirCobroDeLaura(usuaria);
+
+    await usuaria.clear(within(detalle).getByLabelText("Importe"));
+    await usuaria.type(within(detalle).getByLabelText("Importe"), "17,5");
+    await usuaria.click(within(detalle).getByRole("radio", { name: "Efectivo" }));
+    await usuaria.click(within(detalle).getByRole("button", { name: "Cobrar 17,50\u00a0€ en efectivo" }));
+
+    await waitFor(() => expect(enviadas).toEqual([["POST citas/1/cobro", { importe: 17.5, metodoPago: "EFECTIVO" }]]));
+  });
+
+  it("sin método ni un importe válido, dice qué falta y no cobra", async () => {
+    const { usuaria } = abrirAgenda();
+    const detalle = await abrirCobroDeLaura(usuaria);
+
+    await usuaria.clear(within(detalle).getByLabelText("Importe"));
+    await usuaria.type(within(detalle).getByLabelText("Importe"), "20,555");
+    await usuaria.click(within(detalle).getByRole("button", { name: "Cobrar" }));
+
+    expect(await within(detalle).findByText("Escribe el importe con dos decimales como mucho (17,50).")).toBeInTheDocument();
+    expect(within(detalle).getByText("Elige cómo ha pagado.")).toBeInTheDocument();
+    await usuaria.clear(within(detalle).getByLabelText("Importe"));
+    await usuaria.click(within(detalle).getByRole("button", { name: "Cobrar" }));
+    expect(await within(detalle).findByText("Escribe el importe.")).toBeInTheDocument();
+    expect(enviadas).toEqual([]);
+  });
+
+  it("si el cobro falla, lo dice sin cerrar", async () => {
+    server.use(
+      http.post("*/api/admin/citas/:id/cobro", () =>
+        HttpResponse.json({ message: "La cita ya está cobrada." }, { status: 409 }),
+      ),
+    );
+    const { usuaria } = abrirAgenda();
+    const detalle = await abrirCobroDeLaura(usuaria);
+    await usuaria.click(within(detalle).getByRole("radio", { name: "Bizum" }));
+
+    await usuaria.click(within(detalle).getByRole("button", { name: "Cobrar 20,00\u00a0€ con Bizum" }));
+
+    expect(await within(detalle).findByRole("alert")).toHaveTextContent("La cita ya está cobrada.");
+  });
+
+  it("una cita cobrada enseña lo cobrado, y el cobro se puede anular", async () => {
+    todo.citas.push({
+      ...cita(3, "2030-01-14T08:00:00", "2030-01-14T08:45:00", ana, semipermanente, marta, "COMPLETADA"),
+      cobro: { importe: 25, metodoPago: "BIZUM", fechaHora: "2030-01-14T08:50:00" },
+    });
+    const { usuaria } = abrirAgenda();
+    await usuaria.click(within(await columnaDe("Marta")).getByRole("button", { name: /^08:00 a 08:45, Ana Ruiz/ }));
+    const detalle = await screen.findByRole("dialog", { name: "Ana Ruiz" });
+
+    expect(within(detalle).getByText("Cobrado 25,00 € con Bizum a las 08:50")).toBeInTheDocument();
+    expect(within(detalle).queryByRole("button", { name: "Cobrar" })).not.toBeInTheDocument();
+    await usuaria.click(within(detalle).getByRole("button", { name: "Anular cobro" }));
+    expect(enviadas).toEqual([]);
+    await usuaria.click(within(detalle).getByRole("button", { name: "Sí, anular cobro" }));
+
+    expect(await screen.findByText("Cobro anulado.")).toBeInTheDocument();
+    expect(enviadas).toEqual([["DELETE citas/3/cobro"]]);
+  });
+});
+
+describe("«No vino»", () => {
+  it("una cita que ya ha empezado se cobra o se marca «No vino», tras confirmarlo", async () => {
+    vi.setSystemTime(new Date("2030-01-14T10:15:00"));
+    const { usuaria } = abrirAgenda();
+    await usuaria.click(within(await columnaDe("Sindi")).getByRole("button", { name: /^10:00 a 10:45, Laura Pérez/ }));
+    const detalle = await screen.findByRole("dialog", { name: "Laura Pérez" });
+
+    expect(within(detalle).getByRole("button", { name: "Cobrar" })).toBeInTheDocument();
+    await usuaria.click(within(detalle).getByRole("button", { name: "No vino" }));
+    expect(enviadas).toEqual([]);
+    await usuaria.click(within(detalle).getByRole("button", { name: "Sí, no vino" }));
+
+    expect(await screen.findByText("Marcada como «No vino».")).toBeInTheDocument();
+    expect(enviadas).toEqual([["PATCH citas/1/no-presentada"]]);
+  });
+
+  it("una cita que aún no ha empezado no se marca «No vino»", async () => {
+    const { usuaria } = abrirAgenda();
+    await usuaria.click(within(await columnaDe("Sindi")).getByRole("button", { name: /^10:00 a 10:45, Laura Pérez/ }));
+    const detalle = await screen.findByRole("dialog", { name: "Laura Pérez" });
+
+    expect(within(detalle).queryByRole("button", { name: "No vino" })).not.toBeInTheDocument();
+  });
+
+  it("se puede deshacer", async () => {
+    todo.citas.push(cita(3, "2030-01-14T08:00:00", "2030-01-14T08:45:00", ana, semipermanente, marta, "NO_PRESENTADA"));
+    const { usuaria } = abrirAgenda();
+    await usuaria.click(within(await columnaDe("Marta")).getByRole("button", { name: /^08:00 a 08:45, Ana Ruiz, Semipermanente, No vino/ }));
+    const detalle = await screen.findByRole("dialog", { name: "Ana Ruiz" });
+
+    await usuaria.click(within(detalle).getByRole("button", { name: "Deshacer «No vino»" }));
+
+    expect(await screen.findByText("«No vino» deshecho.")).toBeInTheDocument();
+    expect(enviadas).toEqual([["DELETE citas/3/no-presentada"]]);
   });
 });
 

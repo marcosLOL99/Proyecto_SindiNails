@@ -11,6 +11,7 @@ import AdminRoute from "../context/AdminRoute.jsx";
 import AdminLayout from "../pages/admin/AdminLayout.jsx";
 import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
 import AdminAgenda from "../pages/admin/agenda/AdminAgenda.jsx";
+import AdminCaja from "../pages/admin/caja/AdminCaja.jsx";
 import AdminGestionServicios from "../pages/admin/AdminGestionServicios.jsx";
 import AdminGestionTrabajadores from "../pages/admin/AdminGestionTrabajadores.jsx";
 import AdminGestionClientes from "../pages/admin/AdminGestionClientes.jsx";
@@ -39,6 +40,7 @@ export const abrirPanelAdmin = (ruta) => {
             children: [
               { index: true, element: <AdminDashboard /> },
               { path: "agenda", element: <AdminAgenda /> },
+              { path: "caja", element: <AdminCaja /> },
               { path: "citas", element: <Navigate to="/admin/agenda" replace /> },
               { path: "servicios", element: <AdminGestionServicios /> },
               { path: "trabajadores", element: <AdminGestionTrabajadores /> },

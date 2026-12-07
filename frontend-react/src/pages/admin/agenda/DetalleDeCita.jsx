@@ -3,32 +3,79 @@ import { Phone } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatearPrecio } from "@/lib/formato";
-import { cancelarCitaDelSalon } from "@/services/citas";
+import { formatearImporte, formatearPrecio } from "@/lib/formato";
+import { anularCobro, cancelarCitaDelSalon, deshacerNoVino, marcarNoVino } from "@/services/citas";
 
-import { diaLargo, estadoDe, horaDe, nombreCompleto } from "./textos";
+import FormularioDeCobro from "../FormularioDeCobro";
 
-// Mientras no ha empezado y no está cobrada ni cancelada, una cita se puede mover o cancelar.
-const sePuedeCambiar = (cita, ahora) =>
-  ["PENDIENTE", "CONFIRMADA"].includes(cita.estado) && !cita.cobro && new Date(cita.fechaHoraInicio) > ahora;
+import { comoSePago, diaLargo, estadoDe, horaDe, nombreCompleto } from "./textos";
 
-// El detalle de una cita de la agenda: cuándo, qué, con quién, el teléfono de la clienta y sus acciones.
-// Cancelar pide confirmación en el mismo diálogo.
+const sinCerrar = (cita) => ["PENDIENTE", "CONFIRMADA"].includes(cita.estado) && !cita.cobro;
+const haEmpezado = (cita, ahora) => new Date(cita.fechaHoraInicio) <= ahora;
+
+// Lo que se puede hacer con la cita. Antes de empezar se mueve o se cancela; una vez empezada, se marca «No vino».
+// Se cobra mientras no esté cobrada, cancelada ni «No vino» (también antes de empezar: quien paga al llegar).
+const accionesDe = (cita, ahora) => ({
+  cobrar: !cita.cobro && !["CANCELADA", "NO_PRESENTADA"].includes(cita.estado),
+  moverOCancelar: sinCerrar(cita) && !haEmpezado(cita, ahora),
+  noVino: sinCerrar(cita) && haEmpezado(cita, ahora),
+  anularCobro: Boolean(cita.cobro),
+  deshacerNoVino: cita.estado === "NO_PRESENTADA",
+});
+
+// Las acciones que piden confirmación en el mismo diálogo: qué explican y qué hacen.
+const CONFIRMACIONES = {
+  cancelar: {
+    explicacion: "El hueco queda libre y la cita sigue en el historial de la clienta, como cancelada.",
+    boton: "Sí, cancelar cita",
+    enCurso: "Cancelando…",
+    hacer: cancelarCitaDelSalon,
+    hecho: "Cita cancelada.",
+    fallo: "No se pudo cancelar la cita.",
+  },
+  noVino: {
+    explicacion: "Quedará en el historial de la clienta. Si te equivocas, se puede deshacer.",
+    boton: "Sí, no vino",
+    enCurso: "Guardando…",
+    hacer: marcarNoVino,
+    hecho: "Marcada como «No vino».",
+    fallo: "No se pudo marcar «No vino».",
+  },
+  anularCobro: {
+    explicacion: "La cita queda sin cobrar y sale de la caja del día. Después se puede volver a cobrar.",
+    boton: "Sí, anular cobro",
+    enCurso: "Anulando…",
+    hacer: anularCobro,
+    hecho: "Cobro anulado.",
+    fallo: "No se pudo anular el cobro.",
+  },
+};
+
+// El detalle de una cita de la agenda: cuándo, qué, con quién, el teléfono de la clienta y sus acciones
+// (cobrar, mover, cancelar, «No vino» y deshacer los errores). Todo se confirma en el mismo diálogo.
 export default function DetalleDeCita({ cita, ahora, onCerrar, onMover, onHecho }) {
-  const [confirmando, setConfirmando] = useState(false);
-  const [cancelando, setCancelando] = useState(false);
+  // null, "cobrar" o una de CONFIRMACIONES: lo que se está haciendo ahora en el diálogo.
+  const [abierta, setAbierta] = useState(null);
+  const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
+  const acciones = accionesDe(cita, ahora);
+  const confirmacion = CONFIRMACIONES[abierta];
 
-  const cancelar = async () => {
-    setCancelando(true);
+  const ejecutar = async (hacer, hecho, fallo) => {
+    setEnviando(true);
     setError(null);
     try {
-      await cancelarCitaDelSalon(cita.id);
-      onHecho("Cita cancelada.");
+      await hacer(cita.id);
+      onHecho(hecho);
     } catch (e) {
-      setError(e.response?.data?.message || "No se pudo cancelar la cita.");
-      setCancelando(false);
+      setError(e.response?.data?.message || fallo);
+      setEnviando(false);
     }
+  };
+
+  const abrir = (accion) => {
+    setError(null);
+    setAbierta(accion);
   };
 
   return (
@@ -51,6 +98,15 @@ export default function DetalleDeCita({ cita, ahora, onCerrar, onMover, onHecho 
           <dd>{nombreCompleto(cita.trabajador)}</dd>
           <dt className="text-muted-foreground">Estado</dt>
           <dd>{estadoDe(cita)}</dd>
+          {cita.cobro && (
+            <>
+              <dt className="text-muted-foreground">Cobro</dt>
+              <dd>
+                Cobrado {formatearImporte(cita.cobro.importe)} {comoSePago(cita.cobro.metodoPago)} a las{" "}
+                {horaDe(cita.cobro.fechaHora)}
+              </dd>
+            </>
+          )}
         </dl>
 
         {cita.cliente.telefono && (
@@ -69,27 +125,62 @@ export default function DetalleDeCita({ cita, ahora, onCerrar, onMover, onHecho 
           </p>
         )}
 
-        {sePuedeCambiar(cita, ahora) &&
-          (confirmando ? (
-            <div className="grid gap-3 rounded-lg bg-secondary p-4">
-              <p className="text-sm">El hueco queda libre y la cita sigue en el historial de la clienta, como cancelada.</p>
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="ghost" onClick={() => setConfirmando(false)} disabled={cancelando}>
-                  Volver
-                </Button>
-                <Button variant="destructive" onClick={cancelar} disabled={cancelando}>
-                  {cancelando ? "Cancelando…" : "Sí, cancelar cita"}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <DialogFooter className="gap-2">
-              <Button variant="outline" onClick={() => setConfirmando(true)}>
-                Cancelar cita
+        {abierta === "cobrar" && (
+          <FormularioDeCobro cita={cita} onCobrado={onHecho} onVolver={() => setAbierta(null)} />
+        )}
+
+        {confirmacion && (
+          <div className="grid gap-3 rounded-lg bg-secondary p-4">
+            <p className="text-sm">{confirmacion.explicacion}</p>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button variant="ghost" onClick={() => setAbierta(null)} disabled={enviando}>
+                Volver
               </Button>
-              <Button onClick={() => onMover(cita)}>Mover</Button>
-            </DialogFooter>
-          ))}
+              <Button
+                variant={abierta === "cancelar" ? "destructive" : "default"}
+                onClick={() => ejecutar(confirmacion.hacer, confirmacion.hecho, confirmacion.fallo)}
+                disabled={enviando}
+              >
+                {enviando ? confirmacion.enCurso : confirmacion.boton}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {!abierta && (
+          <DialogFooter className="flex-wrap gap-2">
+            {acciones.anularCobro && (
+              <Button variant="outline" onClick={() => abrir("anularCobro")}>
+                Anular cobro
+              </Button>
+            )}
+            {acciones.deshacerNoVino && (
+              <Button
+                variant="outline"
+                disabled={enviando}
+                onClick={() => ejecutar(deshacerNoVino, "«No vino» deshecho.", "No se pudo deshacer «No vino».")}
+              >
+                {enviando ? "Deshaciendo…" : "Deshacer «No vino»"}
+              </Button>
+            )}
+            {acciones.moverOCancelar && (
+              <>
+                <Button variant="outline" onClick={() => abrir("cancelar")}>
+                  Cancelar cita
+                </Button>
+                <Button variant="outline" onClick={() => onMover(cita)}>
+                  Mover
+                </Button>
+              </>
+            )}
+            {acciones.noVino && (
+              <Button variant="outline" onClick={() => abrir("noVino")}>
+                No vino
+              </Button>
+            )}
+            {acciones.cobrar && <Button onClick={() => abrir("cobrar")}>Cobrar</Button>}
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );
