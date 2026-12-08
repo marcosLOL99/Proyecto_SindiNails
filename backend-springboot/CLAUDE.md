@@ -40,6 +40,16 @@ Fijadas por `CategoriasDeServiciosApiTest`, `ServiciosOcultosApiTest` y `Catalog
 - **Servicios ocultos** (`oculto`): no salen en el catálogo público (`/api/servicios`, y `/api/servicios/{id}` da 404) y una clienta no los puede reservar (409 «Este servicio no se puede reservar.»). La administración los ve en `GET /api/admin/servicios` (`ServicioAdminDto`, con `oculto`) y puede dar citas con ellos. La edición (`PUT`) sustituye todos los campos: sin `oculto`, queda visible.
 - Nombre y descripción de un servicio, hasta 255 caracteres (400 con su mensaje, no el 500 de MySQL).
 
+## Equipo: qué servicios hace cada trabajadora y su color (`TrabajadorService`, Fase 9)
+
+Fijadas por `ServiciosDeLaTrabajadoraApiTest` y `TrabajadorasAdminApiTest`:
+
+- **Servicios de cada trabajadora** (tabla `trabajador_servicio`, migración `V4`; las que ya existían empezaron haciendo todo). Lo nuevo es para todas: un servicio creado por la API lo hacen todas las trabajadoras **activas** (`RepositorioServicios.darATodasLasActivas`). Una trabajadora nueva hace lo que diga su lista (el panel marca todos por defecto). Borrar una trabajadora o un servicio borra sus filas (`ON DELETE CASCADE`).
+- **Reservar**: `GET /api/trabajadores?servicioId=…` da solo las activas que hacen el servicio (sin `servicioId`, todas las activas). Una clienta no puede reservar con una trabajadora que no hace el servicio (409 «Esta trabajadora no hace este servicio.»; si el servicio no existe, sigue siendo 404). **El salón sí puede** dar esa cita desde la agenda. Las citas ya reservadas se quedan aunque la trabajadora deje de hacer el servicio. Las horas libres y los días no disponibles no miran si lo hace (solo la lista y la reserva).
+- **Editar una trabajadora** (`PUT /api/admin/trabajadores/{id}`) sustituye todos sus datos, también `servicios` (ids; puede estar vacía) y `color` (obligatorios: 400 «Elige un color.», «Indica los servicios que hace.»). Un servicio que no existe → 404 y no cambia nada. Bloquea primero a la trabajadora (como una reserva: una reserva a la vez ve sus servicios de antes o los de después) y después los servicios de la lista, en orden de id (`findAllByIdBloqueando`): un servicio que se borra a la vez espera o ya no está (404), nunca un 500 ni un interbloqueo.
+- **Color** (`ColorDeTrabajadora`, columna `enum`): uno de la paleta del salón (ROSA, CORAL, MOSTAZA, OLIVA, SALVIA, AGUA, LAVANDA, CIRUELA; los tokens `--trabajadora-*` del frontend). Uno que no es de la paleta → 400 «La petición no tiene un formato válido.». Se pueden repetir. `TrabajadorAdminDto` (lista del panel y agenda) lleva `color` y `servicios` (ids, de menor a mayor).
+- En los tests, `DatosDePrueba` aplica la misma regla («lo nuevo, para todas»): cada servicio nuevo lo hacen todas las trabajadoras y cada trabajadora nueva, todos los servicios. `datos.noHace(trabajadora, servicio)` quita uno.
+
 ## Reglas de turnos, ausencias y bloqueos (`TurnoService`, `PeriodoNoDisponibleService`)
 
 Fijadas en la Fase 3 por `TurnosAdminApiTest` y `BloqueosAdminApiTest`:
