@@ -17,6 +17,7 @@ import AdminAgenda from '../pages/admin/agenda/AdminAgenda.jsx';
 import AdminCaja from '../pages/admin/caja/AdminCaja.jsx';
 import AdminServicios from '../pages/admin/servicios/AdminServicios.jsx';
 import AdminGestionTrabajadores from '../pages/admin/AdminGestionTrabajadores.jsx';
+import AdminEquipo from '../pages/admin/equipo/AdminEquipo.jsx';
 import AdminClientas from '../pages/admin/clientas/AdminClientas.jsx';
 import FichaDeClienta from '../pages/admin/clientas/FichaDeClienta.jsx';
 import AdminGestionTurnos from '../pages/admin/AdminGestionTurnos.jsx';
@@ -48,7 +49,9 @@ export const rutas = [
           // La antigua página de citas (hasta la Fase 8).
           { path: 'citas', element: <Navigate to="/admin/agenda" replace /> },
           { path: 'servicios', element: <AdminServicios /> },
-          { path: 'trabajadores', element: <AdminGestionTrabajadores /> },
+          { path: 'equipo', element: <AdminEquipo /> },
+          { path: 'trabajadores', element: <Navigate to="/admin/equipo" replace /> },
+          { path: 'ausencias', element: <AdminGestionTrabajadores /> },
           { path: 'clientes', element: <AdminClientas /> },
           { path: 'clientes/:id', element: <FichaDeClienta /> },
           { path: 'turnos', element: <AdminGestionTurnos /> },

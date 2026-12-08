@@ -6,6 +6,7 @@ import { es } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Cargando, EstadoError } from "@/components/estados/Estados";
+import { datosDelSalon } from "@/lib/datosDelSalon";
 import { formatearPrecio } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import { useReserva } from "./useReserva";
@@ -309,6 +310,18 @@ export default function ReservarCita() {
           </p>
 
           <Paso id="paso-profesional" titulo="¿Con quién?">
+            {trabajadores.length === 0 && (
+              <p className="text-muted-foreground">
+                Ahora mismo este servicio no se puede reservar por la web: llámanos al{" "}
+                <a
+                  href={datosDelSalon.telefono.enlace}
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  {datosDelSalon.telefono.texto}
+                </a>
+                .
+              </p>
+            )}
             <ul className="flex flex-wrap gap-2">
               {trabajadores.map((t) => (
                 <li key={t.id}>
@@ -362,15 +375,17 @@ export default function ReservarCita() {
           )}
         </div>
 
-        <Resumen
-          servicio={servicio}
-          trabajadora={trabajadora}
-          dia={dia}
-          hora={hora}
-          enviando={enviando}
-          errorAlReservar={errorAlReservar}
-          onReservar={reservar}
-        />
+        {trabajadores.length > 0 && (
+          <Resumen
+            servicio={servicio}
+            trabajadora={trabajadora}
+            dia={dia}
+            hora={hora}
+            enviando={enviando}
+            errorAlReservar={errorAlReservar}
+            onReservar={reservar}
+          />
+        )}
       </div>
     </div>
   );

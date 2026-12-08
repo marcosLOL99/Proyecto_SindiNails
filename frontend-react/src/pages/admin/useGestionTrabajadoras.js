@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { borrarAusencia, listarAusenciasDe, listarFestivos } from "@/services/ausencias";
-import { desactivarTrabajadora, listarTrabajadoras } from "@/services/trabajadoras";
+import { listarTrabajadoras } from "@/services/trabajadoras";
 
 const coincide = (trabajadora, texto) =>
   trabajadora.nombre.toLowerCase().includes(texto) ||
@@ -65,12 +65,6 @@ export function useGestionTrabajadoras() {
     setAusencias([]);
   };
 
-  // La deja inactiva y recarga la lista. Si el backend lo rechaza, lanza el error.
-  const desactivar = async (id) => {
-    await desactivarTrabajadora(id);
-    recargar();
-  };
-
   // Borra una ausencia o un festivo y recarga. Si el backend lo rechaza, lanza el error.
   const borrarPeriodo = async (id) => {
     await borrarAusencia(id);
@@ -93,7 +87,6 @@ export function useGestionTrabajadoras() {
     ausencias,
     verAusencias,
     cerrarAusencias,
-    desactivar,
     borrarPeriodo,
   };
 }

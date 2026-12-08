@@ -6,6 +6,7 @@ import { obtenerServicio } from "@/services/servicios";
 import { listarTrabajadorasActivas } from "@/services/trabajadoras";
 
 // La reserva de un servicio, paso a paso: trabajadora → día → hora → confirmar.
+// Solo se ofrecen las trabajadoras que hacen el servicio; si es una sola, ya sale elegida.
 // Cambiar de trabajadora obliga a volver a elegir el día; cambiar de día, la hora.
 export function useReserva(servicioId) {
   const [servicio, setServicio] = useState(null);
@@ -33,10 +34,13 @@ export function useReserva(servicioId) {
         setLoading(true);
         const [datosDelServicio, trabajadoras] = await Promise.all([
           obtenerServicio(servicioId),
-          listarTrabajadorasActivas(),
+          listarTrabajadorasActivas(servicioId),
         ]);
         setServicio(datosDelServicio);
         setTrabajadores(trabajadoras);
+        if (trabajadoras.length === 1) {
+          setTrabajadora(trabajadoras[0]);
+        }
         setError(null);
       } catch (err) {
         console.error("Error al cargar datos para la reserva:", err);

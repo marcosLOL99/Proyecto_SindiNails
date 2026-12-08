@@ -1,4 +1,5 @@
 import { aHora, bloquesDelDia, tramosLibres } from "@/lib/agenda";
+import { colorDe } from "@/lib/coloresDeTrabajadora";
 import { cn } from "@/lib/utils";
 
 import { descripcionDeCita, horaDe, nombreCompleto } from "./textos";
@@ -39,6 +40,8 @@ export default function ColumnaDeAgenda({ etiqueta, trabajadora, dia, franja, ag
     ...tramosLibres(agenda, trabajadora.id, dia, ahora).map((tramo) => ({ tipo: "hueco", ...tramo })),
   ].sort((a, b) => a.inicio - b.inicio);
 
+  // El color de la trabajadora: el punto junto al nombre de la columna y el borde de sus citas.
+  const color = colorDe(trabajadora);
   const minutoDeAhora = ahora.getHours() * 60 + ahora.getMinutes();
   const esHoy =
     dia === `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
@@ -56,8 +59,9 @@ export default function ColumnaDeAgenda({ etiqueta, trabajadora, dia, franja, ag
 
   return (
     <div role="group" aria-label={etiqueta} className="min-w-0">
-      <p aria-hidden="true" className="sticky top-0 z-20 truncate border-b border-border bg-background px-2 pb-2 text-sm font-semibold">
-        {etiqueta}
+      <p aria-hidden="true" className="sticky top-0 z-20 flex items-center gap-2 border-b border-border bg-background px-2 pb-2 text-sm font-semibold">
+        <span className={cn("size-2.5 shrink-0 rounded-full", color.fondo)} />
+        <span className="truncate">{etiqueta}</span>
       </p>
       <div
         className={cn("relative border-l border-border", RAYADO)}
@@ -87,7 +91,8 @@ export default function ColumnaDeAgenda({ etiqueta, trabajadora, dia, franja, ag
               aria-label={descripcionDeCita(e)}
               onClick={() => onCita(e)}
               className={cn(
-                "absolute inset-x-1 z-10 overflow-hidden rounded-md border border-l-4 border-trazo bg-secondary px-2 py-0.5 text-left text-xs leading-snug text-secondary-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "absolute inset-x-1 z-10 overflow-hidden rounded-md border border-l-4 border-border bg-secondary px-2 py-0.5 text-left text-xs leading-snug text-secondary-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                color.borde,
                 estiloDeCita[e.estado],
               )}
               style={posicion(e.inicio, e.fin)}

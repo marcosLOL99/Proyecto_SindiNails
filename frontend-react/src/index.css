@@ -36,6 +36,15 @@
     --panel-foreground: 252 100% 99%;        /* #FBFAFF */
     --panel-muted-foreground: 250.3 41.2% 83.3%; /* #C9C3E6 secciones no elegidas */
     --panel-accent: 250.2 35.1% 29.6%;       /* #3A3166 sección elegida y hover */
+    /* El color de cada trabajadora en la agenda (Fase 9): solo puntos y bordes, nunca texto. 3:1 sobre el fondo y el lila. */
+    --trabajadora-rosa: 332.6 51.4% 50.8%;      /* #C2417C */
+    --trabajadora-coral: 13.7 61.3% 47.6%;      /* #C4512F */
+    --trabajadora-mostaza: 41.7 100% 30.2%;     /* #9A6B00 */
+    --trabajadora-oliva: 80 60.8% 31%;          /* #5F7F1F */
+    --trabajadora-salvia: 156 46% 34.1%;        /* #2F7F5F */
+    --trabajadora-agua: 195.6 66.5% 36.3%;      /* #1F7A9A */
+    --trabajadora-lavanda: 256.3 52.2% 55.7%;   /* #7353C9 */
+    --trabajadora-ciruela: 315.3 45.3% 37.3%;   /* #8A3474 */
     --chart-1: 252.4 65.4% 53.5%;
     --chart-2: 170.6 64.6% 69%;
     --chart-3: 254.3 83.7% 68.6%;

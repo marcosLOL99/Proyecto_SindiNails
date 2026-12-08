@@ -98,6 +98,9 @@ export default function FormularioDeCita({ cita, inicial, trabajadoras, onCerrar
     idTrabajador,
     dia,
   });
+  // Con un servicio elegido, primero quien lo hace; las demás, al final y marcadas (el salón puede darles la cita).
+  const haceElServicio = (t) => !idServicio || t.servicios.includes(Number(idServicio));
+  const trabajadorasPorServicio = [...trabajadoras.filter(haceElServicio), ...trabajadoras.filter((t) => !haceElServicio(t))];
   const [busqueda, setBusqueda] = useState("");
   const [errorAlGuardar, setErrorAlGuardar] = useState(null);
 
@@ -319,9 +322,10 @@ export default function FormularioDeCita({ cita, inicial, trabajadoras, onCerrar
                       <SelectValue placeholder="Elige una trabajadora" />
                     </SelectTrigger>
                     <SelectContent>
-                      {trabajadoras.map((t) => (
+                      {trabajadorasPorServicio.map((t) => (
                         <SelectItem key={t.id} value={String(t.id)}>
                           {nombreCompleto(t)}
+                          {!haceElServicio(t) && " (no lo hace)"}
                         </SelectItem>
                       ))}
                     </SelectContent>

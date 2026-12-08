@@ -9,8 +9,9 @@ import { abrirPanelAdmin, elegirOpcion, sesionDeAdministradora } from "../../../
 // Lunes 14 de enero de 2030, a las 9:30.
 const AHORA = new Date("2030-01-14T09:30:00");
 
-const sindi = { id: 3, nombre: "Sindi", apellidos: "García", activo: true };
-const marta = { id: 4, nombre: "Marta", apellidos: "López", activo: true };
+// Sindi no hace la pedicura (11); Marta, todo.
+const sindi = { id: 3, nombre: "Sindi", apellidos: "García", activo: true, color: "ROSA", servicios: [10, 12] };
+const marta = { id: 4, nombre: "Marta", apellidos: "López", activo: true, color: "SALVIA", servicios: [10, 11, 12] };
 const laura = { id: 1, nombre: "Laura", apellidos: "Pérez", email: "laura@example.com", telefono: "600111222" };
 const ana = { id: 2, nombre: "Ana", apellidos: "Ruiz", email: null, telefono: "600222333" };
 const manos = { id: 1, nombre: "Manos" };
@@ -194,7 +195,7 @@ describe("Vista de día", () => {
       http.get("*/api/admin/agenda", async ({ request }) => {
         if (new URL(request.url).searchParams.get("desde") === "2030-01-14") {
           await retenida;
-          const eva = { id: 9, nombre: "Eva", apellidos: "Gil", activo: true };
+          const eva = { id: 9, nombre: "Eva", apellidos: "Gil", activo: true, color: "AGUA", servicios: [] };
           return HttpResponse.json({ trabajadoras: [eva], turnos: [], ausencias: [], cierres: [], citas: [] });
         }
       }),
@@ -248,7 +249,7 @@ describe("Vista de día", () => {
 
 describe("Vista de semana", () => {
   it("elige por defecto a la primera trabajadora activa", async () => {
-    const eva = { id: 5, nombre: "Eva", apellidos: "Mora", activo: false };
+    const eva = { id: 5, nombre: "Eva", apellidos: "Mora", activo: false, color: "AGUA", servicios: [] };
     server.use(
       http.get("*/api/admin/agenda", () =>
         HttpResponse.json({ trabajadoras: [eva, sindi, marta], turnos: [], ausencias: [], cierres: [], citas: [] }),
@@ -345,6 +346,19 @@ describe("Crear una cita", () => {
 
     expect(await screen.findByRole("option", { name: "Retirar gel (oculto), 15 min, 5 €" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Semipermanente, 45 min, 20 €" })).toBeInTheDocument();
+  });
+
+  it("al elegir el servicio, quien no lo hace sale al final y marcado (el salón puede darle la cita)", async () => {
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), "Pedicura completa, 60 min, 30 €");
+    await usuaria.click(within(dialogo).getByLabelText("Trabajadora"));
+
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual([
+      "Marta López",
+      "Sindi García (no lo hace)",
+    ]);
   });
 
   it("encuentra a la clienta por su teléfono aunque se escriba con espacios", async () => {

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from '@/components/ui/button';
 import { Input } from "@/components/ui/input";
-import { PlusCircle, Edit, Trash2, Loader2, FilterX, CalendarOff, X } from 'lucide-react';
+import { Trash2, Loader2, FilterX, CalendarOff, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -22,7 +22,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from 'sonner';
-import TrabajadorForm from '../../components/TrabajadorForm.jsx';
 import FormularioAusencia from '../../components/FormularioAusencia.jsx';
 import { useGestionTrabajadoras } from './useGestionTrabajadoras';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,13 +39,9 @@ const AdminGestionTrabajadores = () => {
     ausencias,
     verAusencias,
     cerrarAusencias: handleCloseAusencias,
-    desactivar,
     borrarPeriodo,
   } = useGestionTrabajadoras();
 
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingTrabajador, setEditingTrabajador] = useState(null);
-  const [deletingTrabajadorId, setDeletingTrabajadorId] = useState(null);
   const [isAusenciaFormOpen, setIsAusenciaFormOpen] = useState(false);
   const [isFestivoFormOpen, setIsFestivoFormOpen] = useState(false);
   // Ausencia o festivo pendiente de confirmar antes de borrarlo.
@@ -60,12 +55,6 @@ const AdminGestionTrabajadores = () => {
     }
   };
 
-  const handleSave = () => {
-    setIsFormOpen(false);
-    setEditingTrabajador(null);
-    recargar();
-  };
-
   const handleAusenciaSave = () => {
     setIsAusenciaFormOpen(false);
     if (selectedTrabajadorAusencias) {
@@ -76,23 +65,6 @@ const AdminGestionTrabajadores = () => {
   const handleFestivoSave = () => {
     setIsFestivoFormOpen(false);
     recargar();
-  };
-
-  const handleOpenForm = (trabajador = null) => {
-    setEditingTrabajador(trabajador);
-    setIsFormOpen(true);
-  };
-
-  const handleDelete = async () => {
-    if (!deletingTrabajadorId) return;
-    try {
-      await desactivar(deletingTrabajadorId);
-      toast.success('Trabajadora desactivada.');
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'No se pudo desactivar la trabajadora.');
-    } finally {
-      setDeletingTrabajadorId(null);
-    }
   };
 
   const handleDeleteAusencia = async (id) => {
@@ -113,11 +85,10 @@ const AdminGestionTrabajadores = () => {
   return (
     <div className="p-4">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-800">Gestión de Trabajadores</h1>
+        <h1 className="text-3xl font-bold text-gray-800">Ausencias</h1>
         <div className="flex gap-2">
           <Button onClick={() => setIsFestivoFormOpen(true)} variant="secondary" className="flex items-center gap-2"><CalendarOff size={20} />Añadir Festivo</Button>
           <Button onClick={() => setIsAusenciaFormOpen(true)} variant="outline" className="flex items-center gap-2"><CalendarOff size={20} />Añadir Ausencia</Button>
-          <Button onClick={() => handleOpenForm()} className="bg-cyan-600 hover:bg-cyan-700 text-white flex items-center gap-2"><PlusCircle size={20} />Añadir Trabajador</Button>
         </div>
       </div>
 
@@ -141,7 +112,6 @@ const AdminGestionTrabajadores = () => {
               <TableRow>
                 <TableHead className="font-bold">Nombre</TableHead>
                 <TableHead className="font-bold">Estado</TableHead>
-                <TableHead className="font-bold text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -160,14 +130,10 @@ const AdminGestionTrabajadores = () => {
                         <span className="px-2 py-1 bg-red-100 text-red-800 text-xs font-semibold rounded-full">Inactivo</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Button onClick={(e) => { e.stopPropagation(); handleOpenForm(trabajador); }} aria-label={`Editar ${trabajador.nombre} ${trabajador.apellidos}`} variant="ghost" size="icon" className="text-blue-600 hover:text-blue-800"><Edit size={18} /></Button>
-                      <Button onClick={(e) => { e.stopPropagation(); setDeletingTrabajadorId(trabajador.id); }} aria-label={`Desactivar ${trabajador.nombre} ${trabajador.apellidos}`} variant="ghost" size="icon" className="text-red-600 hover:text-red-800"><Trash2 size={18} /></Button>
-                    </TableCell>
                   </TableRow>
                 ))
               ) : (
-                <TableRow><TableCell colSpan="3" className="text-center">No se encontraron trabajadores.</TableCell></TableRow>
+                <TableRow><TableCell colSpan="2" className="text-center">No se encontraron trabajadores.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
@@ -229,15 +195,6 @@ const AdminGestionTrabajadores = () => {
         </div>
       </div>
 
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[425px] bg-white">
-          <DialogHeader>
-            <DialogTitle>{editingTrabajador ? 'Editar Trabajador' : 'Añadir Trabajador'}</DialogTitle>
-          </DialogHeader>
-          <TrabajadorForm trabajador={editingTrabajador} onSave={handleSave} onCancel={() => setIsFormOpen(false)} />
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={isAusenciaFormOpen} onOpenChange={setIsAusenciaFormOpen}>
         <DialogContent className="sm:max-w-md bg-white">
           <DialogHeader>
@@ -256,16 +213,6 @@ const AdminGestionTrabajadores = () => {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deletingTrabajadorId} onOpenChange={() => setDeletingTrabajadorId(null)}>
-        <AlertDialogContent className="bg-white">
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-            <AlertDialogDescription>La trabajadora quedará inactiva y no se podrá reservar con ella.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Desactivar</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent></AlertDialog>
       <AlertDialog open={!!borrandoAusencia} onOpenChange={() => setBorrandoAusencia(null)}>
         <AlertDialogContent className="bg-white">
           <AlertDialogHeader>

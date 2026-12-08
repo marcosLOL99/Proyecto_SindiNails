@@ -35,7 +35,6 @@ const reyes = {
 let trabajadoras;
 let ausenciasDeSindi;
 let festivos;
-let trabajadoraEnviada;
 let bloqueoEnviado;
 let borrados;
 
@@ -46,25 +45,6 @@ const server = setupServer(
   http.get("*/api/admin/bloqueos/trabajador/:id", ({ params }) =>
     HttpResponse.json(params.id === "3" ? ausenciasDeSindi : []),
   ),
-  http.post("*/api/admin/trabajadores", async ({ request }) => {
-    trabajadoraEnviada = await request.json();
-    trabajadoras = [...trabajadoras, { id: 6, ...trabajadoraEnviada }];
-    return HttpResponse.json({}, { status: 201 });
-  }),
-  http.put("*/api/admin/trabajadores/:id", async ({ params, request }) => {
-    trabajadoraEnviada = await request.json();
-    trabajadoras = trabajadoras.map((t) =>
-      String(t.id) === params.id ? { ...t, ...trabajadoraEnviada } : t,
-    );
-    return HttpResponse.json({});
-  }),
-  http.delete("*/api/admin/trabajadores/:id", ({ params }) => {
-    borrados.push(`trabajadora ${params.id}`);
-    trabajadoras = trabajadoras.map((t) =>
-      String(t.id) === params.id ? { ...t, activo: false } : t,
-    );
-    return new HttpResponse(null, { status: 204 });
-  }),
   http.post("*/api/admin/bloqueos", async ({ request }) => {
     bloqueoEnviado = await request.json();
     return HttpResponse.json({}, { status: 201 });
@@ -85,7 +65,6 @@ beforeEach(() => {
   trabajadoras = [sindi, marta, rosa];
   ausenciasDeSindi = [vacaciones];
   festivos = [reyes];
-  trabajadoraEnviada = undefined;
   bloqueoEnviado = undefined;
   borrados = [];
 });
@@ -101,10 +80,10 @@ const escribirFecha = async (usuaria, campo, valor) => {
   await usuaria.type(campo, valor);
 };
 
-describe("Panel: trabajadoras", () => {
+describe("Panel: ausencias", () => {
   it("lista las trabajadoras con su estado, y filtra por nombre o apellidos", async () => {
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     expect(await screen.findByRole("row", { name: /Sindi García/ })).toHaveTextContent("Activo");
     expect(filaCon("Rosa Gil")).toHaveTextContent("Inactivo");
@@ -122,86 +101,18 @@ describe("Panel: trabajadoras", () => {
     expect(screen.getByText("No se encontraron trabajadores.")).toBeInTheDocument();
   });
 
-  it("añade una trabajadora (activa por defecto)", async () => {
-    const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
 
-    await usuaria.click(await screen.findByRole("button", { name: "Añadir Trabajador" }));
-    const dialogo = await screen.findByRole("dialog", { name: "Añadir Trabajador" });
-    expect(within(dialogo).getByRole("switch", { name: "Activo" })).toBeChecked();
-    await usuaria.type(within(dialogo).getByLabelText("Nombre"), "Eva");
-    await usuaria.type(within(dialogo).getByLabelText("Apellidos"), "Soto");
-    await usuaria.click(within(dialogo).getByRole("button", { name: "Guardar" }));
+  it("ya no da de alta ni edita trabajadoras: eso se hace en Equipo", async () => {
+    abrirPanelAdmin("/admin/ausencias");
 
-    expect(await screen.findByText("Trabajador creado con éxito")).toBeInTheDocument();
-    expect(trabajadoraEnviada).toEqual({ nombre: "Eva", apellidos: "Soto", activo: true });
-    expect(await screen.findByRole("row", { name: /Eva Soto/ })).toBeInTheDocument();
-  });
-
-  it("edita una trabajadora y la desactiva", async () => {
-    const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
-
-    await usuaria.click(await screen.findByRole("button", { name: "Editar Marta López" }));
-    const dialogo = await screen.findByRole("dialog", { name: "Editar Trabajador" });
-    expect(within(dialogo).getByLabelText("Nombre")).toHaveValue("Marta");
-    await usuaria.click(within(dialogo).getByRole("switch", { name: "Activo" }));
-    await usuaria.click(within(dialogo).getByRole("button", { name: "Guardar" }));
-
-    expect(await screen.findByText("Trabajador actualizado con éxito")).toBeInTheDocument();
-    expect(trabajadoraEnviada).toEqual({ nombre: "Marta", apellidos: "López", activo: false });
-    await waitFor(() => expect(filaCon("Marta López")).toHaveTextContent("Inactivo"));
-  });
-
-  it("desactiva una trabajadora tras confirmarlo (sigue en la lista como inactiva)", async () => {
-    const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
-
-    await usuaria.click(await screen.findByRole("button", { name: "Desactivar Marta López" }));
-    const confirmacion = await screen.findByRole("alertdialog", { name: "¿Estás seguro?" });
-    expect(
-      within(confirmacion).getByText(
-        "La trabajadora quedará inactiva y no se podrá reservar con ella.",
-      ),
-    ).toBeInTheDocument();
-    await usuaria.click(within(confirmacion).getByRole("button", { name: "Desactivar" }));
-
-    expect(await screen.findByText("Trabajadora desactivada.")).toBeInTheDocument();
-    expect(borrados).toEqual(["trabajadora 4"]);
-    await waitFor(() => expect(filaCon("Marta López")).toHaveTextContent("Inactivo"));
-  });
-
-  it("si no se puede desactivar, muestra el mensaje del backend", async () => {
-    server.use(
-      http.delete("*/api/admin/trabajadores/:id", () =>
-        HttpResponse.json({ message: "Trabajador no encontrado con id: 4" }, { status: 404 }),
-      ),
-    );
-    const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
-
-    await usuaria.click(await screen.findByRole("button", { name: "Desactivar Marta López" }));
-    await usuaria.click(await screen.findByRole("button", { name: "Desactivar" }));
-
-    expect(await screen.findByText("Trabajador no encontrado con id: 4")).toBeInTheDocument();
-  });
-
-  it("si desactivar falla sin mensaje, muestra uno genérico", async () => {
-    server.use(
-      http.delete("*/api/admin/trabajadores/:id", () => new HttpResponse(null, { status: 500 })),
-    );
-    const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
-
-    await usuaria.click(await screen.findByRole("button", { name: "Desactivar Marta López" }));
-    await usuaria.click(await screen.findByRole("button", { name: "Desactivar" }));
-
-    expect(await screen.findByText("No se pudo desactivar la trabajadora.")).toBeInTheDocument();
+    expect(await screen.findByRole("row", { name: /Sindi García/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Añadir Trabajador" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar Sindi García" })).not.toBeInTheDocument();
   });
 
   it("al elegir una trabajadora, muestra sus ausencias", async () => {
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
     expect(
       await screen.findByText("Selecciona un trabajador para ver sus ausencias."),
     ).toBeInTheDocument();
@@ -220,7 +131,7 @@ describe("Panel: trabajadoras", () => {
 
   it("si no se pueden cargar las ausencias de otra trabajadora, no se quedan las de la anterior", async () => {
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
     await usuaria.click(await within(await screen.findByRole("main")).findByText("Sindi García"));
     await screen.findByText("Vacaciones");
 
@@ -247,7 +158,7 @@ describe("Panel: trabajadoras", () => {
       }),
     );
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     await usuaria.click(await within(await screen.findByRole("main")).findByText("Sindi García"));
     await usuaria.click(screen.getByText("Marta López"));
@@ -260,7 +171,7 @@ describe("Panel: trabajadoras", () => {
   });
 
   it("muestra los festivos globales", async () => {
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     expect(await screen.findByText("Reyes")).toBeInTheDocument();
     expect(screen.getByText("6/1/2030 - 6/1/2030")).toBeInTheDocument();
@@ -268,7 +179,7 @@ describe("Panel: trabajadoras", () => {
 
   it("registra una ausencia de una trabajadora activa", async () => {
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     await usuaria.click(await screen.findByRole("button", { name: "Añadir Ausencia" }));
     const dialogo = await screen.findByRole("dialog", { name: "Registrar Nueva Ausencia" });
@@ -299,7 +210,7 @@ describe("Panel: trabajadoras", () => {
 
   it("no deja registrar una ausencia que acaba antes de empezar", async () => {
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     await usuaria.click(await screen.findByRole("button", { name: "Añadir Ausencia" }));
     const dialogo = await screen.findByRole("dialog", { name: "Registrar Nueva Ausencia" });
@@ -324,7 +235,7 @@ describe("Panel: trabajadoras", () => {
       ),
     );
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     await usuaria.click(await screen.findByRole("button", { name: "Añadir Ausencia" }));
     const dialogo = await screen.findByRole("dialog", { name: "Registrar Nueva Ausencia" });
@@ -344,7 +255,7 @@ describe("Panel: trabajadoras", () => {
   it("la fecha de inicio por defecto es la de hoy en el salón, también a las 00:30", async () => {
     vi.setSystemTime(new Date("2030-01-14T00:30:00"));
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     await usuaria.click(await screen.findByRole("button", { name: "Añadir Ausencia" }));
     const dialogo = await screen.findByRole("dialog", { name: "Registrar Nueva Ausencia" });
@@ -354,7 +265,7 @@ describe("Panel: trabajadoras", () => {
 
   it("registra un festivo para todo el salón (sin trabajadora)", async () => {
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     await usuaria.click(await screen.findByRole("button", { name: "Añadir Festivo" }));
     const dialogo = await screen.findByRole("dialog", { name: "Registrar Nuevo Festivo" });
@@ -376,7 +287,7 @@ describe("Panel: trabajadoras", () => {
 
   it("borra una ausencia tras confirmarlo", async () => {
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
     await usuaria.click(await within(await screen.findByRole("main")).findByText("Sindi García"));
     await screen.findByText("Vacaciones");
 
@@ -395,7 +306,7 @@ describe("Panel: trabajadoras", () => {
 
   it("borra un festivo tras confirmarlo", async () => {
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     await usuaria.click(await screen.findByRole("button", { name: "Eliminar festivo Reyes" }));
     const confirmacion = await screen.findByRole("alertdialog", { name: "¿Estás seguro?" });
@@ -408,7 +319,7 @@ describe("Panel: trabajadoras", () => {
 
   it("si se cancela la confirmación, no borra la ausencia", async () => {
     const usuaria = userEvent.setup();
-    abrirPanelAdmin("/admin/trabajadores");
+    abrirPanelAdmin("/admin/ausencias");
 
     await usuaria.click(await screen.findByRole("button", { name: "Eliminar festivo Reyes" }));
     await usuaria.click(await screen.findByRole("button", { name: "Cancelar" }));
