@@ -50,6 +50,17 @@ Fijadas por `ServiciosDeLaTrabajadoraApiTest` y `TrabajadorasAdminApiTest`:
 - **Color** (`ColorDeTrabajadora`, columna `enum`): uno de la paleta del salón (ROSA, CORAL, MOSTAZA, OLIVA, SALVIA, AGUA, LAVANDA, CIRUELA; los tokens `--trabajadora-*` del frontend). Uno que no es de la paleta → 400 «La petición no tiene un formato válido.». Se pueden repetir. `TrabajadorAdminDto` (lista del panel y agenda) lleva `color` y `servicios` (ids, de menor a mayor).
 - En los tests, `DatosDePrueba` aplica la misma regla («lo nuevo, para todas»): cada servicio nuevo lo hacen todas las trabajadoras y cada trabajadora nueva, todos los servicios. `datos.noHace(trabajadora, servicio)` quita uno.
 
+## Horario habitual y días cambiados a mano (`HorarioService`, Fase 9)
+
+Fijadas por `HorarioHabitualApiTest` (reloj congelado):
+
+- **Horario habitual** (`GET`/`PUT /api/admin/trabajadores/{id}/horario`, `{tramos: [{dia, horaInicio, horaFin}]}`, `dia` = `MONDAY`…`SUNDAY`; tabla `horario_habitual`, migración `V5`). Guardarlo lo sustituye y rehace los turnos desde hoy hasta **8 semanas** por delante (`HorarioService.SEMANAS`; hoy incluido), salvo los días cambiados a mano. Cada tramo acaba después de empezar y no pisa otro del mismo día (400; seguidos, sí). Se lee ordenado por día y hora.
+- **Días cambiados a mano** (`PUT /dias/{fecha}` con `{tramos: [{horaInicio, horaFin}]}`; vacía = ese día no trabaja; tabla `dias_cambiados`): el horario habitual ya no los toca. `DELETE /dias/{fecha}` vuelve al horario habitual. `GET /dias?desde=…&hasta=…` (las dos incluidas, como mucho 62 días) da cada día con sus tramos y `cambiado`.
+- **Citas protegidas**: ningún cambio (horario, día a mano o volver al habitual) se guarda si deja fuera una cita que ocupa su hueco y aún no ha empezado; 409 con la lista («Hay citas que quedarían fuera del horario: el 22/01 a las 18:00 y el 29/01 a las 17:00. Muévelas o cancélalas antes.») y no cambia nada.
+- **La ventana se mantiene sola**: `HorarioService.completarTurnos()` da a cada día de la ventana sin turnos y sin cambiar a mano los tramos de su horario (solo añade; se puede repetir). Lo llama `config/TareasProgramadas` al arrancar y cada noche a las 00:05 (hora del salón). Quien no tiene horario no recibe nada: sus turnos antiguos se quedan.
+- Todo cambio bloquea primero a la trabajadora (como una reserva; `completarTurnos`, a todas en orden de id): una reserva a la vez nunca deja una cita fuera (fijado en el mismo test, con 10 rondas).
+- **Pendiente:** los endpoints antiguos de turnos (`/api/admin/turnos`, `/turnos/batch`, `AdminTurnosController`) ya no los usa el panel y sus turnos no quedan marcados como cambiados a mano. Quitarlos en un paso aparte.
+
 ## Reglas de turnos, ausencias y bloqueos (`TurnoService`, `PeriodoNoDisponibleService`)
 
 Fijadas en la Fase 3 por `TurnosAdminApiTest` y `BloqueosAdminApiTest`:
