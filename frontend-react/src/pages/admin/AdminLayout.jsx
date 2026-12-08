@@ -23,8 +23,7 @@ const secciones = [
   { nombre: 'Clientas', ruta: '/admin/clientes', Icono: Users, deCadaDia: true },
   { nombre: 'Servicios', ruta: '/admin/servicios', Icono: Sparkles },
   { nombre: 'Equipo', ruta: '/admin/equipo', Icono: Contact },
-  { nombre: 'Turnos', ruta: '/admin/turnos', Icono: Clock },
-  // Hasta que el 9.3 rehaga los horarios y las ausencias, la página antigua solo gestiona ausencias y cierres.
+  { nombre: 'Horarios', ruta: '/admin/horarios', Icono: Clock },
   { nombre: 'Ausencias', ruta: '/admin/ausencias', Icono: CalendarOff },
 ];
 

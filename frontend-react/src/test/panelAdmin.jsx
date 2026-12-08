@@ -13,11 +13,11 @@ import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
 import AdminAgenda from "../pages/admin/agenda/AdminAgenda.jsx";
 import AdminCaja from "../pages/admin/caja/AdminCaja.jsx";
 import AdminServicios from "../pages/admin/servicios/AdminServicios.jsx";
-import AdminGestionTrabajadores from "../pages/admin/AdminGestionTrabajadores.jsx";
+import AdminAusencias from "../pages/admin/ausencias/AdminAusencias.jsx";
 import AdminEquipo from "../pages/admin/equipo/AdminEquipo.jsx";
 import AdminClientas from "../pages/admin/clientas/AdminClientas.jsx";
 import FichaDeClienta from "../pages/admin/clientas/FichaDeClienta.jsx";
-import AdminGestionTurnos from "../pages/admin/AdminGestionTurnos.jsx";
+import AdminHorarios from "../pages/admin/horarios/AdminHorarios.jsx";
 import { administradora, iniciarSesionComo } from "./autenticacion.jsx";
 
 export const sesionDeAdministradora = () =>
@@ -47,10 +47,11 @@ export const abrirPanelAdmin = (ruta) => {
               { path: "servicios", element: <AdminServicios /> },
               { path: "equipo", element: <AdminEquipo /> },
           { path: "trabajadores", element: <Navigate to="/admin/equipo" replace /> },
-          { path: "ausencias", element: <AdminGestionTrabajadores /> },
+          { path: "ausencias", element: <AdminAusencias /> },
               { path: "clientes", element: <AdminClientas /> },
               { path: "clientes/:id", element: <FichaDeClienta /> },
-              { path: "turnos", element: <AdminGestionTurnos /> },
+              { path: "horarios", element: <AdminHorarios /> },
+              { path: "turnos", element: <Navigate to="/admin/horarios" replace /> },
             ],
           },
         ],

@@ -69,7 +69,7 @@ describe("Panel: menú", () => {
       Clientas: "/admin/clientes",
       Servicios: "/admin/servicios",
       Equipo: "/admin/equipo",
-      Turnos: "/admin/turnos",
+      Horarios: "/admin/horarios",
       Ausencias: "/admin/ausencias",
     };
     for (const [nombre, ruta] of Object.entries(destinos)) {
@@ -121,7 +121,7 @@ describe("Panel: menú", () => {
     await usuaria.click(screen.getByRole("button", { name: "Más" }));
 
     const menu = await screen.findByRole("menu");
-    for (const nombre of ["Servicios", "Equipo", "Turnos", "Ausencias", "Ver la web", "Cerrar sesión"]) {
+    for (const nombre of ["Servicios", "Equipo", "Horarios", "Ausencias", "Ver la web", "Cerrar sesión"]) {
       expect(within(menu).getByRole("menuitem", { name: nombre })).toBeInTheDocument();
     }
 
