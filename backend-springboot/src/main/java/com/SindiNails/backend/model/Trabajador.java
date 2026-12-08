@@ -2,6 +2,9 @@ package com.SindiNails.backend.model;
 
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -20,6 +23,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -54,6 +58,19 @@ public class Trabajador {
             inverseJoinColumns = @JoinColumn(name = "servicio_id"))
     @Builder.Default
     private Set<ServicioLocal> servicios = new HashSet<>();
+
+    /** Su horario de cada semana: genera sus turnos (HorarioService). */
+    @ElementCollection
+    @CollectionTable(name = "horario_habitual", joinColumns = @JoinColumn(name = "trabajador_id"))
+    @Builder.Default
+    private List<TramoHabitual> horario = new ArrayList<>();
+
+    /** Los días cambiados a mano: el horario habitual no los toca. */
+    @ElementCollection
+    @CollectionTable(name = "dias_cambiados", joinColumns = @JoinColumn(name = "trabajador_id"))
+    @Column(name = "fecha")
+    @Builder.Default
+    private Set<LocalDate> diasCambiados = new HashSet<>();
 
     @OneToMany(mappedBy = "trabajador", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PeriodoNoDisponible> periodosNoDisponibles;

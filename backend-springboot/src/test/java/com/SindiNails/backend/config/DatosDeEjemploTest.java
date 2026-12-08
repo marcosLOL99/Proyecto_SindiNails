@@ -137,7 +137,7 @@ class DatosDeEjemploTest {
     /** Filas de cada tabla con datos de ejemplo. */
     private List<Long> cuentas() {
         return List.of("tipo_servicio", "servicio_local", "usuarios", "trabajadores", "turnos",
-                        "periodos_no_disponibles", "citas").stream()
+                        "periodos_no_disponibles", "citas", "trabajador_servicio", "horario_habitual").stream()
                 .map(tabla -> jdbc.queryForObject("SELECT COUNT(*) FROM " + tabla, Long.class))
                 .toList();
     }

@@ -1,0 +1,322 @@
+package com.SindiNails.backend.controller;
+
+import com.SindiNails.backend.TestcontainersConfiguration;
+import com.SindiNails.backend.model.EstadoCita;
+import com.SindiNails.backend.model.Role;
+import com.SindiNails.backend.model.Trabajador;
+import com.SindiNails.backend.model.Usuario;
+import com.SindiNails.backend.repository.RepositorioUsuario;
+import com.SindiNails.backend.service.JwtService;
+import com.SindiNails.backend.service.HorarioService;
+import com.SindiNails.backend.support.DatosDePrueba;
+import com.SindiNails.backend.support.RelojFijo;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * El horario habitual de cada trabajadora (Fase 9): genera sus turnos desde hoy hasta 8 semanas por delante. Los
+ * días cambiados a mano se respetan hasta que se vuelve al horario habitual. Nada se guarda si deja fuera una cita.
+ *
+ * "Hoy" es el martes 15/01/2030 a las 10:00 (RelojFijo): la ventana va del 15/01 al 11/03/2030, los dos incluidos.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
+@Import({TestcontainersConfiguration.class, DatosDePrueba.class, RelojFijo.class})
+class HorarioHabitualApiTest {
+
+    private static final LocalDate HOY = RelojFijo.AHORA.toLocalDate();
+    private static final LocalDate ULTIMO_DIA = LocalDate.of(2030, 3, 11);
+
+    /** De lunes a viernes, de 10 a 14 y de 16 a 20; el sábado, de 10 a 14. */
+    private static final String HORARIO_PARTIDO = horario(
+            "MONDAY 10:00 14:00", "MONDAY 16:00 20:00", "TUESDAY 10:00 14:00", "TUESDAY 16:00 20:00",
+            "WEDNESDAY 10:00 14:00", "WEDNESDAY 16:00 20:00", "THURSDAY 10:00 14:00", "THURSDAY 16:00 20:00",
+            "FRIDAY 10:00 14:00", "FRIDAY 16:00 20:00", "SATURDAY 10:00 14:00");
+
+    @Autowired TestRestTemplate http;
+    @Autowired DatosDePrueba datos;
+    @Autowired RepositorioUsuario usuarios;
+    @Autowired JwtService jwtService;
+    @Autowired ObjectMapper json;
+    @Autowired HorarioService horarioService;
+    @Autowired JdbcTemplate jdbc;
+
+    private Usuario admin;
+    private Trabajador sindi;
+
+    @BeforeEach
+    void unaAdministradoraYUnaTrabajadora() {
+        admin = usuarios.save(Usuario.builder().nombre("Admin").apellidos("Salón")
+                .email("admin-" + UUID.randomUUID().toString().substring(0, 8) + "@test.com")
+                .telefono("600000000").password("x").role(Role.ADMIN).build());
+        sindi = datos.trabajadora("Sindi");
+    }
+
+    /** "MONDAY 10:00 14:00" → un tramo del horario. */
+    private static String horario(String... tramos) {
+        List<String> json = new ArrayList<>();
+        for (String tramo : tramos) {
+            String[] p = tramo.split(" ");
+            json.add("{\"dia\":\"%s\",\"horaInicio\":\"%s\",\"horaFin\":\"%s\"}".formatted(p[0], p[1], p[2]));
+        }
+        return "{\"tramos\":[" + String.join(",", json) + "]}";
+    }
+
+    /** "12:00 15:00" → un tramo de un día. */
+    private static String dia(String... tramos) {
+        List<String> json = new ArrayList<>();
+        for (String tramo : tramos) {
+            String[] p = tramo.split(" ");
+            json.add("{\"horaInicio\":\"%s\",\"horaFin\":\"%s\"}".formatted(p[0], p[1]));
+        }
+        return "{\"tramos\":[" + String.join(",", json) + "]}";
+    }
+
+    private ResponseEntity<String> comoAdmin(HttpMethod metodo, String url, String cuerpo) {
+        HttpHeaders h = new HttpHeaders();
+        h.setContentType(MediaType.APPLICATION_JSON);
+        h.setBearerAuth(jwtService.generateToken(admin));
+        return http.exchange(url, metodo, new HttpEntity<>(cuerpo, h), String.class);
+    }
+
+    private String mensaje(ResponseEntity<String> r) throws Exception {
+        return json.readTree(r.getBody()).path("message").asText();
+    }
+
+    private ResponseEntity<String> guardarHorario(String horario) {
+        return comoAdmin(HttpMethod.PUT, "/api/admin/trabajadores/" + sindi.getId() + "/horario", horario);
+    }
+
+    /** Los días del 15/01 al 11/03 (y uno más, para ver que no hay nada después): fecha → "10:00-14:00 16:00-20:00". */
+    private Map<LocalDate, String> turnosPorDia() throws Exception {
+        Map<LocalDate, String> porDia = new LinkedHashMap<>();
+        for (JsonNode d : json.readTree(comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/%d/dias?desde=%s&hasta=%s"
+                .formatted(sindi.getId(), HOY, ULTIMO_DIA.plusDays(1)), null).getBody())) {
+            List<String> tramos = new ArrayList<>();
+            d.path("tramos").forEach(t -> tramos.add(t.path("horaInicio").asText().substring(0, 5) + "-"
+                    + t.path("horaFin").asText().substring(0, 5)));
+            porDia.put(LocalDate.parse(d.path("fecha").asText()),
+                    String.join(" ", tramos) + (d.path("cambiado").asBoolean() ? " (a mano)" : ""));
+        }
+        return porDia;
+    }
+
+    @Test
+    void guardar_el_horario_crea_los_turnos_desde_hoy_hasta_8_semanas_por_delante() throws Exception {
+        var r = guardarHorario(HORARIO_PARTIDO);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<LocalDate, String> turnos = turnosPorDia();
+        assertThat(turnos.get(HOY)).isEqualTo("10:00-14:00 16:00-20:00");               // martes
+        assertThat(turnos.get(LocalDate.of(2030, 1, 19))).isEqualTo("10:00-14:00");      // sábado
+        assertThat(turnos.get(LocalDate.of(2030, 1, 20))).isEmpty();                     // domingo
+        assertThat(turnos.get(ULTIMO_DIA)).isEqualTo("10:00-14:00 16:00-20:00");         // lunes 11/03
+        assertThat(turnos.get(ULTIMO_DIA.plusDays(1))).isEmpty();                        // fuera de la ventana
+        assertThat(turnos).hasSize(57);
+    }
+
+    @Test
+    void el_horario_se_lee_ordenado_por_dia_y_hora() throws Exception {
+        guardarHorario(horario("SATURDAY 10:00 14:00", "MONDAY 16:00 20:00", "MONDAY 10:00 14:00"));
+
+        var r = comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/" + sindi.getId() + "/horario", null);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(json.readTree(r.getBody())).isEqualTo(json.readTree("""
+                {"tramos":[{"dia":"MONDAY","horaInicio":"10:00:00","horaFin":"14:00:00"},
+                           {"dia":"MONDAY","horaInicio":"16:00:00","horaFin":"20:00:00"},
+                           {"dia":"SATURDAY","horaInicio":"10:00:00","horaFin":"14:00:00"}]}"""));
+    }
+
+    @Test
+    void un_tramo_que_no_acaba_despues_de_empezar_o_que_pisa_otro_del_mismo_dia_responde_400() throws Exception {
+        var alReves = guardarHorario(horario("MONDAY 14:00 10:00"));
+        var solapados = guardarHorario(horario("MONDAY 10:00 14:00", "MONDAY 13:00 18:00"));
+        var sinHora = comoAdmin(HttpMethod.PUT, "/api/admin/trabajadores/" + sindi.getId() + "/horario",
+                "{\"tramos\":[{\"dia\":\"MONDAY\",\"horaInicio\":\"10:00\"}]}");
+        var contiguos = guardarHorario(horario("MONDAY 10:00 14:00", "MONDAY 14:00 18:00"));
+
+        assertThat(alReves.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(mensaje(alReves)).isEqualTo("Cada tramo tiene que acabar después de empezar.");
+        assertThat(solapados.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(mensaje(solapados)).isEqualTo("Dos tramos del mismo día no pueden solaparse.");
+        assertThat(sinHora.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(mensaje(sinHora)).isEqualTo("Falta la hora de fin.");
+        assertThat(contiguos.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void cambiar_el_horario_rehace_los_dias_salvo_los_cambiados_a_mano() throws Exception {
+        guardarHorario(HORARIO_PARTIDO);
+        var aMano = comoAdmin(HttpMethod.PUT, "/api/admin/trabajadores/%d/dias/2030-01-17".formatted(sindi.getId()),
+                dia("12:00 15:00"));
+
+        guardarHorario(horario("THURSDAY 09:00 17:00", "FRIDAY 09:00 17:00"));
+
+        assertThat(aMano.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<LocalDate, String> turnos = turnosPorDia();
+        assertThat(turnos.get(LocalDate.of(2030, 1, 17))).isEqualTo("12:00-15:00 (a mano)");
+        assertThat(turnos.get(LocalDate.of(2030, 1, 18))).isEqualTo("09:00-17:00");
+        assertThat(turnos.get(LocalDate.of(2030, 1, 24))).isEqualTo("09:00-17:00");
+        assertThat(turnos.get(HOY)).isEmpty();
+    }
+
+    @Test
+    void un_dia_se_puede_dejar_libre_a_mano_y_volver_despues_al_horario_habitual() throws Exception {
+        guardarHorario(HORARIO_PARTIDO);
+        String url = "/api/admin/trabajadores/%d/dias/2030-01-17".formatted(sindi.getId());
+
+        comoAdmin(HttpMethod.PUT, url, dia());
+        horarioService.completarTurnos();
+        assertThat(turnosPorDia().get(LocalDate.of(2030, 1, 17))).isEqualTo(" (a mano)");
+
+        var vuelta = comoAdmin(HttpMethod.DELETE, url, null);
+
+        assertThat(vuelta.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(turnosPorDia().get(LocalDate.of(2030, 1, 17))).isEqualTo("10:00-14:00 16:00-20:00");
+    }
+
+    @Test
+    void los_tramos_de_un_dia_a_mano_se_validan_como_los_del_horario() throws Exception {
+        String url = "/api/admin/trabajadores/%d/dias/2030-01-17".formatted(sindi.getId());
+
+        var solapados = comoAdmin(HttpMethod.PUT, url, dia("10:00 14:00", "13:00 18:00"));
+        var alReves = comoAdmin(HttpMethod.PUT, url, dia("14:00 10:00"));
+
+        assertThat(solapados.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(mensaje(solapados)).isEqualTo("Dos tramos del mismo día no pueden solaparse.");
+        assertThat(alReves.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void no_se_cambia_el_horario_si_deja_fuera_una_cita_y_dice_cuales() throws Exception {
+        guardarHorario(HORARIO_PARTIDO);
+        var servicio = datos.servicio("Manicura", 60);
+        var laura = datos.clienta("Laura");
+        datos.cita(laura, sindi, servicio, LocalDateTime.of(2030, 1, 22, 18, 0), EstadoCita.CONFIRMADA);
+        datos.cita(laura, sindi, servicio, LocalDateTime.of(2030, 1, 29, 17, 0), EstadoCita.CONFIRMADA);
+        // No cuentan: una cancelada y una que ya ha pasado (hoy a las 8).
+        datos.cita(laura, sindi, servicio, LocalDateTime.of(2030, 1, 23, 18, 0), EstadoCita.CANCELADA);
+        datos.cita(laura, sindi, servicio, LocalDateTime.of(2030, 1, 15, 8, 0), EstadoCita.CONFIRMADA);
+
+        var r = guardarHorario(horario("TUESDAY 10:00 14:00", "WEDNESDAY 10:00 14:00"));
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(mensaje(r)).isEqualTo("Hay citas que quedarían fuera del horario: el 22/01 a las 18:00 y el 29/01 a las "
+                + "17:00. Muévelas o cancélalas antes.");
+        assertThat(turnosPorDia().get(LocalDate.of(2030, 1, 22))).isEqualTo("10:00-14:00 16:00-20:00");
+        assertThat(json.readTree(comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/" + sindi.getId() + "/horario", null)
+                .getBody()).path("tramos")).hasSize(11);
+    }
+
+    @Test
+    void no_se_cambia_un_dia_a_mano_si_deja_fuera_una_cita_ni_se_vuelve_al_habitual() throws Exception {
+        var servicio = datos.servicio("Manicura", 60);
+        String url = "/api/admin/trabajadores/%d/dias/2030-01-17".formatted(sindi.getId());
+        comoAdmin(HttpMethod.PUT, url, dia("09:00 13:00"));
+        datos.cita(datos.clienta("Laura"), sindi, servicio, LocalDateTime.of(2030, 1, 17, 9, 0), EstadoCita.CONFIRMADA);
+
+        var libre = comoAdmin(HttpMethod.PUT, url, dia());
+        var habitual = comoAdmin(HttpMethod.DELETE, url, null); // sin horario habitual: el día quedaría libre
+
+        assertThat(libre.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(mensaje(libre)).isEqualTo("Hay citas que quedarían fuera del horario: el 17/01 a las 09:00. "
+                + "Muévelas o cancélalas antes.");
+        assertThat(habitual.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(turnosPorDia().get(LocalDate.of(2030, 1, 17))).isEqualTo("09:00-13:00 (a mano)");
+    }
+
+    /** La tarea diaria: completa la ventana de 8 semanas de quien tiene horario, sin tocar los días a mano. */
+    @Test
+    void completar_los_turnos_rellena_la_ventana_sin_duplicar_ni_tocar_los_dias_a_mano() throws Exception {
+        guardarHorario(HORARIO_PARTIDO);
+        comoAdmin(HttpMethod.PUT, "/api/admin/trabajadores/%d/dias/2030-01-17".formatted(sindi.getId()), dia("12:00 15:00"));
+        // Como si la ventana se hubiera quedado corta: faltan los turnos de las dos últimas semanas.
+        jdbc.update("DELETE FROM turnos WHERE trabajador_id = ? AND fecha > ?", sindi.getId(), LocalDate.of(2030, 2, 25));
+
+        horarioService.completarTurnos();
+        horarioService.completarTurnos();
+
+        Map<LocalDate, String> turnos = turnosPorDia();
+        assertThat(turnos.get(ULTIMO_DIA)).isEqualTo("10:00-14:00 16:00-20:00");
+        assertThat(turnos.get(LocalDate.of(2030, 3, 9))).isEqualTo("10:00-14:00");
+        assertThat(turnos.get(LocalDate.of(2030, 1, 17))).isEqualTo("12:00-15:00 (a mano)");
+        assertThat(turnos.get(ULTIMO_DIA.plusDays(1))).isEmpty();
+    }
+
+    @Test
+    void los_dias_se_piden_como_mucho_de_62_en_62_y_de_una_trabajadora_que_exista() throws Exception {
+        var largo = comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/%d/dias?desde=2030-01-01&hasta=2030-03-04"
+                .formatted(sindi.getId()), null);
+        var nadie = comoAdmin(HttpMethod.PUT, "/api/admin/trabajadores/999999/horario", horario());
+
+        assertThat(largo.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(mensaje(largo)).isEqualTo("Como mucho 62 días.");
+        assertThat(nadie.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(mensaje(nadie)).isEqualTo("Trabajador no encontrado con id: 999999");
+    }
+
+    /**
+     * Una reserva de tarde justo mientras se quita la tarde del horario: o la reserva llega antes (y el horario no
+     * se cambia, 409) o después (y la reserva no cabe, 409); nunca salen bien las dos. Se repite en varias rondas.
+     */
+    @Test
+    void reservar_mientras_se_cambia_el_horario_nunca_deja_una_cita_fuera() throws Exception {
+        var servicio = datos.servicio("Manicura", 60);
+        List<String> resultados = new ArrayList<>();
+        ExecutorService hilos = Executors.newFixedThreadPool(2);
+        try {
+            for (int i = 0; i < 10; i++) {
+                guardarHorario(HORARIO_PARTIDO);
+                var clienta = datos.clienta("Carrera" + i);
+                HttpHeaders h = new HttpHeaders();
+                h.setContentType(MediaType.APPLICATION_JSON);
+                h.setBearerAuth(jwtService.generateToken(clienta));
+                String reserva = "{\"idServicio\":%d,\"idTrabajador\":%d,\"fechaHoraInicio\":\"2030-02-%02dT17:00:00\"}"
+                        .formatted(servicio.getId(), sindi.getId(), 4 + i % 5);
+                var salida = new CountDownLatch(1);
+                var reservar = hilos.submit(() -> {
+                    salida.await();
+                    return http.exchange("/api/citas", HttpMethod.POST, new HttpEntity<>(reserva, h), String.class);
+                });
+                var cambiar = hilos.submit(() -> {
+                    salida.await();
+                    return guardarHorario(horario("MONDAY 10:00 14:00", "TUESDAY 10:00 14:00", "WEDNESDAY 10:00 14:00",
+                            "THURSDAY 10:00 14:00", "FRIDAY 10:00 14:00"));
+                });
+                salida.countDown();
+                HttpStatusCode reservada = reservar.get(60, TimeUnit.SECONDS).getStatusCode();
+                HttpStatusCode cambiado = cambiar.get(60, TimeUnit.SECONDS).getStatusCode();
+                resultados.add(reservada.is5xxServerError() || cambiado.is5xxServerError() ? "500"
+                        : reservada.is2xxSuccessful() && cambiado.is2xxSuccessful() ? "las dos" : "una");
+                jdbc.update("UPDATE citas SET estado = 'CANCELADA' WHERE trabajador_id = ?", sindi.getId());
+            }
+        } finally {
+            hilos.shutdownNow();
+        }
+        assertThat(resultados).doesNotContain("500", "las dos");
+    }
+}

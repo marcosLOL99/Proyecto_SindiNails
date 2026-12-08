@@ -111,6 +111,16 @@ CROSS JOIN (SELECT 0 AS k, TIME '10:00' AS inicio, TIME '14:00' AS fin
 WHERE DAYOFWEEK(CURDATE() + INTERVAL dias.n DAY) <> 1
 ON DUPLICATE KEY UPDATE id = turnos.id;
 
+-- Su horario habitual (Fase 9), el mismo: al arrancar, el backend completa los turnos hasta 8 semanas por delante.
+INSERT INTO horario_habitual (trabajador_id, dia, hora_inicio, hora_fin)
+SELECT trabajadoras.id, dias.dia, franjas.inicio, franjas.fin
+FROM (SELECT 1 AS id UNION ALL SELECT 2) AS trabajadoras
+CROSS JOIN (SELECT 'MONDAY' AS dia UNION ALL SELECT 'TUESDAY' UNION ALL SELECT 'WEDNESDAY' UNION ALL SELECT 'THURSDAY'
+            UNION ALL SELECT 'FRIDAY' UNION ALL SELECT 'SATURDAY') AS dias
+CROSS JOIN (SELECT TIME '10:00' AS inicio, TIME '14:00' AS fin UNION ALL SELECT TIME '16:00', TIME '20:00') AS franjas
+WHERE TRUE -- sin él, MySQL lee el ON de abajo como el del CROSS JOIN
+ON DUPLICATE KEY UPDATE hora_fin = horario_habitual.hora_fin;
+
 -- ---------------------------------------------------------------- una ausencia y unas citas
 
 -- El primer día laborable a partir de pasado mañana (si cae en domingo, el lunes).
