@@ -45,12 +45,19 @@ public class CitaService {
 
     private static final int DIAS_DE_LA_REJILLA = 42;
 
-    /** Reserva de una clienta: como la del salón, pero no con un servicio oculto (Fase 9). */
+    /**
+     * Reserva de una clienta: como la del salón, pero no con un servicio oculto ni con una trabajadora que no lo
+     * hace (Fase 9). Si el servicio no existe, sigue siendo 404.
+     */
     @Transactional
     public CitaDto createCita(CreateCitaDto createCitaDto, Usuario cliente) {
         Trabajador trabajador = bloquearTrabajadora(createCitaDto.getIdTrabajador());
-        if (repositorioServicios.findById(createCitaDto.getIdServicio()).map(ServicioLocal::isOculto).orElse(false)) {
+        var servicio = repositorioServicios.findById(createCitaDto.getIdServicio());
+        if (servicio.map(ServicioLocal::isOculto).orElse(false)) {
             throw new ReglaDeNegocioException("Este servicio no se puede reservar.");
+        }
+        if (servicio.isPresent() && !repositorioTrabajador.existsByIdAndServicios_Id(trabajador.getId(), servicio.get().getId())) {
+            throw new ReglaDeNegocioException("Esta trabajadora no hace este servicio.");
         }
         return crearCita(createCitaDto, cliente, trabajador);
     }

@@ -84,11 +84,17 @@ INSERT INTO usuarios (id, nombre, apellidos, email, telefono, password, role, no
 (4, 'Rocío', 'Sánchez', NULL, '600000004', NULL, 'USER', 'Pide cita por teléfono. Alérgica al látex.')
 ON DUPLICATE KEY UPDATE id = id;
 
-INSERT INTO trabajadores (id, nombre, apellidos, activo) VALUES
-(1, 'Sindi', 'García', b'1'),
-(2, 'Ana', 'López', b'1'),
-(3, 'Lucía', 'Martín', b'0')
+INSERT INTO trabajadores (id, nombre, apellidos, activo, color) VALUES
+(1, 'Sindi', 'García', b'1', 'ROSA'),
+(2, 'Ana', 'López', b'1', 'SALVIA'),
+(3, 'Lucía', 'Martín', b'0', 'LAVANDA')
 ON DUPLICATE KEY UPDATE id = id;
+
+-- Qué servicios hace cada una: Sindi y Lucía, todos; Ana, todos menos los de pedicura (tipo 2).
+INSERT INTO trabajador_servicio (trabajador_id, servicio_id)
+SELECT t.id, s.id FROM trabajadores t CROSS JOIN servicio_local s
+WHERE t.id IN (1, 3) OR (t.id = 2 AND s.tipo_servicio_id <> 2)
+ON DUPLICATE KEY UPDATE trabajador_id = trabajador_id;
 
 -- ---------------------------------------------------------------- turnos: Sindi y Ana, de lunes a sábado
 

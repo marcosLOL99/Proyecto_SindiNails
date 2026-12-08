@@ -63,14 +63,16 @@ public class ServicioService {
         return repositorioServicios.findAllEnOrden().stream().map(ServicioAdminDto::de).toList();
     }
 
-    /** Un servicio nuevo va el último de su categoría. */
+    /** Un servicio nuevo va el último de su categoría, y lo hacen todas las trabajadoras activas. */
     @Transactional
     public ServicioAdminDto createServicio(CreateUpdateServicioDto servicioDto) {
         TipoServicio tipoServicio = bloquearTipo(servicioDto.getTipoServicioId());
         ServicioLocal nuevoServicio = new ServicioLocal();
         nuevoServicio.setOrden(repositorioServicios.siguienteOrdenEn(tipoServicio.getId()));
         copiarDatos(servicioDto, nuevoServicio, tipoServicio);
-        return ServicioAdminDto.de(repositorioServicios.save(nuevoServicio));
+        ServicioLocal guardado = repositorioServicios.save(nuevoServicio);
+        repositorioServicios.darATodasLasActivas(guardado.getId());
+        return ServicioAdminDto.de(guardado);
     }
 
     /** Sustituye todos sus datos. Si cambia de categoría, va el último de la nueva. */
