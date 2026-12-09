@@ -61,6 +61,16 @@ Fijadas por `HorarioHabitualApiTest` (reloj congelado):
 - Todo cambio bloquea primero a la trabajadora (como una reserva; `completarTurnos`, a todas en orden de id): una reserva a la vez nunca deja una cita fuera (fijado en el mismo test, con 10 rondas).
 - **Los turnos solo cambian así** (horario habitual, días a mano y `completarTurnos`). Los endpoints antiguos de turnos sueltos y de la semana en lote (`/api/admin/turnos`, `/turnos/batch`, `/trabajadores/{id}/turnos`) se quitaron en la Fase 9: no marcaban el día como cambiado a mano y el horario los habría pisado. Fijado en el mismo test (404).
 
+## Informes (`InformeService`, Fase 9)
+
+Fijados por `InformesApiTest` (reloj congelado; cada test usa su propio mes de 2028, porque los informes suman todo el salón):
+
+- `GET /api/admin/informes?desde=…&hasta=…&agrupar=DIA|MES` (las dos fechas incluidas; como mucho 366 días; año del 1 al 9998; `hasta` no antes de `desde`: 400 con su mensaje).
+- **Lo cobrado** (`cobrado`, `cobros`, `ingresos`) cuenta **el día del cobro**, como la caja: un cobro adelantado cuenta el día que se cobró. `ingresos` trae cada día (o cada mes, con su día 1) del periodo, también los que no tienen cobros. Se suma con `BigDecimal`.
+- **Las citas** van por el día en que empiezan: `citas.total` (todas, también las canceladas), `canceladas` y `noVino`. **Servicios más pedidos**: sus citas sin cancelar («No vino» cuenta: se pidió), de más a menos y, con las mismas, por nombre.
+- **Por trabajadora** (las que tienen turnos, citas que ocupan su hueco o cobros en el periodo, por id): `citas` y `minutosConCita` son las que ocupan su hueco (ni canceladas ni «No vino»); `minutosDeTurno`, sus turnos sin sus ausencias ni los cierres del salón (lo que se pisa no se resta dos veces); `ocupacion` = una entre otra (nula sin turnos); `cobrado`, lo cobrado de sus citas en el periodo. La `ocupacion` del equipo suma los minutos de todas.
+- **Clientas** que vinieron (cita completada y ya empezada en el periodo): **nuevas** si su primera visita cae en el periodo, **habituales** si ya habían venido antes.
+
 ## Reglas de ausencias y bloqueos (`PeriodoNoDisponibleService`)
 
 Fijadas en la Fase 3 por `BloqueosAdminApiTest`:

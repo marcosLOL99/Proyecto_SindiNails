@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 public interface RepositorioCita extends JpaRepository<Cita, Long> {
@@ -36,6 +37,16 @@ public interface RepositorioCita extends JpaRepository<Cita, Long> {
             + "AND c.cobro.importe IS NULL AND c.estado IN ('PENDIENTE', 'CONFIRMADA') ORDER BY c.fechaHoraInicio")
     List<Cita> findPorCobrar(@Param("desde") LocalDateTime desde, @Param("fin") LocalDateTime fin,
                              @Param("ahora") LocalDateTime ahora);
+
+    /** Las citas que empiezan desde {@code desde} (incluida) hasta {@code hasta} (sin incluir), con cualquier estado. */
+    @Query("SELECT c FROM Cita c JOIN FETCH c.servicio JOIN FETCH c.trabajador "
+            + "WHERE c.fechaHoraInicio >= :desde AND c.fechaHoraInicio < :hasta")
+    List<Cita> findQueEmpiezanEntre(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
+
+    /** La primera visita (cita completada y ya empezada) de cada una de esas clientas: [id, fecha]. */
+    @Query("SELECT c.cliente.id, MIN(c.fechaHoraInicio) FROM Cita c WHERE c.estado = 'COMPLETADA' "
+            + "AND c.fechaHoraInicio <= :ahora AND c.cliente.id IN :clientas GROUP BY c.cliente.id")
+    List<Object[]> findPrimerasVisitas(@Param("clientas") Collection<Long> clientas, @Param("ahora") LocalDateTime ahora);
 
     boolean existsByClienteId(Long clienteId);
 
