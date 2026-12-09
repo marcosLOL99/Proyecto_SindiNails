@@ -1,4 +1,4 @@
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Copy } from "lucide-react";
@@ -26,6 +26,8 @@ export default function FormularioDeHorario({ trabajadora, horario, guardar, onC
     resolver: zodResolver(esquema),
     defaultValues: { dias: tramosPorDia(horario).map((tramos) => ({ tramos: aTramosDelFormulario(tramos) })) },
   });
+  // Con el lunes libre, copiarlo dejaría libres los demás días: no se ofrece.
+  const elLunesTrabaja = useWatch({ control, name: "dias.0.tramos" }).length > 0;
 
   const copiarElLunes = () => {
     const lunes = getValues("dias.0.tramos");
@@ -58,10 +60,12 @@ export default function FormularioDeHorario({ trabajadora, horario, guardar, onC
           </DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={handleSubmit(enviar)} className="grid gap-5">
-          <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={copiarElLunes}>
-            <Copy aria-hidden="true" />
-            Copiar el lunes a los demás días que trabaja
-          </Button>
+          {elLunesTrabaja && (
+            <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={copiarElLunes}>
+              <Copy aria-hidden="true" />
+              Copiar el lunes a los demás días que trabaja
+            </Button>
+          )}
           {DIAS_DE_LA_SEMANA.map((dia, i) => (
             <fieldset key={dia.clave} className="grid gap-2 border-t pt-3">
               <legend className="float-left mb-1 font-semibold">{dia.nombre}</legend>

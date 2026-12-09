@@ -23,6 +23,8 @@ let enviadas;
 let retenerHorarioDe; // id cuyo horario no responde hasta que se resuelva
 let fallaElHorario;
 let soltar;
+let retenerVolver; // si es true, «Volver al habitual» no responde hasta que se resuelva soltarVolver
+let soltarVolver;
 
 const tramosDelDia = (id, fecha) => {
   const cambio = cambiados[`${id}|${fecha}`];
@@ -77,8 +79,9 @@ const server = setupServer(
     }));
     return HttpResponse.json({ fecha: params.fecha, ...tramosDelDia(params.id, params.fecha) });
   }),
-  http.delete("*/api/admin/trabajadores/:id/dias/:fecha", ({ params }) => {
+  http.delete("*/api/admin/trabajadores/:id/dias/:fecha", async ({ params }) => {
     enviadas.push([`DELETE dia ${params.id} ${params.fecha}`]);
+    if (retenerVolver) await new Promise((r) => (soltarVolver = r));
     delete cambiados[`${params.id}|${params.fecha}`];
     return HttpResponse.json({ fecha: params.fecha, ...tramosDelDia(params.id, params.fecha) });
   }),
@@ -91,6 +94,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   enviadas = [];
   retenerHorarioDe = null;
+  retenerVolver = false;
   fallaElHorario = false;
   equipo = [
     { id: 1, nombre: "Sindi", apellidos: "García", activo: true, color: "ROSA", servicios: [] },
@@ -216,6 +220,20 @@ describe("Panel: horarios", () => {
     ]);
   });
 
+  it("con el lunes libre no ofrece copiarlo (dejaría libres los demás días)", async () => {
+    horarios[1] = { tramos: partido("WEDNESDAY") };
+    const { usuaria } = abrirHorarios();
+    await horarioHabitual();
+
+    await usuaria.click(screen.getByRole("button", { name: "Editar horario" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Horario de Sindi García" });
+    const copiar = { name: "Copiar el lunes a los demás días que trabaja" };
+    expect(within(dialogo).queryByRole("button", copiar)).not.toBeInTheDocument();
+
+    await usuaria.click(within(dialogo).getByRole("button", { name: "Añadir tramo al lunes" }));
+    expect(within(dialogo).getByRole("button", copiar)).toBeInTheDocument();
+  });
+
   it("no guarda tramos que acaban antes de empezar o que se pisan, y lo dice junto a cada uno", async () => {
     const { usuaria } = abrirHorarios();
     await horarioHabitual();
@@ -295,6 +313,41 @@ describe("Panel: horarios", () => {
     expect(await screen.findByText("El día vuelve a su horario habitual.")).toBeInTheDocument();
     await waitFor(async () => expect(await diaCon("Jueves 17")).not.toHaveTextContent("Cambiado"));
     expect(await diaCon("Jueves 17")).toHaveTextContent("10:00–14:00 · 16:00–20:00");
+  });
+
+  it("mientras vuelve al horario habitual, no deja pulsarlo otra vez", async () => {
+    retenerVolver = true;
+    const { usuaria } = abrirHorarios();
+    const volver = within(await diaCon("Jueves 17")).getByRole("button", { name: "Volver al habitual el jueves 17 de enero" });
+
+    await usuaria.click(volver);
+    await waitFor(() => expect(volver).toBeDisabled());
+    await usuaria.click(volver);
+    soltarVolver();
+
+    expect(await screen.findByText("El día vuelve a su horario habitual.")).toBeInTheDocument();
+    expect(enviadas.filter(([q]) => q.startsWith("DELETE"))).toHaveLength(1);
+  });
+
+  it("la trabajadora y la semana van en la dirección, así se vuelve al mismo sitio", async () => {
+    const { usuaria, router } = abrirHorarios("/admin/horarios?trabajadora=2&semana=2030-01-23");
+
+    expect(await screen.findByRole("radio", { name: "Ana López" })).toBeChecked();
+    await waitFor(async () => expect((await dias())[0]).toContain("Lunes 21 de enero"));
+    expect(enviadas).toContainEqual(["GET dias 2", "2030-01-21/2030-01-27"]);
+
+    await usuaria.click(screen.getByRole("radio", { name: "Sindi García" }));
+    await usuaria.click(screen.getByRole("button", { name: "Semana siguiente" }));
+
+    await waitFor(() => expect(router.state.location.search).toBe("?trabajadora=1&semana=2030-01-28"));
+    await waitFor(() => expect(enviadas).toContainEqual(["GET dias 1", "2030-01-28/2030-02-03"]));
+  });
+
+  it("con una trabajadora o una semana que no valen en la dirección, abre la primera y esta semana", async () => {
+    abrirHorarios("/admin/horarios?trabajadora=3&semana=mañana");
+
+    expect(await screen.findByRole("radio", { name: "Sindi García" })).toBeChecked();
+    expect((await dias())[0]).toContain("Lunes 14 de enero");
   });
 
   it("los días que ya han pasado no se cambian", async () => {

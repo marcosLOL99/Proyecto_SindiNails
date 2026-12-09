@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { format, isBefore, isToday, parseISO, startOfDay, startOfWeek, addDays } from "date-fns";
 import { es } from "date-fns/locale";
 import { Pencil } from "lucide-react";
@@ -7,6 +8,7 @@ import { toast } from "sonner";
 import { Cargando, EstadoError, EstadoVacio } from "@/components/estados/Estados";
 import { Button } from "@/components/ui/button";
 import { colorDe } from "@/lib/coloresDeTrabajadora";
+import { esDia } from "@/lib/agenda";
 import { DIAS_DE_LA_SEMANA, describirTramos, tramosPorDia } from "@/lib/horarios";
 import { cn } from "@/lib/utils";
 
@@ -33,11 +35,14 @@ const etiqueta = "rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text
 
 // El horario de cada trabajadora que puede recibir citas: su horario habitual (genera sus turnos 8 semanas por
 // delante) y sus días, semana a semana, que se pueden cambiar a mano y volver después al horario habitual.
+// La trabajadora y la semana van en la dirección (?trabajadora=3&semana=2030-01-14), así se vuelve al mismo sitio.
 export default function AdminHorarios() {
   const { equipo, error, recargar } = useEquipoActivo();
-  const [elegida, setElegida] = useState(null);
-  const [lunes, setLunes] = useState(() => lunesDe(aDia(new Date())));
-  const trabajadora = equipo?.find((t) => t.id === elegida) ?? equipo?.[0];
+  const [params, setParams] = useSearchParams();
+  const semana = params.get("semana");
+  const lunes = lunesDe(esDia(semana) ? semana : aDia(new Date()));
+  const trabajadora = equipo?.find((t) => String(t.id) === params.get("trabajadora")) ?? equipo?.[0];
+  const ir = (cambios) => setParams({ trabajadora: String(trabajadora.id), semana: lunes, ...cambios });
 
   return (
     <div className="grid gap-6">
@@ -63,7 +68,7 @@ export default function AdminHorarios() {
                     name="trabajadora"
                     className="peer sr-only"
                     checked={t.id === trabajadora.id}
-                    onChange={() => setElegida(t.id)}
+                    onChange={() => ir({ trabajadora: String(t.id) })}
                   />
                   <span className="flex min-h-11 items-center gap-2 rounded-full border px-4 font-semibold transition-colors hover:bg-secondary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
                     <span aria-hidden="true" className={cn("size-2.5 rounded-full", colorDe(t).fondo)} />
@@ -73,7 +78,7 @@ export default function AdminHorarios() {
               ))}
             </div>
           </fieldset>
-          <HorarioDeTrabajadora key={trabajadora.id} trabajadora={trabajadora} lunes={lunes} onCambiarSemana={setLunes} />
+          <HorarioDeTrabajadora key={trabajadora.id} trabajadora={trabajadora} lunes={lunes} onCambiarSemana={(nuevo) => ir({ semana: nuevo })} />
         </>
       )}
     </div>
@@ -84,10 +89,12 @@ function HorarioDeTrabajadora({ trabajadora, lunes, onCambiarSemana }) {
   const h = useHorarioDe(trabajadora.id, lunes);
   const [editandoHorario, setEditandoHorario] = useState(false);
   const [cambiando, setCambiando] = useState(null); // el día que se cambia a mano
+  const [volviendo, setVolviendo] = useState(null); // el día que está volviendo al horario habitual
   const botonesCambiar = useRef({});
   const hoy = startOfDay(new Date());
 
   const volver = async (fecha) => {
+    setVolviendo(fecha);
     try {
       await h.volverAlHabitual(fecha);
       // El botón pulsado desaparece: el foco pasa a «Cambiar» del mismo día.
@@ -95,6 +102,8 @@ function HorarioDeTrabajadora({ trabajadora, lunes, onCambiarSemana }) {
       toast.success("El día vuelve a su horario habitual.");
     } catch (error) {
       toast.error(error.response?.data?.message ?? "No se pudo volver al horario habitual.");
+    } finally {
+      setVolviendo(null);
     }
   };
 
@@ -188,6 +197,7 @@ function HorarioDeTrabajadora({ trabajadora, lunes, onCambiarSemana }) {
                           variant="ghost"
                           size="sm"
                           aria-label={`Volver al habitual el ${largo}`}
+                          disabled={volviendo === d.fecha}
                           onClick={() => volver(d.fecha)}
                         >
                           Volver al habitual
