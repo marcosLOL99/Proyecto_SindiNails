@@ -41,6 +41,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class PermisosTest {
 
     private static final String ID = "999999";
+    private static final String DIA = "2030-01-14";
 
     @Autowired MockMvc mvc;
     @Autowired RepositorioUsuario usuarios;
@@ -71,26 +72,50 @@ class PermisosTest {
             e(HttpMethod.POST, "/api/citas"),
             e(HttpMethod.GET, "/api/citas/mis-citas"),
             e(HttpMethod.PATCH, "/api/citas/" + ID + "/cancelar"),
-            // administración
+            // administración: agenda, citas y caja
+            e(HttpMethod.GET, "/api/admin/agenda"),
             e(HttpMethod.GET, "/api/admin/citas"),
             e(HttpMethod.POST, "/api/admin/citas"),
             e(HttpMethod.GET, "/api/admin/stats/citas-semanales"),
             e(HttpMethod.PUT, "/api/admin/citas/" + ID),
             e(HttpMethod.DELETE, "/api/admin/citas/" + ID),
+            e(HttpMethod.GET, "/api/admin/citas/" + ID + "/horas-libres"),
+            e(HttpMethod.PATCH, "/api/admin/citas/" + ID + "/cancelar"),
+            e(HttpMethod.POST, "/api/admin/citas/" + ID + "/cobro"),
+            e(HttpMethod.DELETE, "/api/admin/citas/" + ID + "/cobro"),
+            e(HttpMethod.PATCH, "/api/admin/citas/" + ID + "/no-presentada"),
+            e(HttpMethod.DELETE, "/api/admin/citas/" + ID + "/no-presentada"),
+            e(HttpMethod.GET, "/api/admin/caja"),
+            // administración: catálogo
+            e(HttpMethod.GET, "/api/admin/servicios"),
             e(HttpMethod.POST, "/api/admin/servicios"),
             e(HttpMethod.PUT, "/api/admin/servicios/" + ID),
             e(HttpMethod.DELETE, "/api/admin/servicios/" + ID),
+            e(HttpMethod.POST, "/api/admin/tiposervicios"),
+            e(HttpMethod.PUT, "/api/admin/tiposervicios/" + ID),
+            e(HttpMethod.DELETE, "/api/admin/tiposervicios/" + ID),
+            e(HttpMethod.PUT, "/api/admin/tiposervicios/orden"),
+            e(HttpMethod.PUT, "/api/admin/tiposervicios/" + ID + "/servicios/orden"),
+            // administración: equipo, horarios y ausencias
             e(HttpMethod.GET, "/api/admin/trabajadores"),
             e(HttpMethod.POST, "/api/admin/trabajadores"),
             e(HttpMethod.PUT, "/api/admin/trabajadores/" + ID),
             e(HttpMethod.DELETE, "/api/admin/trabajadores/" + ID),
-            e(HttpMethod.GET, "/api/admin/clientes"),
-            e(HttpMethod.PUT, "/api/admin/clientes/" + ID),
-            e(HttpMethod.DELETE, "/api/admin/clientes/" + ID),
+            e(HttpMethod.GET, "/api/admin/trabajadores/" + ID + "/horario"),
+            e(HttpMethod.PUT, "/api/admin/trabajadores/" + ID + "/horario"),
+            e(HttpMethod.GET, "/api/admin/trabajadores/" + ID + "/dias"),
+            e(HttpMethod.PUT, "/api/admin/trabajadores/" + ID + "/dias/" + DIA),
+            e(HttpMethod.DELETE, "/api/admin/trabajadores/" + ID + "/dias/" + DIA),
             e(HttpMethod.POST, "/api/admin/bloqueos"),
             e(HttpMethod.GET, "/api/admin/bloqueos/trabajador/" + ID),
             e(HttpMethod.GET, "/api/admin/bloqueos/globales"),
-            e(HttpMethod.DELETE, "/api/admin/bloqueos/" + ID)
+            e(HttpMethod.DELETE, "/api/admin/bloqueos/" + ID),
+            // administración: clientas
+            e(HttpMethod.GET, "/api/admin/clientes"),
+            e(HttpMethod.POST, "/api/admin/clientes"),
+            e(HttpMethod.GET, "/api/admin/clientes/" + ID + "/ficha"),
+            e(HttpMethod.PUT, "/api/admin/clientes/" + ID),
+            e(HttpMethod.DELETE, "/api/admin/clientes/" + ID)
     );
 
     private String tokenDe(Role role) {
@@ -122,43 +147,64 @@ class PermisosTest {
 
         StringBuilder matriz = new StringBuilder();
         for (Endpoint endpoint : ENDPOINTS) {
-            matriz.append("%-45s | anónimo: %-11s | USER: %-11s | ADMIN: %s%n".formatted(endpoint,
+            matriz.append("%-55s | anónimo: %-11s | USER: %-11s | ADMIN: %s%n".formatted(endpoint,
                     acceso(endpoint, null), acceso(endpoint, tokenUser), acceso(endpoint, tokenAdmin)));
         }
 
         assertThat(matriz.toString()).isEqualToNormalizingNewlines("""
-                POST /api/auth/register                       | anónimo: pasa        | USER: pasa        | ADMIN: pasa
-                POST /api/auth/login                          | anónimo: pasa        | USER: pasa        | ADMIN: pasa
-                GET /api/users/me                             | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
-                PUT /api/users/me                             | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
-                GET /api/servicios                            | anónimo: pasa        | USER: pasa        | ADMIN: pasa
-                GET /api/servicios/999999                     | anónimo: pasa        | USER: pasa        | ADMIN: pasa
-                GET /api/tiposervicios                        | anónimo: pasa        | USER: pasa        | ADMIN: pasa
-                GET /api/trabajadores                         | anónimo: pasa        | USER: pasa        | ADMIN: pasa
-                GET /api/citas/disponibilidad                 | anónimo: pasa        | USER: pasa        | ADMIN: pasa
-                GET /api/citas/dias-no-disponibles            | anónimo: pasa        | USER: pasa        | ADMIN: pasa
-                POST /api/citas                               | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
-                GET /api/citas/mis-citas                      | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
-                PATCH /api/citas/999999/cancelar              | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
-                GET /api/admin/citas                          | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                POST /api/admin/citas                         | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                GET /api/admin/stats/citas-semanales          | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                PUT /api/admin/citas/999999                   | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                DELETE /api/admin/citas/999999                | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                POST /api/admin/servicios                     | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                PUT /api/admin/servicios/999999               | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                DELETE /api/admin/servicios/999999            | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                GET /api/admin/trabajadores                   | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                POST /api/admin/trabajadores                  | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                PUT /api/admin/trabajadores/999999            | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                DELETE /api/admin/trabajadores/999999         | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                GET /api/admin/clientes                       | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                PUT /api/admin/clientes/999999                | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                DELETE /api/admin/clientes/999999             | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                POST /api/admin/bloqueos                      | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                GET /api/admin/bloqueos/trabajador/999999     | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                GET /api/admin/bloqueos/globales              | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                DELETE /api/admin/bloqueos/999999             | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                POST /api/auth/register                                 | anónimo: pasa        | USER: pasa        | ADMIN: pasa
+                POST /api/auth/login                                    | anónimo: pasa        | USER: pasa        | ADMIN: pasa
+                GET /api/users/me                                       | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
+                PUT /api/users/me                                       | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
+                GET /api/servicios                                      | anónimo: pasa        | USER: pasa        | ADMIN: pasa
+                GET /api/servicios/999999                               | anónimo: pasa        | USER: pasa        | ADMIN: pasa
+                GET /api/tiposervicios                                  | anónimo: pasa        | USER: pasa        | ADMIN: pasa
+                GET /api/trabajadores                                   | anónimo: pasa        | USER: pasa        | ADMIN: pasa
+                GET /api/citas/disponibilidad                           | anónimo: pasa        | USER: pasa        | ADMIN: pasa
+                GET /api/citas/dias-no-disponibles                      | anónimo: pasa        | USER: pasa        | ADMIN: pasa
+                POST /api/citas                                         | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
+                GET /api/citas/mis-citas                                | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
+                PATCH /api/citas/999999/cancelar                        | anónimo: bloquea 401 | USER: pasa        | ADMIN: pasa
+                GET /api/admin/agenda                                   | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/citas                                    | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                POST /api/admin/citas                                   | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/stats/citas-semanales                    | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PUT /api/admin/citas/999999                             | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                DELETE /api/admin/citas/999999                          | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/citas/999999/horas-libres                | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PATCH /api/admin/citas/999999/cancelar                  | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                POST /api/admin/citas/999999/cobro                      | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                DELETE /api/admin/citas/999999/cobro                    | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PATCH /api/admin/citas/999999/no-presentada             | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                DELETE /api/admin/citas/999999/no-presentada            | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/caja                                     | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/servicios                                | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                POST /api/admin/servicios                               | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PUT /api/admin/servicios/999999                         | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                DELETE /api/admin/servicios/999999                      | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                POST /api/admin/tiposervicios                           | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PUT /api/admin/tiposervicios/999999                     | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                DELETE /api/admin/tiposervicios/999999                  | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PUT /api/admin/tiposervicios/orden                      | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PUT /api/admin/tiposervicios/999999/servicios/orden     | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/trabajadores                             | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                POST /api/admin/trabajadores                            | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PUT /api/admin/trabajadores/999999                      | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                DELETE /api/admin/trabajadores/999999                   | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/trabajadores/999999/horario              | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PUT /api/admin/trabajadores/999999/horario              | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/trabajadores/999999/dias                 | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PUT /api/admin/trabajadores/999999/dias/2030-01-14      | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                DELETE /api/admin/trabajadores/999999/dias/2030-01-14   | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                POST /api/admin/bloqueos                                | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/bloqueos/trabajador/999999               | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/bloqueos/globales                        | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                DELETE /api/admin/bloqueos/999999                       | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/clientes                                 | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                POST /api/admin/clientes                                | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/clientes/999999/ficha                    | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                PUT /api/admin/clientes/999999                          | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                DELETE /api/admin/clientes/999999                       | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 """);
     }
 }
