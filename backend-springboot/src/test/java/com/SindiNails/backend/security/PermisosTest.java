@@ -84,11 +84,6 @@ class PermisosTest {
             e(HttpMethod.POST, "/api/admin/trabajadores"),
             e(HttpMethod.PUT, "/api/admin/trabajadores/" + ID),
             e(HttpMethod.DELETE, "/api/admin/trabajadores/" + ID),
-            e(HttpMethod.GET, "/api/admin/trabajadores/" + ID + "/turnos"),
-            e(HttpMethod.POST, "/api/admin/turnos"),
-            e(HttpMethod.POST, "/api/admin/turnos/batch"),
-            e(HttpMethod.PUT, "/api/admin/turnos/" + ID),
-            e(HttpMethod.DELETE, "/api/admin/turnos/" + ID),
             e(HttpMethod.GET, "/api/admin/clientes"),
             e(HttpMethod.PUT, "/api/admin/clientes/" + ID),
             e(HttpMethod.DELETE, "/api/admin/clientes/" + ID),
@@ -157,11 +152,6 @@ class PermisosTest {
                 POST /api/admin/trabajadores                  | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 PUT /api/admin/trabajadores/999999            | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 DELETE /api/admin/trabajadores/999999         | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                GET /api/admin/trabajadores/999999/turnos     | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                POST /api/admin/turnos                        | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                POST /api/admin/turnos/batch                  | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                PUT /api/admin/turnos/999999                  | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                DELETE /api/admin/turnos/999999               | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 GET /api/admin/clientes                       | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 PUT /api/admin/clientes/999999                | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 DELETE /api/admin/clientes/999999             | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa

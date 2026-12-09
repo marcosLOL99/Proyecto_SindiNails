@@ -322,8 +322,9 @@ public class CitaService {
      * Deshace un «No vino» marcado por error: la cita vuelve a quedar confirmada, si nadie ha ocupado su hueco
      * mientras tanto (una cita «No vino» lo deja libre).
      * Bloquea a la trabajadora, como una reserva: así una reserva en ese hueco y deshacer «No vino» van de uno en
-     * uno. READ COMMITTED: la cita se lee antes de saber qué trabajadora bloquear (como al editar un turno, ver
-     * {@link TurnoService}), y el solape se comprueba después del bloqueo con lo último confirmado.
+     * uno. READ COMMITTED: la cita se lee antes de saber qué trabajadora bloquear, y con REPEATABLE READ esa primera
+     * lectura fijaría la foto de los datos y no se vería la cita que una reserva acaba de guardar mientras se
+     * esperaba; el solape se comprueba después del bloqueo con lo último confirmado.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public CitaDto deshacerNoPresentada(Long citaId) {

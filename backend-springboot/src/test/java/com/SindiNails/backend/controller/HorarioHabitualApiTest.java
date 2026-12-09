@@ -280,6 +280,23 @@ class HorarioHabitualApiTest {
     }
 
     /**
+     * Los turnos solo cambian a través del horario y de los días a mano: los endpoints antiguos (un turno suelto o la
+     * semana en lote) no marcaban el día como cambiado, y el horario habitual los habría pisado sin avisar.
+     */
+    @Test
+    void los_turnos_ya_no_se_cambian_sueltos_sin_pasar_por_el_horario() {
+        String turno = "{\"trabajadorId\":%d,\"fecha\":\"2030-02-04\",\"horaInicio\":\"10:00\",\"horaFin\":\"14:00\"}"
+                .formatted(sindi.getId());
+        assertThat(List.of(
+                comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/" + sindi.getId() + "/turnos", null),
+                comoAdmin(HttpMethod.POST, "/api/admin/turnos", turno),
+                comoAdmin(HttpMethod.POST, "/api/admin/turnos/batch", "{}"),
+                comoAdmin(HttpMethod.PUT, "/api/admin/turnos/1", turno),
+                comoAdmin(HttpMethod.DELETE, "/api/admin/turnos/1", null))
+        ).extracting(ResponseEntity::getStatusCode).containsOnly(HttpStatus.NOT_FOUND);
+    }
+
+    /**
      * Una reserva de tarde justo mientras se quita la tarde del horario: o la reserva llega antes (y el horario no
      * se cambia, 409) o después (y la reserva no cabe, 409); nunca salen bien las dos. Se repite en varias rondas.
      */

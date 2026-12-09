@@ -59,15 +59,13 @@ Fijadas por `HorarioHabitualApiTest` (reloj congelado):
 - **Citas protegidas**: ningún cambio (horario, día a mano o volver al habitual) se guarda si deja fuera una cita que ocupa su hueco y aún no ha empezado; 409 con la lista («Hay citas que quedarían fuera del horario: el 22/01 a las 18:00 y el 29/01 a las 17:00. Muévelas o cancélalas antes.») y no cambia nada.
 - **La ventana se mantiene sola**: `HorarioService.completarTurnos()` da a cada día de la ventana sin turnos y sin cambiar a mano los tramos de su horario (solo añade; se puede repetir). Lo llama `config/TareasProgramadas` al arrancar y cada noche a las 00:05 (hora del salón). Quien no tiene horario no recibe nada: sus turnos antiguos se quedan.
 - Todo cambio bloquea primero a la trabajadora (como una reserva; `completarTurnos`, a todas en orden de id): una reserva a la vez nunca deja una cita fuera (fijado en el mismo test, con 10 rondas).
-- **Pendiente:** los endpoints antiguos de turnos (`/api/admin/turnos`, `/turnos/batch`, `AdminTurnosController`) ya no los usa el panel y sus turnos no quedan marcados como cambiados a mano. Quitarlos en un paso aparte.
+- **Los turnos solo cambian así** (horario habitual, días a mano y `completarTurnos`). Los endpoints antiguos de turnos sueltos y de la semana en lote (`/api/admin/turnos`, `/turnos/batch`, `/trabajadores/{id}/turnos`) se quitaron en la Fase 9: no marcaban el día como cambiado a mano y el horario los habría pisado. Fijado en el mismo test (404).
 
-## Reglas de turnos, ausencias y bloqueos (`TurnoService`, `PeriodoNoDisponibleService`)
+## Reglas de ausencias y bloqueos (`PeriodoNoDisponibleService`)
 
-Fijadas en la Fase 3 por `TurnosAdminApiTest` y `BloqueosAdminApiTest`:
+Fijadas en la Fase 3 por `BloqueosAdminApiTest`:
 
-- **Turnos**: acaban después de empezar (400); dos turnos de la misma trabajadora el mismo día no se solapan (409; contiguos sí). Los listados salen por fecha y hora.
-- **Semana en lote** (`/turnos/batch`): días del 0 (lunes) al 6 (domingo); horarios obligatorios; un día activo necesita sus horas; el descanso lleva sus dos horas o ninguna y cae estrictamente dentro del horario (400). Sustituye solo los turnos de esa semana, y nada se borra si la petición no es válida.
-- **Citas protegidas**: editar o borrar un turno, o rehacer la semana, no puede dejar una cita sin cancelar y todavía por empezar fuera de turno; crear una ausencia no puede pisar las de su trabajadora, ni un bloqueo global las de ninguna (409 con mensaje). Las citas pasadas no cuentan.
+- **Citas protegidas**: crear una ausencia no puede pisar las citas sin cancelar y todavía por empezar de su trabajadora, ni un bloqueo global las de ninguna (409 con mensaje). Las citas pasadas no cuentan.
 - **Ausencias y bloqueos**: acaban después de empezar (400); las ausencias de una trabajadora que no existe → 404.
 - **Lo que tiene citas no se borra** (una clienta o un servicio): 409 con mensaje, también si la cita se crea justo mientras se borra; y una cita cuya clienta o servicio se acaba de borrar responde 409, no 500. Fijado en `BorradosConCitasTest`.
 - Un cuerpo ilegible (JSON mal formado, fecha mal escrita, tipo desconocido) → 400 "La petición no tiene un formato válido." (`ManejadorDeErrores`).

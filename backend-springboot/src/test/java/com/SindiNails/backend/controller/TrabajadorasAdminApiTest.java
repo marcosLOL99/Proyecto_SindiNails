@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * La administración ve cada trabajadora con sus datos (id, nombre, apellidos, activo, color y servicios) y sin sus turnos:
- * los turnos se piden aparte en /api/admin/trabajadores/{id}/turnos.
+ * su horario y sus días se piden aparte en /api/admin/trabajadores/{id}/horario y /dias.
  *
  * Servidor real (RANDOM_PORT), como el resto de tests HTTP. No son @Transactional: cada test crea sus datos.
  */
