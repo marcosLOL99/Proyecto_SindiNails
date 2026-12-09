@@ -21,6 +21,7 @@ import AdminEquipo from '../pages/admin/equipo/AdminEquipo.jsx';
 import AdminClientas from '../pages/admin/clientas/AdminClientas.jsx';
 import FichaDeClienta from '../pages/admin/clientas/FichaDeClienta.jsx';
 import AdminHorarios from '../pages/admin/horarios/AdminHorarios.jsx';
+import AdminInformes from '../pages/admin/informes/AdminInformes.jsx';
 
 export const rutas = [
   {
@@ -56,6 +57,7 @@ export const rutas = [
           { path: 'clientes/:id', element: <FichaDeClienta /> },
           { path: 'horarios', element: <AdminHorarios /> },
           { path: 'turnos', element: <Navigate to="/admin/horarios" replace /> },
+          { path: 'informes', element: <AdminInformes /> },
         ],
       },
       // Cualquier otra dirección, con la cabecera y el pie de siempre.

@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { CalendarDays, CalendarOff, Clock, Contact, Ellipsis, Globe, LogOut, ReceiptEuro, Sparkles, Sun, Users } from 'lucide-react';
+import { CalendarDays, CalendarOff, ChartColumn, Clock, Contact, Ellipsis, Globe, LogOut, ReceiptEuro, Sparkles, Sun, Users } from 'lucide-react';
 
 import { useAuth } from '@/context/useAuth';
 import {
@@ -25,6 +25,7 @@ const secciones = [
   { nombre: 'Equipo', ruta: '/admin/equipo', Icono: Contact },
   { nombre: 'Horarios', ruta: '/admin/horarios', Icono: Clock },
   { nombre: 'Ausencias', ruta: '/admin/ausencias', Icono: CalendarOff },
+  { nombre: 'Informes', ruta: '/admin/informes', Icono: ChartColumn },
 ];
 
 // El foco, en turquesa: el violeta de siempre no se ve sobre la tinta.

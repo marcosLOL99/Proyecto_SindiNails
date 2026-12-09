@@ -22,3 +22,8 @@ export function formatearImporte(importe) {
     useGrouping: "always",
   }).format(importe);
 }
+
+// Una proporción (de 0 a 1) en tanto por ciento, sin decimales: "70 %".
+export function formatearPorcentaje(proporcion) {
+  return new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 0 }).format(proporcion);
+}
