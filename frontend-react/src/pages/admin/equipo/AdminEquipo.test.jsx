@@ -8,6 +8,7 @@ import { abrirPanelAdmin, sesionDeAdministradora } from "../../../test/panelAdmi
 
 const manicura = { id: 1, nombre: "Manicura" };
 const pedicura = { id: 2, nombre: "Pedicura" };
+const cejas = { id: 3, nombre: "Cejas" }; // sin servicios
 const servicio = (id, nombre, tipoServicio, oculto = false) => ({
   id,
   nombre,
@@ -32,7 +33,7 @@ const server = setupServer(
   http.get("*/api/admin/trabajadores", () =>
     equipo === "error" ? HttpResponse.json({ message: "Fallo" }, { status: 500 }) : HttpResponse.json(equipo),
   ),
-  http.get("*/api/tiposervicios", () => HttpResponse.json([manicura, pedicura])),
+  http.get("*/api/tiposervicios", () => HttpResponse.json([manicura, pedicura, cejas])),
   http.get("*/api/admin/servicios", () => HttpResponse.json(servicios)),
   http.post("*/api/admin/trabajadores", async ({ request }) => {
     const datos = await request.json();
@@ -122,6 +123,8 @@ describe("Editar una trabajadora", () => {
     expect(within(deManicura).getByRole("checkbox", { name: "Retirar gel (oculto)" })).not.toBeChecked();
     const dePedicura = within(dialogo).getByRole("group", { name: "Pedicura" });
     expect(within(dePedicura).getByRole("checkbox", { name: "Pedicura completa" })).not.toBeChecked();
+    // Una categoría sin servicios no sale.
+    expect(within(dialogo).queryByRole("group", { name: "Cejas" })).not.toBeInTheDocument();
   });
 
   it("dice qué colores tienen ya otras trabajadoras (se pueden repetir)", async () => {

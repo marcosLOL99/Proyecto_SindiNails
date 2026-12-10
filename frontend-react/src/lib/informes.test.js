@@ -109,6 +109,10 @@ describe("variacion y su texto", () => {
     expect(textoDeVariacion(12, "mes", false)).toBe("+12 % respecto al mes anterior");
     expect(textoDeVariacion(-5, "semana", true)).toBe("−5 % respecto a la semana anterior a estas alturas");
     expect(textoDeVariacion(0, "año", false)).toBe("Igual que el año anterior");
+    expect(textoDeVariacion(3, "semana", false)).toBe("+3\u00a0% respecto a la semana anterior");
+    expect(textoDeVariacion(3, "año", false)).toBe("+3\u00a0% respecto al año anterior");
+    expect(textoDeVariacion(0, "semana", false)).toBe("Igual que la semana anterior");
+    expect(textoDeVariacion(0, "mes", true)).toBe("Igual que el mes anterior a estas alturas");
     expect(textoDeVariacion(null, "mes", false)).toBeNull();
   });
 });

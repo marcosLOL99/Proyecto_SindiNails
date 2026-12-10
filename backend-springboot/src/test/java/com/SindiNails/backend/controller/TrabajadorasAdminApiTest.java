@@ -119,4 +119,18 @@ class TrabajadorasAdminApiTest {
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(json.readTree(r.getBody())).isEqualTo(trabajadora(sindi.getId(), "Sindy", "López", false, "OLIVA", "[]"));
     }
+
+    @Test
+    void editar_o_borrar_una_trabajadora_que_no_existe_responde_404() throws Exception {
+        var editar = peticion(HttpMethod.PUT, "/api/admin/trabajadores/999999", """
+                {"nombre":"Nadie","apellidos":"Nadie","activo":true,"color":"ROSA","servicios":[]}
+                """);
+        var borrar = peticion(HttpMethod.DELETE, "/api/admin/trabajadores/999999", null);
+
+        for (var r : java.util.List.of(editar, borrar)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(json.readTree(r.getBody()).path("message").asText())
+                    .isEqualTo("Trabajador no encontrado con id: 999999");
+        }
+    }
 }

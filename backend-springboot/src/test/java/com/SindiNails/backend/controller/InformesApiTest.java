@@ -225,7 +225,7 @@ class InformesApiTest {
         assertThat(informe.path("citas").path("total").asInt()).isZero();
         assertThat(informe.path("servicios")).isEmpty();
         assertThat(informe.path("trabajadoras")).isEmpty();
-        assertThat(informe.path("clientas").path("nuevas").asInt()).isZero();
+        assertThat(informe.path("clientas")).isEqualTo(json.readTree("{\"nuevas\":0,\"habituales\":0}"));
     }
 
     @Test

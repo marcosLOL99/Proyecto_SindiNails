@@ -16,6 +16,11 @@ describe("describirPeriodo", () => {
 
   it("unas horas de un día, o de varios", () => {
     expect(describirPeriodo("2030-02-03T10:00:00", "2030-02-03T14:00:00", hoy)).toBe("3 feb, de 10:00 a 14:00");
+    // Solo una de las dos horas a las 00:00: no son días enteros.
+    expect(describirPeriodo("2030-02-03T00:00:00", "2030-02-03T14:00:00", hoy)).toBe("3 feb, de 00:00 a 14:00");
+    expect(describirPeriodo("2030-02-03T10:00:00", "2030-02-04T00:00:00", hoy)).toBe(
+      "Del 3 feb a las 10:00 al 4 feb a las 00:00",
+    );
     expect(describirPeriodo("2030-02-03T10:00:00", "2030-02-05T14:00:00", hoy)).toBe(
       "Del 3 feb a las 10:00 al 5 feb a las 14:00",
     );

@@ -426,6 +426,30 @@ describe("Ordenar", () => {
     expect(screen.getByRole("button", { name: "Bajar Pedicura" })).toHaveFocus();
   });
 
+  it("se mueve la categoría de la flecha que se pulsa, aunque no sea la primera", async () => {
+    const { usuaria } = abrirServicios();
+    await categoria("Manicura");
+    await usuaria.click(screen.getByRole("button", { name: "Ordenar" }));
+
+    await usuaria.click(screen.getByRole("button", { name: "Bajar Pedicura" }));
+
+    expect(nombresDeCategorias()).toEqual(["Manicura", "Cejas", "Pedicura"]);
+    await waitFor(() => expect(enviadas).toEqual([["PUT tiposervicios/orden", [1, 3, 2]]]));
+  });
+
+  it("mover un servicio no toca los de las otras categorías", async () => {
+    const { usuaria } = abrirServicios();
+    await categoria("Manicura");
+    await usuaria.click(screen.getByRole("button", { name: "Ordenar" }));
+
+    await usuaria.click(screen.getByRole("button", { name: "Subir Nivelación" }));
+
+    const dePedicura = within(await categoria("Pedicura")).getByRole("list", { name: "Servicios de Pedicura" });
+    expect(within(dePedicura).getAllByRole("listitem").map((s) => s.textContent)).toEqual([
+      expect.stringMatching(/^Pedicura completa/),
+    ]);
+  });
+
   it("también se mueven los servicios dentro de su categoría", async () => {
     const { usuaria } = abrirServicios();
     await categoria("Manicura");

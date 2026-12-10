@@ -218,6 +218,37 @@ class CategoriasDeServiciosApiTest {
         assertThat(idsDeServiciosDe(categoria)).containsExactly(a, b);
     }
 
+    /** Ya ordenada (el orden no sigue a los ids), uno nuevo sigue yendo el último. */
+    @Test
+    void un_servicio_nuevo_va_el_ultimo_tambien_despues_de_ordenar_la_categoria() throws Exception {
+        long categoria = nuevaCategoria("Manos");
+        long a = nuevoServicio(categoria, "Semipermanente", false);
+        long b = nuevoServicio(categoria, "Acrílicas", false);
+        long c = nuevoServicio(categoria, "Retirar", false);
+        comoAdmin(HttpMethod.PUT, "/api/admin/tiposervicios/" + categoria + "/servicios/orden",
+                json.writeValueAsString(List.of(c, a, b)));
+
+        long d = nuevoServicio(categoria, "Francesa", false);
+
+        assertThat(idsDeServiciosDe(categoria)).containsExactly(c, a, b, d);
+    }
+
+    @Test
+    void editar_un_servicio_sin_cambiarlo_de_categoria_lo_deja_en_su_sitio() throws Exception {
+        long categoria = nuevaCategoria("Manos");
+        long a = nuevoServicio(categoria, "Semipermanente", false);
+        long b = nuevoServicio(categoria, "Acrílicas", false);
+        comoAdmin(HttpMethod.PUT, "/api/admin/tiposervicios/" + categoria + "/servicios/orden",
+                json.writeValueAsString(List.of(b, a)));
+
+        var r = comoAdmin(HttpMethod.PUT, "/api/admin/servicios/" + b, """
+                {"nombre":"Acrílicas largas","precio":25,"duracionEnMinutos":45,"tipoServicioId":%d}
+                """.formatted(categoria));
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(idsDeServiciosDe(categoria)).containsExactly(b, a);
+    }
+
     @Test
     void la_administracion_ordena_los_servicios_de_una_categoria() throws Exception {
         long categoria = nuevaCategoria("Manos");
@@ -263,15 +294,18 @@ class CategoriasDeServiciosApiTest {
         long manos = nuevaCategoria("Manos");
         long pies = nuevaCategoria("Pies");
         long pedicura = nuevoServicio(pies, "Pedicura", false);
+        long durezas = nuevoServicio(pies, "Durezas", false);
+        long esmaltado = nuevoServicio(pies, "Esmaltado", false);
         long seMueve = nuevoServicio(manos, "Spa", false);
+        // Ordenada al revés: el orden de la categoría ya no sigue a los ids.
         comoAdmin(HttpMethod.PUT, "/api/admin/tiposervicios/" + pies + "/servicios/orden",
-                json.writeValueAsString(List.of(pedicura)));
+                json.writeValueAsString(List.of(esmaltado, durezas, pedicura)));
 
         comoAdmin(HttpMethod.PUT, "/api/admin/servicios/" + seMueve, """
                 {"nombre":"Spa","precio":20,"duracionEnMinutos":30,"tipoServicioId":%d}
                 """.formatted(pies));
 
-        assertThat(idsDeServiciosDe(pies)).containsExactly(pedicura, seMueve);
+        assertThat(idsDeServiciosDe(pies)).containsExactly(esmaltado, durezas, pedicura, seMueve);
     }
 
     @Test

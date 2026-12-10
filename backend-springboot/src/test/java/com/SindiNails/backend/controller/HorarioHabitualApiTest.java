@@ -303,6 +303,70 @@ class HorarioHabitualApiTest {
         }
     }
 
+    /** El año de los días que se leen va del 1 al 9998, en las dos fechas. */
+    @Test
+    void los_dias_se_leen_del_anio_1_al_9998() throws Exception {
+        String url = "/api/admin/trabajadores/" + sindi.getId() + "/dias?desde=%s&hasta=%s";
+
+        var ultimoAnio = comoAdmin(HttpMethod.GET, url.formatted("9998-12-30", "9998-12-31"), null);
+        var primerAnio = comoAdmin(HttpMethod.GET, url.formatted("0001-01-01", "0001-01-02"), null);
+        var acabaEn9999 = comoAdmin(HttpMethod.GET, url.formatted("9998-12-31", "9999-01-01"), null);
+        var empiezaEnElAnio0 = comoAdmin(HttpMethod.GET, url.formatted("0000-12-31", "0001-01-01"), null);
+
+        assertThat(ultimoAnio.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(primerAnio.getStatusCode()).isEqualTo(HttpStatus.OK);
+        for (var r : List.of(acabaEn9999, empiezaEnElAnio0)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(mensaje(r)).isEqualTo("El año debe estar entre 1 y 9998.");
+        }
+    }
+
+    @Test
+    void el_horario_y_los_dias_de_una_trabajadora_que_no_existe_responden_404() throws Exception {
+        var horario = comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/999999/horario", null);
+        var dias = comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/999999/dias?desde=2030-01-15&hasta=2030-01-16", null);
+
+        for (var r : List.of(horario, dias)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(mensaje(r)).isEqualTo("Trabajador no encontrado con id: 999999");
+        }
+    }
+
+    @Test
+    void guardar_el_horario_cambiar_un_dia_y_volver_al_habitual_responden_con_lo_que_queda() throws Exception {
+        String url = "/api/admin/trabajadores/%d/dias/2030-01-22".formatted(sindi.getId());
+
+        var guardado = guardarHorario(horario("TUESDAY 16:00 20:00", "TUESDAY 10:00 14:00"));
+        var cambiado = comoAdmin(HttpMethod.PUT, url, dia("16:00 18:00", "09:00 12:00"));
+        var vuelto = comoAdmin(HttpMethod.DELETE, url, null);
+
+        assertThat(json.readTree(guardado.getBody())).isEqualTo(json.readTree("""
+                {"tramos":[{"dia":"TUESDAY","horaInicio":"10:00:00","horaFin":"14:00:00"},
+                           {"dia":"TUESDAY","horaInicio":"16:00:00","horaFin":"20:00:00"}]}"""));
+        assertThat(json.readTree(cambiado.getBody())).isEqualTo(json.readTree("""
+                {"fecha":"2030-01-22","cambiado":true,
+                 "tramos":[{"horaInicio":"09:00:00","horaFin":"12:00:00"},{"horaInicio":"16:00:00","horaFin":"18:00:00"}]}"""));
+        assertThat(json.readTree(vuelto.getBody())).isEqualTo(json.readTree("""
+                {"fecha":"2030-01-22","cambiado":false,
+                 "tramos":[{"horaInicio":"10:00:00","horaFin":"14:00:00"},{"horaInicio":"16:00:00","horaFin":"20:00:00"}]}"""));
+    }
+
+    /** Una cita que el horario nuevo sigue cubriendo (aunque sea justo, de principio a fin) no impide cambiarlo. */
+    @Test
+    void una_cita_que_sigue_dentro_del_horario_no_impide_cambiarlo() throws Exception {
+        guardarHorario(HORARIO_PARTIDO);
+        var servicio = datos.servicio("Manicura", 60);
+        datos.cita(datos.clienta("Laura"), sindi, servicio, LocalDateTime.of(2030, 1, 22, 11, 0), EstadoCita.CONFIRMADA);
+
+        var horarioNuevo = guardarHorario(horario("TUESDAY 11:00 12:00"));
+        var diaAMano = comoAdmin(HttpMethod.PUT, "/api/admin/trabajadores/%d/dias/2030-01-22".formatted(sindi.getId()),
+                dia("10:30 12:00"));
+
+        assertThat(horarioNuevo.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(diaAMano.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(turnosDe(LocalDate.of(2030, 1, 22))).isEqualTo("10:30-12:00 (a mano)");
+    }
+
     /** Lo pasado no se reescribe: sus turnos cuentan en los informes (la ocupación). */
     @Test
     void los_dias_pasados_no_se_cambian_ni_vuelven_al_habitual() throws Exception {

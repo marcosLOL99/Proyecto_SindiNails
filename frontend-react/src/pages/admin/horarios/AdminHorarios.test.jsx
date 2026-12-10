@@ -22,6 +22,7 @@ let cambiados; // "id|fecha" → tramos
 let enviadas;
 let retenerHorarioDe; // id cuyo horario no responde hasta que se resuelva
 let fallaElHorario;
+let fallanLosDias;
 let soltar;
 let retenerVolver; // si es true, «Volver al habitual» no responde hasta que se resuelva soltarVolver
 let soltarVolver;
@@ -61,6 +62,7 @@ const server = setupServer(
     return HttpResponse.json(horarios[params.id]);
   }),
   http.get("*/api/admin/trabajadores/:id/dias", ({ request, params }) => {
+    if (fallanLosDias) return HttpResponse.json({ message: "Fallo" }, { status: 500 });
     const url = new URL(request.url);
     enviadas.push([`GET dias ${params.id}`, `${url.searchParams.get("desde")}/${url.searchParams.get("hasta")}`]);
     const dias = [];
@@ -96,6 +98,7 @@ beforeEach(() => {
   retenerHorarioDe = null;
   retenerVolver = false;
   fallaElHorario = false;
+  fallanLosDias = false;
   equipo = [
     { id: 1, nombre: "Sindi", apellidos: "García", activo: true, color: "ROSA", servicios: [] },
     { id: 2, nombre: "Ana", apellidos: "López", activo: true, color: "SALVIA", servicios: [] },
@@ -382,10 +385,26 @@ describe("Panel: horarios", () => {
     expect((await horarioHabitual())[0]).toBe("LunesLibre");
   });
 
-  it("si no se puede cargar el equipo, lo dice", async () => {
+  it("si no se pueden cargar sus días, lo dice y deja reintentarlo", async () => {
+    fallanLosDias = true;
+    const { usuaria } = abrirHorarios();
+
+    expect(await screen.findByText("No se pudieron cargar sus días.")).toBeInTheDocument();
+    fallanLosDias = false;
+    await usuaria.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect((await dias())[3]).toMatch(/Jueves 17 de enero.*12:00–15:00.*Cambiado/);
+    expect(screen.queryByText("No se pudieron cargar sus días.")).not.toBeInTheDocument();
+  });
+
+  it("si no se puede cargar el equipo, lo dice y deja reintentarlo", async () => {
+    const activas = equipo;
     equipo = "error";
-    abrirHorarios();
+    const { usuaria } = abrirHorarios();
 
     expect(await screen.findByText("No se pudo cargar el equipo.")).toBeInTheDocument();
+    equipo = activas;
+    await usuaria.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByRole("radio", { name: "Sindi García" })).toBeChecked();
+    expect(screen.queryByText("No se pudo cargar el equipo.")).not.toBeInTheDocument();
   });
 });
