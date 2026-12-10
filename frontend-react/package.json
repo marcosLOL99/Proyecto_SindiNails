@@ -11,7 +11,8 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:mutation": "stryker run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "capturas": "playwright test --config playwright.capturas.config.js"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.0",
