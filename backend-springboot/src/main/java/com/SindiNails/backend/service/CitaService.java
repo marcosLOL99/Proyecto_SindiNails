@@ -15,6 +15,7 @@ import com.SindiNails.backend.repository.RepositorioTurno;
 import org.springframework.dao.DataIntegrityViolationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -22,13 +23,10 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 @Service
 @RequiredArgsConstructor
@@ -44,9 +42,20 @@ public class CitaService {
 
     private static final int DIAS_DE_LA_REJILLA = 42;
 
+    /**
+     * Reserva de una clienta: como la del salón, pero no con un servicio oculto ni con una trabajadora que no lo
+     * hace (Fase 9). Si el servicio no existe, sigue siendo 404.
+     */
     @Transactional
     public CitaDto createCita(CreateCitaDto createCitaDto, Usuario cliente) {
         Trabajador trabajador = bloquearTrabajadora(createCitaDto.getIdTrabajador());
+        var servicio = repositorioServicios.findById(createCitaDto.getIdServicio());
+        if (servicio.map(ServicioLocal::isOculto).orElse(false)) {
+            throw new ReglaDeNegocioException("Este servicio no se puede reservar.");
+        }
+        if (servicio.isPresent() && !repositorioTrabajador.existsByIdAndServicios_Id(trabajador.getId(), servicio.get().getId())) {
+            throw new ReglaDeNegocioException("Esta trabajadora no hace este servicio.");
+        }
         return crearCita(createCitaDto, cliente, trabajador);
     }
 
@@ -166,7 +175,7 @@ public class CitaService {
         LocalDate fecha = inicio.toLocalDate();
         LocalDateTime finDelDia = fecha.plusDays(1).atStartOfDay();
         LocalDateTime hasta = fin.isAfter(finDelDia) ? fin : finDelDia;
-        List<Cita> citas = citasSinCancelar(trabajador.getId(), fecha.atStartOfDay(), hasta).stream()
+        List<Cita> citas = citasQueOcupan(trabajador.getId(), fecha.atStartOfDay(), hasta).stream()
                 .filter(cita -> !cita.getId().equals(citaQueSeMueve))
                 .toList();
         return new AgendaDelDia(fecha, trabajador.isActivo(),
@@ -174,7 +183,8 @@ public class CitaService {
                 citas, bloqueos(trabajador.getId(), fecha.atStartOfDay(), hasta), LocalDateTime.now(clock));
     }
 
-    private List<Cita> citasSinCancelar(Long trabajadorId, LocalDateTime desde, LocalDateTime hasta) {
+    /** Las citas de la trabajadora que ocupan su hueco en ese periodo: ni las canceladas ni las «No vino». */
+    private List<Cita> citasQueOcupan(Long trabajadorId, LocalDateTime desde, LocalDateTime hasta) {
         return repositorioCita.findCitasSolapadas(trabajadorId, desde, hasta);
     }
 
@@ -305,12 +315,24 @@ public class CitaService {
         return CitaDto.de(repositorioCita.save(cita));
     }
 
-    /** Deshace un «No vino» marcado por error: la cita vuelve a quedar confirmada. */
-    @Transactional
+    /**
+     * Deshace un «No vino» marcado por error: la cita vuelve a quedar confirmada, si nadie ha ocupado su hueco
+     * mientras tanto (una cita «No vino» lo deja libre).
+     * Bloquea a la trabajadora, como una reserva: así una reserva en ese hueco y deshacer «No vino» van de uno en
+     * uno. READ COMMITTED: la cita se lee antes de saber qué trabajadora bloquear, y con REPEATABLE READ esa primera
+     * lectura fijaría la foto de los datos y no se vería la cita que una reserva acaba de guardar mientras se
+     * esperaba; el solape se comprueba después del bloqueo con lo último confirmado.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CitaDto deshacerNoPresentada(Long citaId) {
         Cita cita = buscarCita(citaId);
         if (cita.getEstado() != EstadoCita.NO_PRESENTADA) {
             throw new ReglaDeNegocioException("No está marcado que la clienta no vino.");
+        }
+        Trabajador trabajadora = bloquearTrabajadora(cita.getTrabajador().getId());
+        if (agendaDe(trabajadora, cita.getFechaHoraInicio(), cita.getFechaHoraFin(), citaId)
+                .solapaConUnaCita(cita.getFechaHoraInicio(), cita.getFechaHoraFin())) {
+            throw new ReglaDeNegocioException("No se puede deshacer: otra cita ocupa ya ese horario.");
         }
         cita.setEstado(EstadoCita.CONFIRMADA);
         return CitaDto.de(repositorioCita.save(cita));
@@ -355,7 +377,7 @@ public class CitaService {
         LocalDateTime finDelDia = fecha.plusDays(1).atStartOfDay();
         AgendaDelDia agenda = new AgendaDelDia(fecha, trabajador.isActivo(),
                 turnoRepository.findByTrabajadorIdAndFechaOrderByHoraInicioAsc(trabajadorId, fecha),
-                citasSinCancelar(trabajadorId, inicioDelDia, finDelDia).stream()
+                citasQueOcupan(trabajadorId, inicioDelDia, finDelDia).stream()
                         .filter(cita -> !cita.getId().equals(citaQueSeMueve))
                         .toList(),
                 bloqueos(trabajadorId, inicioDelDia, finDelDia), LocalDateTime.now(clock));
@@ -395,7 +417,7 @@ public class CitaService {
                         finDeLaRejilla.minusDays(1))
                 .stream()
                 .collect(Collectors.groupingBy(Turno::getFecha));
-        List<Cita> citas = citasSinCancelar(trabajadorId, desde, hasta);
+        List<Cita> citas = citasQueOcupan(trabajadorId, desde, hasta);
         List<PeriodoNoDisponible> bloqueos = bloqueos(trabajadorId, desde, hasta);
         LocalDateTime ahora = LocalDateTime.now(clock);
 
@@ -408,31 +430,4 @@ public class CitaService {
         }
         return diasNoDisponibles;
     }
-
-    public List<CitasPorDiaDto> getCitasUltimaSemana() {
-        LocalDate hoy = LocalDate.now(clock);
-        LocalDateTime fechaInicio = hoy.minusDays(6).atStartOfDay();
-
-        List<Map<String, Object>> resultadosDb = repositorioCita.countCitasFromDate(fechaInicio);
-
-        Map<LocalDate, Long> conteoPorFecha = resultadosDb.stream()
-                .collect(Collectors.toMap(
-                        r -> ((java.sql.Date) r.get("fecha")).toLocalDate(),
-                        r -> (Long) r.get("cantidad")));
-
-        return IntStream.range(0, 7)
-                .mapToObj(i -> hoy.minusDays(i))
-                .map(fecha -> {
-                    String diaSemana = fecha.getDayOfWeek().getDisplayName(TextStyle.SHORT, new Locale("es", "ES"));
-                    long cantidad = conteoPorFecha.getOrDefault(fecha, 0L);
-                    return new CitasPorDiaDto(diaSemana, cantidad);
-                })
-                .collect(Collectors.collectingAndThen(
-                        Collectors.toList(),
-                        list -> {
-                            java.util.Collections.reverse(list);
-                            return list;
-                        }));
-    }
-
 }

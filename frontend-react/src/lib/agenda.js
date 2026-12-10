@@ -35,7 +35,7 @@ export function bloquesDelDia(periodos, dia) {
 }
 
 // Lo libre de los turnos de una trabajadora en un día: sin sus citas, sus ausencias ni los cierres del salón,
-// y nunca antes de ahora (hoy empieza en el siguiente cuarto de hora).
+// y nunca antes de ahora (hoy empieza en el siguiente cuarto de hora). Una cita «No vino» deja libre su hueco.
 // A una trabajadora inactiva no se le puede dar cita: no tiene huecos.
 export function tramosLibres({ trabajadoras, turnos, ausencias, cierres, citas }, trabajadoraId, dia, ahora) {
   const hoy = format(ahora, "yyyy-MM-dd");
@@ -47,7 +47,7 @@ export function tramosLibres({ trabajadoras, turnos, ausencias, cierres, citas }
   const ocupados = [
     ...bloquesDelDia(ausencias.filter((a) => a.trabajadorId === trabajadoraId), dia),
     ...bloquesDelDia(cierres, dia),
-    ...bloquesDelDia(citas.filter((c) => c.trabajador.id === trabajadoraId), dia),
+    ...bloquesDelDia(citas.filter((c) => c.trabajador.id === trabajadoraId && c.estado !== "NO_PRESENTADA"), dia),
   ];
 
   let libres = turnos

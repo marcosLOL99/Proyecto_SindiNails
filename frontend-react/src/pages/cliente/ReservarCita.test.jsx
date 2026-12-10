@@ -18,13 +18,17 @@ const sindi = { id: 3, nombre: "Sindi", apellidos: "García" };
 const marta = { id: 4, nombre: "Marta", apellidos: "López" };
 
 let citaEnviada;
+let consultasDeTrabajadoras;
 let consultasDeDias;
 let consultasDeHuecos;
 
 const server = setupServer(
   http.get("*/api/users/me", () => HttpResponse.json(clienta)),
   http.get("*/api/servicios/:id", () => HttpResponse.json(semipermanente)),
-  http.get("*/api/trabajadores", () => HttpResponse.json([sindi, marta])),
+  http.get("*/api/trabajadores", ({ request }) => {
+    consultasDeTrabajadoras.push(Object.fromEntries(new URL(request.url).searchParams));
+    return HttpResponse.json([sindi, marta]);
+  }),
   http.get("*/api/citas/dias-no-disponibles", ({ request }) => {
     consultasDeDias.push(Object.fromEntries(new URL(request.url).searchParams));
     return HttpResponse.json(["2030-01-16"]);
@@ -46,6 +50,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2030-01-14T10:00:00"));
   consultasDeDias = [];
   consultasDeHuecos = [];
+  consultasDeTrabajadoras = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
   iniciarSesionComo("USER");
 });
@@ -308,7 +313,35 @@ describe("ReservarCita", () => {
     expect(screen.queryByRole("button", { name: "10:15" })).not.toBeInTheDocument();
   });
 
-  describe("días no disponibles al cambiar de trabajadora", () => {
+  describe("quién hace el servicio", () => {
+  it("solo ofrece a las profesionales que hacen el servicio", async () => {
+    renderizarApp("/reservar/10");
+
+    expect(await screen.findByRole("button", { name: "Sindi" })).toBeInTheDocument();
+    expect(consultasDeTrabajadoras).not.toHaveLength(0);
+    expect(consultasDeTrabajadoras.every((c) => c.servicioId === "10")).toBe(true);
+  });
+
+  it("si solo lo hace una, ya sale elegida y se puede pasar directa al día", async () => {
+    server.use(http.get("*/api/trabajadores", () => HttpResponse.json([marta])));
+    renderizarApp("/reservar/10");
+
+    expect(await screen.findByRole("button", { name: "Marta" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("button", { name: "martes, 15 de enero de 2030" })).toBeInTheDocument();
+    await waitFor(() => expect(consultasDeDias).not.toHaveLength(0));
+    expect(consultasDeDias.every((c) => c.trabajadorId === "4")).toBe(true);
+  });
+
+  it("si ahora no lo hace nadie, lo dice y da el teléfono del salón", async () => {
+    server.use(http.get("*/api/trabajadores", () => HttpResponse.json([])));
+    renderizarApp("/reservar/10");
+
+    const aviso = await screen.findByText(/Ahora mismo este servicio no se puede reservar por la web: llámanos al/);
+    expect(within(aviso).getByRole("link", { name: "674 13 22 33" })).toHaveAttribute("href", "tel:+34674132233");
+    expect(screen.queryByRole("button", { name: "Reservar" })).not.toBeInTheDocument();
+  });
+});
+describe("días no disponibles al cambiar de trabajadora", () => {
     const diasDe = (porTrabajadora) =>
       http.get("*/api/citas/dias-no-disponibles", ({ request }) =>
         porTrabajadora(new URL(request.url).searchParams.get("trabajadorId")),

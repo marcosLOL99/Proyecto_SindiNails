@@ -9,13 +9,15 @@ import { abrirPanelAdmin, elegirOpcion, sesionDeAdministradora } from "../../../
 // Lunes 14 de enero de 2030, a las 9:30.
 const AHORA = new Date("2030-01-14T09:30:00");
 
-const sindi = { id: 3, nombre: "Sindi", apellidos: "García", activo: true };
-const marta = { id: 4, nombre: "Marta", apellidos: "López", activo: true };
+// Sindi no hace la pedicura (11); Marta, todo.
+const sindi = { id: 3, nombre: "Sindi", apellidos: "García", activo: true, color: "ROSA", servicios: [10, 12] };
+const marta = { id: 4, nombre: "Marta", apellidos: "López", activo: true, color: "SALVIA", servicios: [10, 11, 12] };
 const laura = { id: 1, nombre: "Laura", apellidos: "Pérez", email: "laura@example.com", telefono: "600111222" };
 const ana = { id: 2, nombre: "Ana", apellidos: "Ruiz", email: null, telefono: "600222333" };
 const manos = { id: 1, nombre: "Manos" };
 const semipermanente = { id: 10, nombre: "Semipermanente", precio: 20, duracionEnMinutos: 45, tipoServicio: manos };
 const pedicura = { id: 11, nombre: "Pedicura completa", precio: 30, duracionEnMinutos: 60, tipoServicio: { id: 2, nombre: "Pies" } };
+const retirarGel = { id: 12, nombre: "Retirar gel", precio: 5, duracionEnMinutos: 15, tipoServicio: manos, oculto: true };
 
 const cita = (id, inicio, fin, cliente, servicio, trabajador, estado = "CONFIRMADA") => ({
   id,
@@ -54,7 +56,8 @@ const server = setupServer(
     });
   }),
   http.get("*/api/admin/clientes", () => HttpResponse.json([laura, ana])),
-  http.get("*/api/servicios", () => HttpResponse.json([semipermanente, pedicura])),
+  // El panel ve también los servicios ocultos a las clientas.
+  http.get("*/api/admin/servicios", () => HttpResponse.json([semipermanente, pedicura, retirarGel])),
   http.get("*/api/citas/disponibilidad", () => HttpResponse.json(["10:45", "11:00", "11:15"])),
   // Para mover: sin contar la propia cita, así que sale su hora (las 10:00).
   http.get("*/api/admin/citas/:id/horas-libres", ({ params }) =>
@@ -192,7 +195,7 @@ describe("Vista de día", () => {
       http.get("*/api/admin/agenda", async ({ request }) => {
         if (new URL(request.url).searchParams.get("desde") === "2030-01-14") {
           await retenida;
-          const eva = { id: 9, nombre: "Eva", apellidos: "Gil", activo: true };
+          const eva = { id: 9, nombre: "Eva", apellidos: "Gil", activo: true, color: "AGUA", servicios: [] };
           return HttpResponse.json({ trabajadoras: [eva], turnos: [], ausencias: [], cierres: [], citas: [] });
         }
       }),
@@ -246,7 +249,7 @@ describe("Vista de día", () => {
 
 describe("Vista de semana", () => {
   it("elige por defecto a la primera trabajadora activa", async () => {
-    const eva = { id: 5, nombre: "Eva", apellidos: "Mora", activo: false };
+    const eva = { id: 5, nombre: "Eva", apellidos: "Mora", activo: false, color: "AGUA", servicios: [] };
     server.use(
       http.get("*/api/admin/agenda", () =>
         HttpResponse.json({ trabajadoras: [eva, sindi, marta], turnos: [], ausencias: [], cierres: [], citas: [] }),
@@ -335,6 +338,29 @@ describe("Crear una cita", () => {
     return screen.findByRole("dialog", { name: "Nueva cita" });
   };
 
+  it("el salón puede dar cita con un servicio oculto a las clientas, que sale marcado", async () => {
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+
+    await usuaria.click(within(dialogo).getByLabelText("Servicio"));
+
+    expect(await screen.findByRole("option", { name: "Retirar gel (oculto), 15 min, 5 €" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Semipermanente, 45 min, 20 €" })).toBeInTheDocument();
+  });
+
+  it("al elegir el servicio, quien no lo hace sale al final y marcado (el salón puede darle la cita)", async () => {
+    const { usuaria } = abrirAgenda();
+    const dialogo = await abrirHuecoDeSindi(usuaria);
+
+    await elegirOpcion(usuaria, within(dialogo).getByLabelText("Servicio"), "Pedicura completa, 60 min, 30 €");
+    await usuaria.click(within(dialogo).getByLabelText("Trabajadora"));
+
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual([
+      "Marta López",
+      "Sindi García (no lo hace)",
+    ]);
+  });
+
   it("encuentra a la clienta por su teléfono aunque se escriba con espacios", async () => {
     const { usuaria } = abrirAgenda();
     const dialogo = await abrirHuecoDeSindi(usuaria);
@@ -390,7 +416,7 @@ describe("Crear una cita", () => {
   });
 
   it("si no cargan los servicios, lo dice", async () => {
-    server.use(http.get("*/api/servicios", () => HttpResponse.json({ message: "Fallo" }, { status: 500 })));
+    server.use(http.get("*/api/admin/servicios", () => HttpResponse.json({ message: "Fallo" }, { status: 500 })));
     const { usuaria } = abrirAgenda();
     const dialogo = await abrirHuecoDeSindi(usuaria);
 
@@ -748,6 +774,34 @@ describe("«No vino»", () => {
 
     expect(await screen.findByText("«No vino» deshecho.")).toBeInTheDocument();
     expect(enviadas).toEqual([["DELETE citas/3/no-presentada"]]);
+  });
+
+  it("deja libre su hueco para otra clienta", async () => {
+    vi.setSystemTime(new Date("2030-01-14T10:15:00"));
+    todo.citas[0].estado = "NO_PRESENTADA";
+    abrirAgenda();
+
+    expect(
+      await within(await columnaDe("Sindi")).findByRole("button", { name: "Hueco libre de 10:15 a 14:00 con Sindi" }),
+    ).toBeInTheDocument();
+  });
+
+  it("si otra cita ya ocupa su hueco, no se deshace y se dice por qué", async () => {
+    todo.citas.push(cita(3, "2030-01-14T08:00:00", "2030-01-14T08:45:00", ana, semipermanente, marta, "NO_PRESENTADA"));
+    server.use(
+      http.delete("*/api/admin/citas/:id/no-presentada", () =>
+        HttpResponse.json({ message: "No se puede deshacer: otra cita ocupa ya ese horario." }, { status: 409 }),
+      ),
+    );
+    const { usuaria } = abrirAgenda();
+    await usuaria.click(within(await columnaDe("Marta")).getByRole("button", { name: /^08:00 a 08:45, Ana Ruiz/ }));
+    const detalle = await screen.findByRole("dialog", { name: "Ana Ruiz" });
+
+    await usuaria.click(within(detalle).getByRole("button", { name: "Deshacer «No vino»" }));
+
+    expect(await within(detalle).findByRole("alert")).toHaveTextContent(
+      "No se puede deshacer: otra cita ocupa ya ese horario.",
+    );
   });
 });
 

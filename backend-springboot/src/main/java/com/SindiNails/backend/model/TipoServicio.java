@@ -18,4 +18,6 @@ public class TipoServicio {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String nombre;
+    /** Posición en el catálogo (de menor a mayor; a igualdad, por id). */
+    private int orden;
 }

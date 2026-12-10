@@ -64,6 +64,11 @@ describe("tokens de color", () => {
     ["destello", "foreground"], // foco de los enlaces del pie
     ["destello", "panel"], // foco y sección elegida en el menú del panel
     ["destello", "panel-accent"],
+    // El color de cada trabajadora (Fase 9): el punto junto a su nombre y el borde de sus citas (sobre lila).
+    ...["rosa", "coral", "mostaza", "oliva", "salvia", "agua", "lavanda", "ciruela"].flatMap((color) => [
+      [`trabajadora-${color}`, "background"],
+      [`trabajadora-${color}`, "secondary"],
+    ]),
   ])("el elemento gráfico %s sobre %s tiene un contraste de al menos 3:1", (grafico, fondo) => {
     expect(contraste(grafico, fondo)).toBeGreaterThanOrEqual(3);
   });

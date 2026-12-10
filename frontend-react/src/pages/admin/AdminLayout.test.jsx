@@ -68,8 +68,10 @@ describe("Panel: menú", () => {
       Caja: "/admin/caja",
       Clientas: "/admin/clientes",
       Servicios: "/admin/servicios",
-      Equipo: "/admin/trabajadores",
-      "Turnos y ausencias": "/admin/turnos",
+      Equipo: "/admin/equipo",
+      Horarios: "/admin/horarios",
+      Ausencias: "/admin/ausencias",
+      Informes: "/admin/informes",
     };
     for (const [nombre, ruta] of Object.entries(destinos)) {
       expect(within(menu).getByRole("link", { name: nombre })).toHaveAttribute("href", ruta);
@@ -120,12 +122,12 @@ describe("Panel: menú", () => {
     await usuaria.click(screen.getByRole("button", { name: "Más" }));
 
     const menu = await screen.findByRole("menu");
-    for (const nombre of ["Servicios", "Equipo", "Turnos y ausencias", "Ver la web", "Cerrar sesión"]) {
+    for (const nombre of ["Servicios", "Equipo", "Horarios", "Ausencias", "Informes", "Ver la web", "Cerrar sesión"]) {
       expect(within(menu).getByRole("menuitem", { name: nombre })).toBeInTheDocument();
     }
 
     await usuaria.click(within(menu).getByRole("menuitem", { name: "Equipo" }));
-    expect(router.state.location.pathname).toBe("/admin/trabajadores");
+    expect(router.state.location.pathname).toBe("/admin/equipo");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 });

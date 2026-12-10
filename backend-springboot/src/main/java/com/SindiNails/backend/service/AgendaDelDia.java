@@ -16,7 +16,7 @@ import java.util.Optional;
  * huecos que se ofrecen a las clientas como para las reservas y cambios que se aceptan, así que lo que se
  * ofrece y lo que se acepta no pueden separarse.
  *
- * No consulta la base de datos: recibe ya cargados los turnos de ese día, las citas sin cancelar y las ausencias
+ * No consulta la base de datos: recibe ya cargados los turnos de ese día, las citas que ocupan su hueco y las ausencias
  * y bloqueos globales que pueden pisar el hueco (ver {@link CitaService}).
  */
 final class AgendaDelDia {
@@ -35,7 +35,7 @@ final class AgendaDelDia {
 
     /**
      * @param turnos   los turnos de la trabajadora ese día, ordenados por hora
-     * @param citas    sus citas sin cancelar que pueden solaparse (sin la cita que se está moviendo)
+     * @param citas    sus citas que ocupan su hueco (ni canceladas ni «No vino») y pueden solaparse (sin la cita que se está moviendo)
      * @param bloqueos sus ausencias y los bloqueos globales que pueden pisar el hueco
      */
     AgendaDelDia(LocalDate fecha, boolean trabajadoraActiva, List<Turno> turnos, List<Cita> citas,

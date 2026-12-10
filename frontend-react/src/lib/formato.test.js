@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatearImporte, formatearPrecio } from "./formato";
+import { formatearImporte, formatearPorcentaje, formatearPrecio } from "./formato";
 
 // El espacio entre la cifra y el euro es de no separación (U+00A0): "20 €" no se parte en dos líneas.
 describe("formatearPrecio", () => {
@@ -23,5 +23,14 @@ describe("formatearImporte", () => {
 
   it("separa los miles", () => {
     expect(formatearImporte(1234.5)).toBe("1.234,50 €");
+  });
+});
+
+// Una proporción (de 0 a 1) en tanto por ciento, sin decimales: "70 %".
+describe("formatearPorcentaje", () => {
+  it("redondea al entero y separa el signo con un espacio de no separación", () => {
+    expect(formatearPorcentaje(0.7)).toBe("70 %");
+    expect(formatearPorcentaje(0.666)).toBe("67 %");
+    expect(formatearPorcentaje(0)).toBe("0 %");
   });
 });

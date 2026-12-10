@@ -12,14 +12,16 @@ import AdminRoute from '../context/AdminRoute.jsx';
 import Dashboard from '../pages/cliente/Dashboard.jsx';
 import ReservarCita from '../pages/cliente/ReservarCita.jsx';
 import AdminLayout from '../pages/admin/AdminLayout.jsx';
-import AdminDashboard from '../pages/admin/AdminDashboard.jsx';
+import AdminResumen from '../pages/admin/resumen/AdminResumen.jsx';
 import AdminAgenda from '../pages/admin/agenda/AdminAgenda.jsx';
 import AdminCaja from '../pages/admin/caja/AdminCaja.jsx';
-import AdminGestionServicios from '../pages/admin/AdminGestionServicios.jsx';
-import AdminGestionTrabajadores from '../pages/admin/AdminGestionTrabajadores.jsx';
+import AdminServicios from '../pages/admin/servicios/AdminServicios.jsx';
+import AdminAusencias from '../pages/admin/ausencias/AdminAusencias.jsx';
+import AdminEquipo from '../pages/admin/equipo/AdminEquipo.jsx';
 import AdminClientas from '../pages/admin/clientas/AdminClientas.jsx';
 import FichaDeClienta from '../pages/admin/clientas/FichaDeClienta.jsx';
-import AdminGestionTurnos from '../pages/admin/AdminGestionTurnos.jsx';
+import AdminHorarios from '../pages/admin/horarios/AdminHorarios.jsx';
+import AdminInformes from '../pages/admin/informes/AdminInformes.jsx';
 
 export const rutas = [
   {
@@ -42,16 +44,20 @@ export const rutas = [
         path: 'admin',
         element: <AdminRoute><AdminLayout /></AdminRoute>,
         children: [
-          { index: true, element: <AdminDashboard /> },
+          { index: true, element: <AdminResumen /> },
           { path: 'agenda', element: <AdminAgenda /> },
           { path: 'caja', element: <AdminCaja /> },
           // La antigua página de citas (hasta la Fase 8).
           { path: 'citas', element: <Navigate to="/admin/agenda" replace /> },
-          { path: 'servicios', element: <AdminGestionServicios /> },
-          { path: 'trabajadores', element: <AdminGestionTrabajadores /> },
+          { path: 'servicios', element: <AdminServicios /> },
+          { path: 'equipo', element: <AdminEquipo /> },
+          { path: 'trabajadores', element: <Navigate to="/admin/equipo" replace /> },
+          { path: 'ausencias', element: <AdminAusencias /> },
           { path: 'clientes', element: <AdminClientas /> },
           { path: 'clientes/:id', element: <FichaDeClienta /> },
-          { path: 'turnos', element: <AdminGestionTurnos /> },
+          { path: 'horarios', element: <AdminHorarios /> },
+          { path: 'turnos', element: <Navigate to="/admin/horarios" replace /> },
+          { path: 'informes', element: <AdminInformes /> },
         ],
       },
       // Cualquier otra dirección, con la cabecera y el pie de siempre.

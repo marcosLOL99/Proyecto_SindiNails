@@ -29,4 +29,10 @@ public interface RepositorioTrabajador extends JpaRepository<Trabajador, Long> {
     List<Trabajador> findAllBloqueando();
 
     List<Trabajador> findAllByActivoTrue();
+
+    /** Las activas que hacen ese servicio (las que salen para reservarlo). */
+    List<Trabajador> findAllByActivoTrueAndServicios_Id(Long servicioId);
+
+    /** Si la trabajadora hace ese servicio. */
+    boolean existsByIdAndServicios_Id(Long id, Long servicioId);
 }

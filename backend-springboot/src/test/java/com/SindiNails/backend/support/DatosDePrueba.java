@@ -3,6 +3,7 @@ package com.SindiNails.backend.support;
 import com.SindiNails.backend.model.*;
 import com.SindiNails.backend.repository.*;
 import org.springframework.boot.test.context.TestComponent;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,10 +24,13 @@ public class DatosDePrueba {
     private final RepositorioTurno turnos;
     private final RepositorioPeriodoNoDisponible periodos;
     private final RepositorioCita citas;
+    private final JdbcTemplate jdbc;
 
     public DatosDePrueba(RepositorioTipoServicio tipos, RepositorioServicios servicios,
                          RepositorioTrabajador trabajadores, RepositorioUsuario usuarios,
-                         RepositorioTurno turnos, RepositorioPeriodoNoDisponible periodos, RepositorioCita citas) {
+                         RepositorioTurno turnos, RepositorioPeriodoNoDisponible periodos, RepositorioCita citas,
+                         JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.tipos = tipos;
         this.servicios = servicios;
         this.trabajadores = trabajadores;
@@ -46,15 +50,30 @@ public class DatosDePrueba {
         s.setPrecio(20.0);
         s.setDuracionEnMinutos(minutos);
         s.setTipoServicio(tipo);
-        return servicios.save(s);
+        ServicioLocal guardado = servicios.save(s);
+        // Como en la app, lo nuevo es para todas: lo hacen todas las trabajadoras (también las inactivas, por sencillez).
+        jdbc.update("INSERT INTO trabajador_servicio (trabajador_id, servicio_id) SELECT id, ? FROM trabajadores", guardado.getId());
+        return guardado;
     }
 
+    /** Que la trabajadora no haga ese servicio (por defecto lo hacen todas). */
+    public void noHace(Trabajador t, ServicioLocal s) {
+        jdbc.update("DELETE FROM trabajador_servicio WHERE trabajador_id = ? AND servicio_id = ?", t.getId(), s.getId());
+    }
+
+    /** Una trabajadora nueva hace todos los servicios que ya existen. */
     public Trabajador trabajadora(String nombre) {
-        return trabajadores.save(Trabajador.builder().nombre(nombre).apellidos("García").build());
+        return conTodosLosServicios(trabajadores.save(Trabajador.builder().nombre(nombre).apellidos("García").build()));
     }
 
     public Trabajador trabajadoraInactiva(String nombre) {
-        return trabajadores.save(Trabajador.builder().nombre(nombre).apellidos("García").activo(false).build());
+        return conTodosLosServicios(trabajadores.save(
+                Trabajador.builder().nombre(nombre).apellidos("García").activo(false).build()));
+    }
+
+    private Trabajador conTodosLosServicios(Trabajador t) {
+        jdbc.update("INSERT INTO trabajador_servicio (trabajador_id, servicio_id) SELECT ?, id FROM servicio_local", t.getId());
+        return t;
     }
 
     public Usuario clienta(String nombre) {

@@ -24,8 +24,8 @@ import java.util.stream.StreamSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * La administración ve cada trabajadora con sus datos (id, nombre, apellidos, activo) y sin sus turnos:
- * los turnos se piden aparte en /api/admin/trabajadores/{id}/turnos.
+ * La administración ve cada trabajadora con sus datos (id, nombre, apellidos, activo, color y servicios) y sin sus turnos:
+ * su horario y sus días se piden aparte en /api/admin/trabajadores/{id}/horario y /dias.
  *
  * Servidor real (RANDOM_PORT), como el resto de tests HTTP. No son @Transactional: cada test crea sus datos.
  */
@@ -74,9 +74,11 @@ class TrabajadorasAdminApiTest {
                 .doesNotContain("\"id\":" + lola.getId() + ",");
     }
 
-    private JsonNode trabajadora(long id, String nombre, String apellidos, boolean activo) throws Exception {
+    private JsonNode trabajadora(long id, String nombre, String apellidos, boolean activo, String color, String servicios)
+            throws Exception {
         return json.readTree("""
-                {"id":%d,"nombre":"%s","apellidos":"%s","activo":%b}""".formatted(id, nombre, apellidos, activo));
+                {"id":%d,"nombre":"%s","apellidos":"%s","activo":%b,"color":"%s","servicios":%s}"""
+                .formatted(id, nombre, apellidos, activo, color, servicios));
     }
 
     @Test
@@ -90,18 +92,19 @@ class TrabajadorasAdminApiTest {
         JsonNode deSindi = StreamSupport.stream(json.readTree(r.getBody()).spliterator(), false)
                 .filter(t -> t.get("id").asLong() == sindi.getId())
                 .findFirst().orElseThrow();
-        assertThat(deSindi).isEqualTo(trabajadora(sindi.getId(), "Sindi", "García", true));
+        assertThat(deSindi).isEqualTo(trabajadora(sindi.getId(), "Sindi", "García", true, "ROSA",
+                deSindi.get("servicios").toString()));
     }
 
     @Test
     void crear_una_trabajadora_devuelve_201_con_sus_datos() throws Exception {
         var r = peticion(HttpMethod.POST, "/api/admin/trabajadores", """
-                {"nombre":"Laura","apellidos":"Martín","activo":true}
+                {"nombre":"Laura","apellidos":"Martín","activo":true,"color":"AGUA","servicios":[]}
                 """);
 
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode cuerpo = json.readTree(r.getBody());
-        assertThat(cuerpo).isEqualTo(trabajadora(cuerpo.get("id").asLong(), "Laura", "Martín", true));
+        assertThat(cuerpo).isEqualTo(trabajadora(cuerpo.get("id").asLong(), "Laura", "Martín", true, "AGUA", "[]"));
     }
 
     @Test
@@ -110,10 +113,24 @@ class TrabajadorasAdminApiTest {
         datos.turno(sindi, DIA, "10:00", "14:00");
 
         var r = peticion(HttpMethod.PUT, "/api/admin/trabajadores/" + sindi.getId(), """
-                {"nombre":"Sindy","apellidos":"López","activo":false}
+                {"nombre":"Sindy","apellidos":"López","activo":false,"color":"OLIVA","servicios":[]}
                 """);
 
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(json.readTree(r.getBody())).isEqualTo(trabajadora(sindi.getId(), "Sindy", "López", false));
+        assertThat(json.readTree(r.getBody())).isEqualTo(trabajadora(sindi.getId(), "Sindy", "López", false, "OLIVA", "[]"));
+    }
+
+    @Test
+    void editar_o_borrar_una_trabajadora_que_no_existe_responde_404() throws Exception {
+        var editar = peticion(HttpMethod.PUT, "/api/admin/trabajadores/999999", """
+                {"nombre":"Nadie","apellidos":"Nadie","activo":true,"color":"ROSA","servicios":[]}
+                """);
+        var borrar = peticion(HttpMethod.DELETE, "/api/admin/trabajadores/999999", null);
+
+        for (var r : java.util.List.of(editar, borrar)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(json.readTree(r.getBody()).path("message").asText())
+                    .isEqualTo("Trabajador no encontrado con id: 999999");
+        }
     }
 }

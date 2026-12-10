@@ -40,6 +40,17 @@ export default {
           muted: color("panel-muted-foreground"),
           accent: color("panel-accent"),
         },
+        // El color de cada trabajadora en la agenda (lib/coloresDeTrabajadora.js).
+        trabajadora: {
+          rosa: color("trabajadora-rosa"),
+          coral: color("trabajadora-coral"),
+          mostaza: color("trabajadora-mostaza"),
+          oliva: color("trabajadora-oliva"),
+          salvia: color("trabajadora-salvia"),
+          agua: color("trabajadora-agua"),
+          lavanda: color("trabajadora-lavanda"),
+          ciruela: color("trabajadora-ciruela"),
+        },
         chart: {
           1: color("chart-1"),
           2: color("chart-2"),

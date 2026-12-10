@@ -84,11 +84,17 @@ INSERT INTO usuarios (id, nombre, apellidos, email, telefono, password, role, no
 (4, 'Rocío', 'Sánchez', NULL, '600000004', NULL, 'USER', 'Pide cita por teléfono. Alérgica al látex.')
 ON DUPLICATE KEY UPDATE id = id;
 
-INSERT INTO trabajadores (id, nombre, apellidos, activo) VALUES
-(1, 'Sindi', 'García', b'1'),
-(2, 'Ana', 'López', b'1'),
-(3, 'Lucía', 'Martín', b'0')
+INSERT INTO trabajadores (id, nombre, apellidos, activo, color) VALUES
+(1, 'Sindi', 'García', b'1', 'ROSA'),
+(2, 'Ana', 'López', b'1', 'SALVIA'),
+(3, 'Lucía', 'Martín', b'0', 'LAVANDA')
 ON DUPLICATE KEY UPDATE id = id;
+
+-- Qué servicios hace cada una: Sindi y Lucía, todos; Ana, todos menos los de pedicura (tipo 2).
+INSERT INTO trabajador_servicio (trabajador_id, servicio_id)
+SELECT t.id, s.id FROM trabajadores t CROSS JOIN servicio_local s
+WHERE t.id IN (1, 3) OR (t.id = 2 AND s.tipo_servicio_id <> 2)
+ON DUPLICATE KEY UPDATE trabajador_id = trabajador_id;
 
 -- ---------------------------------------------------------------- turnos: Sindi y Ana, de lunes a sábado
 
@@ -104,6 +110,16 @@ CROSS JOIN (SELECT 0 AS k, TIME '10:00' AS inicio, TIME '14:00' AS fin
             UNION ALL SELECT 1, TIME '16:00', TIME '20:00') AS franjas
 WHERE DAYOFWEEK(CURDATE() + INTERVAL dias.n DAY) <> 1
 ON DUPLICATE KEY UPDATE id = turnos.id;
+
+-- Su horario habitual (Fase 9), el mismo: al arrancar, el backend completa los turnos hasta 8 semanas por delante.
+INSERT INTO horario_habitual (trabajador_id, dia, hora_inicio, hora_fin)
+SELECT trabajadoras.id, dias.dia, franjas.inicio, franjas.fin
+FROM (SELECT 1 AS id UNION ALL SELECT 2) AS trabajadoras
+CROSS JOIN (SELECT 'MONDAY' AS dia UNION ALL SELECT 'TUESDAY' UNION ALL SELECT 'WEDNESDAY' UNION ALL SELECT 'THURSDAY'
+            UNION ALL SELECT 'FRIDAY' UNION ALL SELECT 'SATURDAY') AS dias
+CROSS JOIN (SELECT TIME '10:00' AS inicio, TIME '14:00' AS fin UNION ALL SELECT TIME '16:00', TIME '20:00') AS franjas
+WHERE TRUE -- sin él, MySQL lee el ON de abajo como el del CROSS JOIN
+ON DUPLICATE KEY UPDATE hora_fin = horario_habitual.hora_fin;
 
 -- ---------------------------------------------------------------- una ausencia y unas citas
 

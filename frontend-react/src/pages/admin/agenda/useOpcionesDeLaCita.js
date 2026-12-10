@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 
 import { horasParaMover, huecosLibres } from "@/services/citas";
 import { listarClientas } from "@/services/clientas";
-import { listarServicios } from "@/services/servicios";
+import { listarServiciosDelPanel } from "@/services/servicios";
 
 // Siempre la misma lista vacía: una nueva en cada render volvería a disparar a quien depende de las horas.
 const SIN_HORAS = [];
 
-// Lo que se elige al crear o mover una cita: clientas (solo al crear), servicios y las horas libres
+// Lo que se elige al crear o mover una cita: clientas (solo al crear), servicios (también los ocultos a las
+// clientas: el salón sí los da) y las horas libres
 // del día para ese servicio y esa trabajadora. Las horas de una elección anterior se olvidan. Si las horas no
 // cargan, `errorEnHoras` lo dice (no es lo mismo que un día sin huecos) y `reintentarHoras` las vuelve a pedir.
 // Al mover una cita (`citaQueSeMueve`), sus propias horas cuentan como libres.
@@ -20,7 +21,7 @@ export function useOpcionesDeLaCita({ conClientas, citaQueSeMueve, idServicio, i
 
   useEffect(() => {
     let vigente = true;
-    Promise.all([conClientas ? listarClientas() : [], listarServicios()])
+    Promise.all([conClientas ? listarClientas() : [], listarServiciosDelPanel()])
       .then(([listaDeClientas, listaDeServicios]) => {
         if (vigente) {
           setClientas(listaDeClientas);
