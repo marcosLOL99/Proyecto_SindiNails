@@ -23,13 +23,10 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 @Service
 @RequiredArgsConstructor
@@ -433,31 +430,4 @@ public class CitaService {
         }
         return diasNoDisponibles;
     }
-
-    public List<CitasPorDiaDto> getCitasUltimaSemana() {
-        LocalDate hoy = LocalDate.now(clock);
-        LocalDateTime fechaInicio = hoy.minusDays(6).atStartOfDay();
-
-        List<Map<String, Object>> resultadosDb = repositorioCita.countCitasFromDate(fechaInicio);
-
-        Map<LocalDate, Long> conteoPorFecha = resultadosDb.stream()
-                .collect(Collectors.toMap(
-                        r -> ((java.sql.Date) r.get("fecha")).toLocalDate(),
-                        r -> (Long) r.get("cantidad")));
-
-        return IntStream.range(0, 7)
-                .mapToObj(i -> hoy.minusDays(i))
-                .map(fecha -> {
-                    String diaSemana = fecha.getDayOfWeek().getDisplayName(TextStyle.SHORT, new Locale("es", "ES"));
-                    long cantidad = conteoPorFecha.getOrDefault(fecha, 0L);
-                    return new CitasPorDiaDto(diaSemana, cantidad);
-                })
-                .collect(Collectors.collectingAndThen(
-                        Collectors.toList(),
-                        list -> {
-                            java.util.Collections.reverse(list);
-                            return list;
-                        }));
-    }
-
 }

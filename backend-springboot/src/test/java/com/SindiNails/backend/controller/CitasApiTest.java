@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Contrato JSON de los listados de citas y de la disponibilidad (/api/citas/mis-citas, /api/admin/citas,
- * /api/admin/stats/citas-semanales, /api/citas/disponibilidad, /api/citas/dias-no-disponibles): campos, formato
+ * /api/citas/disponibilidad, /api/citas/dias-no-disponibles): campos, formato
  * de fechas, orden, quién ve qué y errores. El frontend depende de esta forma, por eso se compara el JSON entero.
  * Las reglas de los huecos y de los días no disponibles están en CitaServiceTest.
  *
@@ -148,31 +148,6 @@ class CitasApiTest {
             var r = peticion(HttpMethod.GET, "/api/admin/citas", admin);
             assertThat(r.getStatusCode().value()).isEqualTo(200);
             assertThat(deSindi(r)).isEqualTo("[{\"id\":N,\"fechaHoraInicio\":\"2030-02-05T11:00:00\",\"fechaHoraFin\":\"2030-02-05T12:00:00\",\"estado\":\"CANCELADA\",\"servicio\":{\"id\":N,\"nombre\":\"Semipermanente\",\"precio\":20.0,\"duracionEnMinutos\":60},\"trabajador\":{\"id\":N,\"nombre\":\"Sindi\",\"apellidos\":\"García\"},\"cliente\":{\"id\":N,\"nombre\":\"Marta\",\"apellidos\":\"Pérez\",\"email\":\"marta-XXXX@test.com\",\"telefono\":\"600000000\"},\"cobro\":null},{\"id\":N,\"fechaHoraInicio\":\"2030-02-04T10:00:00\",\"fechaHoraFin\":\"2030-02-04T11:00:00\",\"estado\":\"CONFIRMADA\",\"servicio\":{\"id\":N,\"nombre\":\"Semipermanente\",\"precio\":20.0,\"duracionEnMinutos\":60},\"trabajador\":{\"id\":N,\"nombre\":\"Sindi\",\"apellidos\":\"García\"},\"cliente\":{\"id\":N,\"nombre\":\"Laura\",\"apellidos\":\"Pérez\",\"email\":\"laura-XXXX@test.com\",\"telefono\":\"600000000\"},\"cobro\":null},{\"id\":N,\"fechaHoraInicio\":\"2030-02-03T09:00:00\",\"fechaHoraFin\":\"2030-02-03T10:00:00\",\"estado\":\"COMPLETADA\",\"servicio\":{\"id\":N,\"nombre\":\"Semipermanente\",\"precio\":20.0,\"duracionEnMinutos\":60},\"trabajador\":{\"id\":N,\"nombre\":\"Sindi\",\"apellidos\":\"García\"},\"cliente\":{\"id\":N,\"nombre\":\"Laura\",\"apellidos\":\"Pérez\",\"email\":\"laura-XXXX@test.com\",\"telefono\":\"600000000\"},\"cobro\":null}]");
-        }
-    }
-
-    // ---------------------------------------------------------------- resumen semanal
-
-    @Nested
-    class ResumenSemanal {
-
-        @Test
-        void el_resumen_semanal_tiene_siete_dias_con_nombre_y_numero_de_citas() {
-            var r = peticion(HttpMethod.GET, "/api/admin/stats/citas-semanales", admin);
-            String forma = String.valueOf(r.getBody())
-                    .replaceAll("\"name\":\"[^\"]+\"", "\"name\":D")
-                    .replaceAll("\"Citas\":\\d+", "\"Citas\":N");
-            assertThat(r.getStatusCode().value() + " " + forma).isEqualTo("200 [{\"name\":D,\"Citas\":N},{\"name\":D,\"Citas\":N},{\"name\":D,\"Citas\":N},{\"name\":D,\"Citas\":N},{\"name\":D,\"Citas\":N},{\"name\":D,\"Citas\":N},{\"name\":D,\"Citas\":N}]");
-        }
-
-        @Test
-        void los_dias_del_resumen_se_llaman_por_su_abreviatura_en_espanol() throws Exception {
-            var r = peticion(HttpMethod.GET, "/api/admin/stats/citas-semanales", admin);
-            String nombres = StreamSupport.stream(json.readTree(r.getBody()).spliterator(), false)
-                    .map(n -> n.path("name").asText())
-                    .sorted()
-                    .collect(Collectors.joining(","));
-            assertThat(nombres).isEqualTo("dom,jue,lun,mar,mié,sáb,vie");
         }
     }
 

@@ -76,7 +76,6 @@ class PermisosTest {
             e(HttpMethod.GET, "/api/admin/agenda"),
             e(HttpMethod.GET, "/api/admin/citas"),
             e(HttpMethod.POST, "/api/admin/citas"),
-            e(HttpMethod.GET, "/api/admin/stats/citas-semanales"),
             e(HttpMethod.PUT, "/api/admin/citas/" + ID),
             e(HttpMethod.DELETE, "/api/admin/citas/" + ID),
             e(HttpMethod.GET, "/api/admin/citas/" + ID + "/horas-libres"),
@@ -170,7 +169,6 @@ class PermisosTest {
                 GET /api/admin/agenda                                   | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 GET /api/admin/citas                                    | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 POST /api/admin/citas                                   | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
-                GET /api/admin/stats/citas-semanales                    | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 PUT /api/admin/citas/999999                             | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 DELETE /api/admin/citas/999999                          | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 GET /api/admin/citas/999999/horas-libres                | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa

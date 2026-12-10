@@ -12,7 +12,6 @@ Fijadas por tests permanentes en `CitaServiceTest` (reloj congelado con `RelojFi
 - **Cancelar** (clienta): solo la dueña (a otra clienta se le responde 404, como si la cita no existiera, para no revelar qué citas existen), con 12 horas o más de antelación (justo 12 h vale); no una cita ya cancelada, ya cobrada (desde la Fase 8: se puede cobrar por adelantado) ni una que ya ha pasado (cada caso con su mensaje).
 - **Días no disponibles**: de la rejilla de 42 días (desde el lunes de la semana del día 1), los pasados y los que no tienen ningún hueco para el servicio. Mes del 1 al 12 y año del 1 al 9998 (400; la rejilla de diciembre de 9999 llegaría a 10000, que MySQL no admite). El mismo límite de año vale para los huecos y para reservar o mover una cita (las consultas de un día llegan al comienzo del siguiente). Una trabajadora o un servicio que no existen responden 404 también en un mes ya pasado.
 - **Listados**: las citas de la clienta y todas las citas, de la más reciente a la más antigua, con cualquier estado.
-- **Resumen semanal del panel**: últimos 7 días (desde hace 6 días a las 00:00), sin contar las canceladas.
 
 ## Clientas, cobros y «No se presentó» (Fase 8)
 
@@ -73,7 +72,7 @@ Fijados por `InformesApiTest` (reloj congelado; cada test usa su propio mes de 2
 
 ## Avisos del resumen del panel (`AvisosService`, Fase 9)
 
-Fijados por `AvisosApiTest` (reloj congelado). `GET /api/admin/avisos` (la portada del panel):
+Fijados por `AvisosApiTest` (reloj congelado). `GET /api/admin/avisos` (la portada del panel; el resumen semanal antiguo, `/api/admin/stats/citas-semanales`, se quitó en la Fase 9):
 
 - **Sin cerrar** (`sinCerrar`): las citas de los 30 días anteriores a hoy (`AvisosService.DIAS_ATRAS`; desde las 00:00 de hace 30 días hasta las 00:00 de hoy) que ya pasaron y siguen pendientes o confirmadas, sin cobro (ni cobradas, ni canceladas, ni «No vino»; una completada sin cobro, de antes de la Fase 8, tampoco), de la más antigua a la más nueva. Es la misma consulta que «por cobrar» de la caja (`findPorCobrar`). Las de hoy no: están en la caja del día.
 - **Sin horario** (`sinHorario`): las trabajadoras que pueden recibir citas (activas) y no tienen horario habitual, por id: no reciben turnos nuevos.

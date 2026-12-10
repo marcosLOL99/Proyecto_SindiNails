@@ -2,7 +2,6 @@ package com.SindiNails.backend.controller;
 
 import com.SindiNails.backend.dto.AdminCreateCitaDto;
 import com.SindiNails.backend.dto.CitaDto;
-import com.SindiNails.backend.dto.CitasPorDiaDto;
 import com.SindiNails.backend.dto.CobrarCitaDto;
 import com.SindiNails.backend.dto.CreateCitaDto;
 import com.SindiNails.backend.service.CitaService;
@@ -16,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Citas de todas las clientas y resumen semanal del panel (solo administración). */
+/** Citas de todas las clientas (solo administración). */
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
@@ -80,10 +79,5 @@ public class AdminCitasController {
     @DeleteMapping("/citas/{id}/no-presentada")
     public ResponseEntity<CitaDto> deshacerNoPresentada(@PathVariable Long id) {
         return ResponseEntity.ok(citaService.deshacerNoPresentada(id));
-    }
-
-    @GetMapping("/stats/citas-semanales")
-    public ResponseEntity<List<CitasPorDiaDto>> getCitasSemanales() {
-        return ResponseEntity.ok(citaService.getCitasUltimaSemana());
     }
 }
