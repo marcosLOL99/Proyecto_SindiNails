@@ -50,7 +50,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [x] 10.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita (crearla en la agenda, cobrarla).
 - [x] 10.2 Auditoría de accesibilidad (axe/Lighthouse, `web-design-guidelines`, teclado, lector de pantalla) y corrección de lo que salga. Queda para el usuario probar la web con un lector de pantalla de verdad (NVDA o TalkBack): aquí se revisó el árbol de accesibilidad.
 - [x] 10.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
-- [ ] 10.4 Detalles menores: quitar las imágenes que ya no usa nadie (`assets/SindiNailsLogo.JPG`, `SindiNailsLogoBooksy.JPG`, `imgCarrusel/imagen6.jpeg`, `imgServicio/servicio1.jpeg` y `servicio2.jpeg`) y `framer-motion`, que solo se importa para `MotionConfig` y no anima nada (visto en la 10.3). repasar que `README.md` (ya en UTF-8 desde la Fase 6, con la guía de arranque) siga al día. Pendientes de la Fase 7: cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón; conseguir el logo con las líneas oscuras o en vectorial (`DISENO.md`, "Logo"); las anclas de los tipos de Servicios (`anclaDe`) pueden coincidir entre dos tipos que solo difieren en acentos o signos, o quedar vacías con un nombre sin letras (caso improbable, encontrado en el `/code-review`).
+- [x] 10.4 Detalles menores: quitadas las imágenes que no usaba nadie, `framer-motion` y el `README.md` de la plantilla de Vite en `frontend-react/`; `README.md` al día (turnos de 8 semanas, tests E2E); las anclas de los tipos de Servicios ya no se repiten ni quedan vacías. Las fotos de Instagram y el logo pasan a la 11.5.
 - [ ] 10.5 Cierre de fase.
 
 ## Fase 11 — Preparar la publicación
@@ -61,7 +61,8 @@ Todo se decide con el usuario. Hasta aquí el proyecto solo se usa en local.
 - [ ] 11.2 Decidir dónde se guarda la sesión (peligro 5: token en `localStorage` frente a cookie `httpOnly`) y aplicarlo con `tdd` y `/security-review`.
 - [ ] 11.3 Configuración de producción por variables de entorno: secretos nuevos, CORS, HTTPS, `docker-compose` o equivalente.
 - [ ] 11.4 Copias de seguridad de la base de datos y registro de errores.
-- [ ] 11.5 Primer despliegue y prueba de los flujos críticos en el entorno real.
+- [ ] 11.5 Contenido del salón (pendiente desde la Fase 7, depende del usuario): cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón (en WebP y a su tamaño: ver "Rendimiento" en `frontend-react/CLAUDE.md`) y conseguir el logo con las líneas oscuras o en vectorial (`DISENO.md`, "Logo").
+- [ ] 11.6 Primer despliegue y prueba de los flujos críticos en el entorno real.
 
 ---
 
