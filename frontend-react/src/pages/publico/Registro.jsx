@@ -9,7 +9,7 @@ import PaginaDeAcceso from "@/components/formulario/PaginaDeAcceso";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/useAuth";
 
-import foto from "../../assets/imgCarrusel/imagen5.jpeg";
+import foto from "../../assets/imgCarrusel/imagen5.webp";
 
 // Todos los campos son obligatorios (como en el backend), el email tiene que serlo y las
 // dos contraseñas tienen que coincidir.

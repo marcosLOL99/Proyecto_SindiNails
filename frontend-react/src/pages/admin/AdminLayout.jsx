@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { CalendarDays, CalendarOff, ChartColumn, Clock, Contact, Ellipsis, Globe, LogOut, ReceiptEuro, Sparkles, Sun, Users } from 'lucide-react';
 
@@ -10,7 +11,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import logo from '@/assets/SindiNailsLogoSinFondo.PNG';
+import { Cargando } from '@/components/estados/Estados';
+import logo from '@/assets/SindiNailsLogoSinFondo.webp';
 
 // Estructura del panel (dirección "Trazo", ver DISENO.md): menú de tinta con el logo y el
 // contenido sobre el fondo claro. En el móvil, el menú es una barra inferior con las secciones
@@ -69,10 +71,13 @@ export default function AdminLayout() {
           to="/admin"
           className={cn('flex justify-center rounded-md px-4 md:px-2 md:pt-4 lg:px-6 lg:pt-6', focoSobreTinta)}
         >
-          {/* El PNG es cuadrado y el dibujo ocupa la franja central: se recorta arriba y abajo. */}
+          {/* La imagen es cuadrada y el dibujo ocupa la franja central: se recorta arriba y abajo.
+              width y height dicen la proporción que se ve (2,2), para reservar el sitio antes de cargarla. */}
           <img
             src={logo}
             alt="Sindi Nails Beauty Studio"
+            width={220}
+            height={100}
             className="aspect-[2.2] h-14 w-auto object-cover md:h-auto md:w-full"
           />
         </Link>
@@ -169,7 +174,10 @@ export default function AdminLayout() {
         className="min-w-0 flex-1 px-4 pb-24 pt-6 focus:outline-none sm:px-6 md:pb-10 md:pt-8 lg:px-10"
       >
         <div className="mx-auto max-w-7xl">
-          <Outlet />
+          {/* Cada sección se descarga al visitarla (ver router/AppRouter.jsx): el menú se queda. */}
+          <Suspense fallback={<Cargando className="py-24">Cargando la página…</Cargando>}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>

@@ -34,7 +34,8 @@ const auditar = async (page, que, soloDentro) => {
       document
         .getAnimations()
         .filter((animacion) => animacion.effect?.getComputedTiming().endTime !== Infinity)
-        .map((animacion) => animacion.finished),
+        // Una animación cancelada (lo que se anima desaparece, como «Cargando la página…») ya no cuenta.
+        .map((animacion) => animacion.finished.catch(() => {})),
     ),
   );
   const axe = new AxeBuilder({ page }).withTags(REGLAS);

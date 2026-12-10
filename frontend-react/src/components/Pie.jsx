@@ -1,5 +1,5 @@
 import { datosDelSalon } from "@/lib/datosDelSalon";
-import logo from "../assets/SindiNailsLogoSinFondo.PNG";
+import logo from "../assets/SindiNailsLogoSinFondo.webp";
 
 const { direccion, telefono, email, horario } = datosDelSalon;
 
@@ -9,7 +9,7 @@ export default function Pie() {
   return (
     <footer className="bg-foreground text-background [&_a:focus-visible]:outline-destello">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto_auto] md:gap-16">
-        {/* El PNG es cuadrado con mucho margen: object-cover recorta el margen y deja el logo horizontal. */}
+        {/* La imagen es cuadrada con mucho margen: object-cover recorta el margen y deja el logo horizontal. */}
         <img
           src={logo}
           alt="Sindi Nails Beauty Studio"

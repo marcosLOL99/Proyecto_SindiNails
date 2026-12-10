@@ -3,12 +3,12 @@ import { datosDelSalon } from "@/lib/datosDelSalon";
 
 // PENDIENTE: son fotos de prueba (las que ya tenía la web). Cambiarlas por las que se elijan
 // del Instagram del salón: basta con poner los archivos nuevos en assets y cambiar esta lista.
-import foto1 from "../../assets/imgCarrusel/imagen2.jpeg";
-import foto2 from "../../assets/imgCarrusel/imagen3.jpeg";
-import foto3 from "../../assets/imgServicio/servicio4.jpeg";
-import foto4 from "../../assets/imgCarrusel/imagen4.jpeg";
-import foto5 from "../../assets/imgServicio/servicio3.jpeg";
-import foto6 from "../../assets/imgCarrusel/imagen5.jpeg";
+import foto1 from "../../assets/imgCarrusel/imagen2.webp";
+import foto2 from "../../assets/imgCarrusel/imagen3.webp";
+import foto3 from "../../assets/imgServicio/servicio4.webp";
+import foto4 from "../../assets/imgCarrusel/imagen4.webp";
+import foto5 from "../../assets/imgServicio/servicio3.webp";
+import foto6 from "../../assets/imgCarrusel/imagen5.webp";
 
 const fotos = [
   { src: foto1, alt: "Uñas cortas en rojo con anillos dorados" },

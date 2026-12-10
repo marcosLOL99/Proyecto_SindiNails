@@ -9,7 +9,7 @@ import PaginaDeAcceso from "@/components/formulario/PaginaDeAcceso";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/useAuth";
 
-import foto from "../../assets/imgCarrusel/imagen3.jpeg";
+import foto from "../../assets/imgCarrusel/imagen3.webp";
 
 const esquema = z.object({
   email: z.string().min(1, "Escribe tu email."),

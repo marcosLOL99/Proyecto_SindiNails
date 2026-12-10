@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { datosDelSalon } from "@/lib/datosDelSalon";
 
-import fotoEstudio from "../../assets/imgCarrusel/imagen7.jpeg";
+import fotoEstudio from "../../assets/imgCarrusel/imagen7.webp";
 
 const { direccion, telefono, email, instagram, horario, mapa } = datosDelSalon;
 
