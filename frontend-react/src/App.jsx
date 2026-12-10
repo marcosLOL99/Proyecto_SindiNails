@@ -1,7 +1,9 @@
+import { Suspense } from 'react';
 import { Outlet, useMatch } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Pie from './components/Pie';
 import { Toaster } from "@/components/ui/sonner"
+import { Cargando } from "@/components/estados/Estados";
 
 function App() {
   // El panel de administración tiene su propia estructura (AdminLayout): su menú y su
@@ -16,15 +18,22 @@ function App() {
       >
         Saltar al contenido
       </a>
-      <Toaster richColors position="top-center" />
+      {/* containerAriaLabel: el nombre con el que el lector de pantalla anuncia la zona de avisos. */}
+      <Toaster richColors position="top-center" containerAriaLabel="Avisos" />
       {enElPanel ? (
-        <Outlet />
+        // La primera vez que se entra en el panel, mientras se descarga (ver router/AppRouter.jsx).
+        <Suspense fallback={<Cargando className="py-24">Cargando la página…</Cargando>}>
+          <Outlet />
+        </Suspense>
       ) : (
         <>
           <Navbar />
           {/* tabIndex -1: el enlace "Saltar al contenido" puede llevar el foco aquí. */}
           <main id="contenido" tabIndex={-1} className="focus:outline-none">
-            <Outlet />
+            {/* Cada página se descarga al visitarla (ver router/AppRouter.jsx). */}
+            <Suspense fallback={<Cargando className="py-24">Cargando la página…</Cargando>}>
+              <Outlet />
+            </Suspense>
           </main>
           <Pie />
         </>

@@ -1,5 +1,5 @@
 import { datosDelSalon } from "@/lib/datosDelSalon";
-import logo from "../assets/SindiNailsLogoSinFondo.PNG";
+import logo from "../assets/SindiNailsLogoSinFondo.webp";
 
 const { direccion, telefono, email, horario } = datosDelSalon;
 
@@ -9,7 +9,7 @@ export default function Pie() {
   return (
     <footer className="bg-foreground text-background [&_a:focus-visible]:outline-destello">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto_auto] md:gap-16">
-        {/* El PNG es cuadrado con mucho margen: object-cover recorta el margen y deja el logo horizontal. */}
+        {/* La imagen es cuadrada con mucho margen: object-cover recorta el margen y deja el logo horizontal. */}
         <img
           src={logo}
           alt="Sindi Nails Beauty Studio"
@@ -19,8 +19,8 @@ export default function Pie() {
           className="h-24 w-52 object-cover"
         />
 
-        <section aria-labelledby="pie-visitanos">
-          <h2 id="pie-visitanos" className="mb-3 font-bold">
+        <div>
+          <h2 className="mb-3 font-bold">
             Visítanos
           </h2>
           <address className="space-y-1 not-italic text-secondary">
@@ -36,10 +36,10 @@ export default function Pie() {
               </a>
             </p>
           </address>
-        </section>
+        </div>
 
-        <section aria-labelledby="pie-horario">
-          <h2 id="pie-horario" className="mb-3 font-bold">
+        <div>
+          <h2 className="mb-3 font-bold">
             Horario
           </h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-secondary">
@@ -50,7 +50,7 @@ export default function Pie() {
               </div>
             ))}
           </dl>
-        </section>
+        </div>
       </div>
     </footer>
   );

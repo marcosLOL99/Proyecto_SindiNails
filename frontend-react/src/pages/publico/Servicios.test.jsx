@@ -110,6 +110,56 @@ describe("Servicios", () => {
     expect(within(tipos).getByRole("link", { name: "¡Uñas & pestañas!" })).toHaveAttribute("href", "#unas-pestanas");
   });
 
+  it("cada enlace de tipos lleva a su propio tipo, aunque dos nombres solo difieran en acentos o signos o uno no tenga letras", async () => {
+    const unas = { id: 4, nombre: "Uñas" };
+    const unasSinTilde = { id: 5, nombre: "¡Unas!" };
+    const soloSignos = { id: 6, nombre: "✦" };
+    server.use(
+      http.get("*/api/tiposervicios", () => HttpResponse.json([unas, unasSinTilde, soloSignos])),
+      http.get("*/api/servicios", () =>
+        HttpResponse.json([
+          { ...semipermanente, id: 20, tipoServicio: unas },
+          { ...semipermanente, id: 21, nombre: "Semipermanente francesa", tipoServicio: unasSinTilde },
+          { ...pedicura, id: 22, tipoServicio: soloSignos },
+        ]),
+      ),
+    );
+    renderizarApp("/servicios");
+
+    const tipos = await screen.findByRole("navigation", { name: "Tipos de servicio" });
+    for (const nombre of ["Uñas", "¡Unas!", "✦"]) {
+      const ancla = within(tipos).getByRole("link", { name: nombre }).getAttribute("href");
+      // El ancla lleva a la sección de ese tipo (la que se llama como él), y a ninguna otra.
+      expect(ancla).toMatch(/^#[a-z0-9-]+$/);
+      expect(document.getElementById(ancla.slice(1))).toBe(screen.getByRole("region", { name: nombre }));
+    }
+  });
+
+  it("ningún ancla coincide con otro id de la página (el contenido, el menú, los títulos o los servicios)", async () => {
+    const nombres = ["Contenido", "Menú móvil", "✦", "★", "Tipo 1", "Servicio 20"];
+    const tiposRaros = nombres.map((nombre, i) => ({ id: i + 1, nombre }));
+    server.use(
+      http.get("*/api/tiposervicios", () => HttpResponse.json(tiposRaros)),
+      http.get("*/api/servicios", () =>
+        HttpResponse.json(
+          tiposRaros.map((tipo, i) => ({ ...semipermanente, id: 20 + i, nombre: `Servicio ${i}`, tipoServicio: tipo })),
+        ),
+      ),
+    );
+    const usuaria = userEvent.setup();
+    renderizarApp("/servicios");
+
+    const tipos = await screen.findByRole("navigation", { name: "Tipos de servicio" });
+    // Con el menú del móvil abierto, que también tiene su id.
+    await usuaria.click(screen.getByRole("button", { name: "Abrir menú" }));
+    const ids = [...document.querySelectorAll("[id]")].map((elemento) => elemento.id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    for (const nombre of nombres) {
+      const ancla = within(tipos).getByRole("link", { name: nombre }).getAttribute("href");
+      expect(document.getElementById(ancla.slice(1))).toBe(screen.getByRole("region", { name: nombre }));
+    }
+  });
+
   it("con un ancla que no es de ningún tipo, la página se muestra igual", async () => {
     Element.prototype.scrollIntoView = vi.fn();
     renderizarApp("/servicios#no-existe");

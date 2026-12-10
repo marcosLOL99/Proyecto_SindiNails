@@ -8,8 +8,8 @@ import { datosDelSalon } from "@/lib/datosDelSalon";
 import { formatearPrecio } from "@/lib/formato";
 import { useServiciosDeInicio } from "./useServiciosDeInicio";
 
-import fotoPortada from "../../assets/imgCarrusel/imagen1.jpeg";
-import fotoEstudio from "../../assets/imgCarrusel/imagen7.jpeg";
+import fotoPortada from "../../assets/imgCarrusel/imagen1.webp";
+import fotoEstudio from "../../assets/imgCarrusel/imagen7.webp";
 
 const contenedor = "mx-auto max-w-6xl px-4 sm:px-6";
 

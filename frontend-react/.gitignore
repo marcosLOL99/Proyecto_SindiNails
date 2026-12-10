@@ -26,3 +26,9 @@ dist-ssr
 # StrykerJS (mutation testing)
 reports/
 .stryker-tmp/
+
+# Playwright (tests E2E)
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/

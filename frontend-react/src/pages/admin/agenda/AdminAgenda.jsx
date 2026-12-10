@@ -94,9 +94,10 @@ function SemanaEnLista({ dias, agenda, trabajadora, onCita }) {
                       className="grid w-full rounded-md border-l-4 border-trazo bg-secondary px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="font-semibold tabular-nums">
-                        {horaDe(c.fechaHoraInicio)}–{horaDe(c.fechaHoraFin)}
-                      </span>
-                      <span>{nombreCompleto(c.cliente)}</span>
+                        {horaDe(c.fechaHoraInicio)} a {horaDe(c.fechaHoraFin)}
+                      </span>{" "}
+                      {/* Los espacios separan las líneas en el texto (para el control por voz), no se ven. */}
+                      <span>{nombreCompleto(c.cliente)}</span>{" "}
                       <span className="text-muted-foreground">{c.servicio.nombre}</span>
                     </button>
                   </li>

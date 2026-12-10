@@ -16,8 +16,27 @@ const anclaDe = (nombre) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+// Los id fijos de la web alrededor de esta página (App.jsx y Navbar.jsx): ningún ancla puede usarlos.
+// Los de esta página llevan guion bajo ("tipo_3"), que un ancla nunca tiene.
+const IDS_DE_LA_WEB = ["contenido", "menu-movil"];
+
+// El ancla de cada tipo, sin repetir: si dos nombres dan la misma («Uñas» y «¡Unas!»), la segunda lleva
+// un número («#unas-2»); un nombre sin letras ni números se queda en «#tipo». Por id de tipo.
+const anclasDe = (tipos) => {
+  const usadas = new Set(IDS_DE_LA_WEB);
+  return new Map(
+    tipos.map((tipo) => {
+      const base = anclaDe(tipo.nombre) || "tipo";
+      let ancla = base;
+      for (let n = 2; usadas.has(ancla); n++) ancla = `${base}-${n}`;
+      usadas.add(ancla);
+      return [tipo.id, ancla];
+    }),
+  );
+};
+
 function Servicio({ servicio, onReservar }) {
-  const idNombre = `servicio-${servicio.id}`;
+  const idNombre = `servicio_${servicio.id}`;
   return (
     // En el móvil, el botón va debajo; desde sm, en la misma fila que el precio.
     <li
@@ -81,6 +100,7 @@ export default function Servicios() {
       );
     }
 
+    const anclas = anclasDe(secciones.map(({ tipo }) => tipo));
     return (
       <>
         {/* Fija bajo la cabecera (64 px). En el móvil se desplaza a los lados si no caben. */}
@@ -92,7 +112,7 @@ export default function Servicios() {
             {secciones.map(({ tipo }) => (
               <li key={tipo.id} className="shrink-0">
                 <a
-                  href={`#${anclaDe(tipo.nombre)}`}
+                  href={`#${anclas.get(tipo.id)}`}
                   className="inline-flex h-9 items-center rounded-full border border-input px-4 text-sm font-semibold transition-colors hover:bg-accent"
                 >
                   {tipo.nombre}
@@ -105,8 +125,8 @@ export default function Servicios() {
         <div className="mt-10 space-y-16">
           {secciones.map(({ tipo, servicios }) => (
             // scroll-mt: que el título no quede bajo la cabecera y la barra de tipos al saltar a él.
-            <section key={tipo.id} id={anclaDe(tipo.nombre)} aria-labelledby={`tipo-${tipo.id}`} className="scroll-mt-36">
-              <h2 id={`tipo-${tipo.id}`} className="font-display text-3xl font-medium sm:text-4xl">
+            <section key={tipo.id} id={anclas.get(tipo.id)} aria-labelledby={`tipo_${tipo.id}`} className="scroll-mt-36">
+              <h2 id={`tipo_${tipo.id}`} className="font-display text-3xl font-medium sm:text-4xl">
                 {tipo.nombre}
               </h2>
               <ul className="mt-6 divide-y divide-border border-y border-border">

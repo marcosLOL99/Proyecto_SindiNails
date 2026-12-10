@@ -23,6 +23,30 @@ services:
       timeout: 5s
       retries: 5
 
+  # Base de datos de los tests E2E (frontend-react/e2e): solo arranca con el perfil e2e
+  # (npm run test:e2e la levanta). Sin volumen: sus datos viven en memoria (tmpfs), así que
+  # al recrear el contenedor empieza vacía y el backend de los tests le carga los datos de ejemplo.
+  db-e2e:
+    image: mysql:8.0
+    container_name: sindinails-db-e2e
+    profiles: ["e2e"]
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?Falta DB_NAME en .env}
+      MYSQL_USER: ${DB_USERNAME:?Falta DB_USERNAME en .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Falta DB_ROOT_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:${DB_E2E_PORT:-3308}:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      # Por TCP (127.0.0.1) y no por el socket: mientras se inicializa, MySQL arranca un servidor
+      # temporal sin red que ya responde al ping por el socket, y el backend llegaría antes de tiempo.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u $$MYSQL_USER -p$$MYSQL_PASSWORD"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   backend:
     build: ./backend-springboot
     container_name: sindinails-backend

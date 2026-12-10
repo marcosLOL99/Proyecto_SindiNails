@@ -46,7 +46,7 @@ Con `DATOS_DE_EJEMPLO=true` en el `.env`, la primera vez que arranca el backend 
 | `laura@sindinails.local` | El área de una clienta (una cita próxima, una pasada y una cancelada) |
 | `marta@sindinails.local` | El área de otra clienta (una cita próxima) |
 
-Los turnos de ejemplo cubren dos semanas desde la primera carga. Si ya no quedan huecos libres para reservar, empieza de cero (**borra los datos locales**): `docker compose down -v` y arranca otra vez.
+Sindi y Ana tienen horario habitual: al arrancar (y cada noche) el backend les completa los turnos hasta 8 semanas por delante, así que siempre hay huecos para reservar. Para empezar de cero con los datos de ejemplo (**borra los datos locales**): `docker compose down -v` y arranca otra vez.
 
 ## Parar
 
@@ -70,4 +70,7 @@ Los turnos de ejemplo cubren dos semanas desde la primera carga. Si ya no quedan
 ```powershell
 cd backend-springboot; .\mvnw.cmd test          # con Docker abierto
 cd frontend-react; npm run test:run; npm run lint
+cd frontend-react; npm run test:e2e              # con Docker abierto; la primera vez, antes: npx playwright install chromium
 ```
+
+Los E2E (Playwright) levantan su propia base de datos, backend y web, así que no tocan los datos de desarrollo. Más detalles de cada comando en [`CLAUDE.md`](CLAUDE.md).

@@ -62,6 +62,12 @@
   html {
     scroll-padding-top: 5rem;
   }
+  /* En el móvil, el menú del panel es una barra fija abajo (AdminLayout.jsx): lo mismo por abajo. */
+  @media (max-width: 767.98px) {
+    html:has([data-barra-del-panel]) {
+      scroll-padding-bottom: 6rem;
+    }
+  }
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }

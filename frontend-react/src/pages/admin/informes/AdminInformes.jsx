@@ -300,7 +300,13 @@ function PorTrabajadora({ trabajadoras }) {
       {trabajadoras.length === 0 ? (
         <p className="text-muted-foreground">Nadie del equipo tuvo turnos ni citas en este periodo.</p>
       ) : (
-        <div className="overflow-x-auto">
+        // En el móvil la tabla no cabe y se desplaza: con el foco, también con las flechas del teclado.
+        <div
+          role="group"
+          aria-labelledby="titulo-trabajadoras"
+          tabIndex={0}
+          className="overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <table aria-label="Por trabajadora" className="w-full min-w-[32rem] border-y text-left">
             <thead>
               <tr className="border-b text-sm text-muted-foreground">

@@ -29,7 +29,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ✅ Fusionada |
 | 8 | Panel de administración nuevo (I): base, agenda, cobro y clientas | `feat/fase-8-rediseno-admin` | ✅ Fusionada |
 | 9 | Panel de administración nuevo (II): equipo, catálogo e informes | `feat/fase-9-panel-equipo-informes` | ✅ Fusionada |
-| 10 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-10-calidad` | ⏳ Pendiente |
+| 10 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-10-calidad` | ✅ Fusionada |
 | 11 | Preparar la publicación | `chore/fase-11-publicacion` | ⏳ Pendiente |
 
 **Por qué este orden:** primero el backend queda fijado por tests y sin bugs conocidos (3), después se reestructura con esa red (4). Luego se hace lo mismo con la lógica del frontend (5), para que el rediseño (6–7) solo cambie la presentación y los tests de comportamiento sigan en verde. El panel de administración (8–9) no se rediseña sino que se rehace desde cero con funcionalidad nueva (decidido con el usuario el 07/12/2026, con Booksy como referencia de lo que debe poder hacer, no de su aspecto): cada módulo lleva su parte de backend (con `tdd` y migraciones de Flyway) y su página nueva. Al final vienen la calidad de extremo a extremo (10) y la publicación (11).
@@ -45,14 +45,6 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 ---
 
-## Fase 10 — Calidad final
-
-- [ ] 10.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita (crearla en la agenda, cobrarla).
-- [ ] 10.2 Auditoría de accesibilidad (axe/Lighthouse, `web-design-guidelines`, teclado, lector de pantalla) y corrección de lo que salga.
-- [ ] 10.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
-- [ ] 10.4 Detalles menores: repasar que `README.md` (ya en UTF-8 desde la Fase 6, con la guía de arranque) siga al día. Pendientes de la Fase 7: cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón; conseguir el logo con las líneas oscuras o en vectorial (`DISENO.md`, "Logo"); las anclas de los tipos de Servicios (`anclaDe`) pueden coincidir entre dos tipos que solo difieren en acentos o signos, o quedar vacías con un nombre sin letras (caso improbable, encontrado en el `/code-review`).
-- [ ] 10.5 Cierre de fase.
-
 ## Fase 11 — Preparar la publicación
 
 Todo se decide con el usuario. Hasta aquí el proyecto solo se usa en local.
@@ -61,7 +53,8 @@ Todo se decide con el usuario. Hasta aquí el proyecto solo se usa en local.
 - [ ] 11.2 Decidir dónde se guarda la sesión (peligro 5: token en `localStorage` frente a cookie `httpOnly`) y aplicarlo con `tdd` y `/security-review`.
 - [ ] 11.3 Configuración de producción por variables de entorno: secretos nuevos, CORS, HTTPS, `docker-compose` o equivalente.
 - [ ] 11.4 Copias de seguridad de la base de datos y registro de errores.
-- [ ] 11.5 Primer despliegue y prueba de los flujos críticos en el entorno real.
+- [ ] 11.5 Contenido del salón (pendiente desde la Fase 7, depende del usuario): cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón (en WebP y a su tamaño: ver "Rendimiento" en `frontend-react/CLAUDE.md`) y conseguir el logo con las líneas oscuras o en vectorial (`DISENO.md`, "Logo").
+- [ ] 11.6 Primer despliegue y prueba de los flujos críticos en el entorno real.
 
 ---
 
