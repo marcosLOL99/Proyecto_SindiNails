@@ -135,6 +135,31 @@ describe("Servicios", () => {
     }
   });
 
+  it("ningún ancla coincide con otro id de la página (el contenido, el menú, los títulos o los servicios)", async () => {
+    const nombres = ["Contenido", "Menú móvil", "✦", "★", "Tipo 1", "Servicio 20"];
+    const tiposRaros = nombres.map((nombre, i) => ({ id: i + 1, nombre }));
+    server.use(
+      http.get("*/api/tiposervicios", () => HttpResponse.json(tiposRaros)),
+      http.get("*/api/servicios", () =>
+        HttpResponse.json(
+          tiposRaros.map((tipo, i) => ({ ...semipermanente, id: 20 + i, nombre: `Servicio ${i}`, tipoServicio: tipo })),
+        ),
+      ),
+    );
+    const usuaria = userEvent.setup();
+    renderizarApp("/servicios");
+
+    const tipos = await screen.findByRole("navigation", { name: "Tipos de servicio" });
+    // Con el menú del móvil abierto, que también tiene su id.
+    await usuaria.click(screen.getByRole("button", { name: "Abrir menú" }));
+    const ids = [...document.querySelectorAll("[id]")].map((elemento) => elemento.id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    for (const nombre of nombres) {
+      const ancla = within(tipos).getByRole("link", { name: nombre }).getAttribute("href");
+      expect(document.getElementById(ancla.slice(1))).toBe(screen.getByRole("region", { name: nombre }));
+    }
+  });
+
   it("con un ancla que no es de ningún tipo, la página se muestra igual", async () => {
     Element.prototype.scrollIntoView = vi.fn();
     renderizarApp("/servicios#no-existe");

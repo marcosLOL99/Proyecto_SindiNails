@@ -20,7 +20,7 @@ export default function Pie() {
         />
 
         <div>
-          <h2 id="pie-visitanos" className="mb-3 font-bold">
+          <h2 className="mb-3 font-bold">
             Visítanos
           </h2>
           <address className="space-y-1 not-italic text-secondary">
@@ -39,7 +39,7 @@ export default function Pie() {
         </div>
 
         <div>
-          <h2 id="pie-horario" className="mb-3 font-bold">
+          <h2 className="mb-3 font-bold">
             Horario
           </h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-secondary">
