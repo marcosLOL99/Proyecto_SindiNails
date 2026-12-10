@@ -22,8 +22,6 @@ export const cancelarMiCita = async (id) => {
   await apiClient.patch(`/citas/${id}/cancelar`);
 };
 
-export const listarCitas = async () => (await apiClient.get("/admin/citas")).data;
-
 export const crearCita = async (datos) => (await apiClient.post("/admin/citas", datos)).data;
 
 export const actualizarCita = async (id, datos) =>
@@ -46,5 +44,3 @@ export const deshacerNoVino = async (id) => (await apiClient.delete(`/admin/cita
 export const borrarCita = async (id) => {
   await apiClient.delete(`/admin/citas/${id}`);
 };
-
-export const citasDeLaSemana = async () => (await apiClient.get("/admin/stats/citas-semanales")).data;
