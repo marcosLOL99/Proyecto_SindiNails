@@ -160,6 +160,19 @@ describe("ReservarCita", () => {
     expect(screen.queryByRole("group", { name: "Tarde" })).not.toBeInTheDocument();
   });
 
+  it("al elegir el día con el teclado, el foco se queda en ese día", async () => {
+    const usuaria = userEvent.setup();
+    renderizarApp("/reservar/10");
+    await usuaria.click(await screen.findByRole("button", { name: "Sindi" }));
+    await waitFor(() => expect(screen.queryByText("Comprobando los días libres…")).not.toBeInTheDocument());
+
+    dia("martes, 15 de enero de 2030").focus();
+    await usuaria.keyboard("{Enter}");
+
+    expect(await screen.findByRole("button", { name: "10:15" })).toBeInTheDocument();
+    expect(dia(/martes, 15 de enero de 2030/)).toHaveFocus();
+  });
+
   it("no se puede confirmar hasta elegir una hora", async () => {
     const usuaria = userEvent.setup();
     renderizarApp("/reservar/10");
