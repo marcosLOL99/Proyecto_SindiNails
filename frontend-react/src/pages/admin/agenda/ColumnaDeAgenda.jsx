@@ -100,16 +100,19 @@ export default function ColumnaDeAgenda({ etiqueta, trabajadora, dia, franja, ag
               {e.fin - e.inicio < 30 ? (
                 // Menos de media hora: no caben tres líneas, va todo en una.
                 <span className="block truncate">
-                  <span className="font-semibold tabular-nums">{horaDe(e.fechaHoraInicio)}</span>{" "}
+                  <span className="font-semibold tabular-nums">
+                    {horaDe(e.fechaHoraInicio)} a {horaDe(e.fechaHoraFin)}
+                  </span>{" "}
                   {nombreCompleto(e.cliente)}
                 </span>
               ) : (
                 <>
                   <span className="block font-semibold tabular-nums">
-                    {horaDe(e.fechaHoraInicio)}–{horaDe(e.fechaHoraFin)}
+                    {horaDe(e.fechaHoraInicio)} a {horaDe(e.fechaHoraFin)}
                     {e.estado === "COMPLETADA" && <span aria-hidden="true"> ✓</span>}
-                  </span>
-                  <span className="block truncate">{nombreCompleto(e.cliente)}</span>
+                  </span>{" "}
+                  {/* Los espacios separan las líneas en el texto (para el control por voz), no se ven. */}
+                  <span className="block truncate">{nombreCompleto(e.cliente)}</span>{" "}
                   <span className="block truncate text-muted-foreground">{e.servicio.nombre}</span>
                 </>
               )}

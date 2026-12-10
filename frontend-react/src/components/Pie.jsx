@@ -19,7 +19,7 @@ export default function Pie() {
           className="h-24 w-52 object-cover"
         />
 
-        <section aria-labelledby="pie-visitanos">
+        <div>
           <h2 id="pie-visitanos" className="mb-3 font-bold">
             Visítanos
           </h2>
@@ -36,9 +36,9 @@ export default function Pie() {
               </a>
             </p>
           </address>
-        </section>
+        </div>
 
-        <section aria-labelledby="pie-horario">
+        <div>
           <h2 id="pie-horario" className="mb-3 font-bold">
             Horario
           </h2>
@@ -50,7 +50,7 @@ export default function Pie() {
               </div>
             ))}
           </dl>
-        </section>
+        </div>
       </div>
     </footer>
   );

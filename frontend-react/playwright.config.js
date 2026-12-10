@@ -22,8 +22,8 @@ export default defineConfig({
   },
   projects: [
     // La mayoría de clientas reserva desde el móvil; el salón lleva el panel desde el ordenador.
-    { name: "móvil", testMatch: "clienta.spec.js", use: { ...devices["Pixel 7"] } },
-    { name: "escritorio", testMatch: "administracion.spec.js", use: { ...devices["Desktop Chrome"] } },
+    { name: "móvil", testMatch: ["clienta.spec.js", "accesibilidad.spec.js"], use: { ...devices["Pixel 7"] } },
+    { name: "escritorio", testMatch: ["administracion.spec.js", "accesibilidad.spec.js"], use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: [
     {

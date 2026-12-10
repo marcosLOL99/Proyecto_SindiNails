@@ -79,6 +79,7 @@ export default function AdminLayout() {
 
         <nav
           aria-label="Panel de administración"
+          data-barra-del-panel
           className="fixed inset-x-0 bottom-0 z-40 border-t border-panel-accent bg-panel pb-[env(safe-area-inset-bottom)] md:static md:mt-6 md:flex-1 md:overflow-y-auto md:border-0 md:pb-0"
         >
           <ul className="flex md:flex-col">

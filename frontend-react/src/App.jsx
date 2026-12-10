@@ -16,7 +16,8 @@ function App() {
       >
         Saltar al contenido
       </a>
-      <Toaster richColors position="top-center" />
+      {/* containerAriaLabel: el nombre con el que el lector de pantalla anuncia la zona de avisos. */}
+      <Toaster richColors position="top-center" containerAriaLabel="Avisos" />
       {enElPanel ? (
         <Outlet />
       ) : (
