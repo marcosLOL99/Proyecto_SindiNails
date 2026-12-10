@@ -100,6 +100,22 @@ const recorrerConElTeclado = async (page, que) => {
   expect.soft(problemas, `${que}, con el teclado`).toEqual([]);
 };
 
+// Abre la reserva de la pedicura (solo la hace Sindi, que sale elegida) y espera a los días libres.
+// Los días sin huecos se deshabilitan cuando llegan del backend (hoy, a última hora, también): hasta entonces
+// no se elige ninguno, como en clienta.spec.js.
+const abrirLaReservaDeLaPedicura = async (page) => {
+  const diasCargados = page.waitForResponse(
+    (respuesta) => new URL(respuesta.url()).pathname === "/api/citas/dias-no-disponibles",
+  );
+  await page.getByRole("button", { name: "Reservar Pedicura tradicional" }).click();
+  await cargada(page);
+  await diasCargados;
+  await expect(page.getByText("Comprobando los días libres…")).toBeHidden();
+};
+
+const elegirElPrimerDiaLibre = (page) =>
+  page.getByRole("button", { name: /\d{1,2} de \p{L}+ de \d{4}$/u, disabled: false }).first().click();
+
 const entrar = async (page, email) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill("sindinails");
@@ -137,13 +153,9 @@ test("las páginas de la clienta", async ({ page }) => {
   await auditar(page, "/dashboard");
 
   await auditarPagina(page, "/servicios");
-  await page.getByRole("button", { name: "Reservar Pedicura tradicional" }).click();
-  await cargada(page);
+  await abrirLaReservaDeLaPedicura(page);
   await auditar(page, "/reservar");
-  await page
-    .getByRole("button", { name: /\d{1,2} de \p{L}+ de \d{4}$/u, disabled: false })
-    .first()
-    .click();
+  await elegirElPrimerDiaLibre(page);
   const primeraHora = page
     .getByRole("region", { name: "¿A qué hora?" })
     .getByRole("button", { name: /^\d{2}:\d{2}$/ })
@@ -210,12 +222,8 @@ test("con el teclado: el foco siempre se ve y nada lo tapa", async ({ page }) =>
   await cargada(page);
   await recorrerConElTeclado(page, "/dashboard");
   await page.goto("/servicios");
-  await page.getByRole("button", { name: "Reservar Pedicura tradicional" }).click();
-  await cargada(page);
-  await page
-    .getByRole("button", { name: /\d{1,2} de \p{L}+ de \d{4}$/u, disabled: false })
-    .first()
-    .click();
+  await abrirLaReservaDeLaPedicura(page);
+  await elegirElPrimerDiaLibre(page);
   await expect(
     page.getByRole("region", { name: "¿A qué hora?" }).getByRole("button", { name: /^\d{2}:\d{2}$/ }).first(),
   ).toBeVisible();
