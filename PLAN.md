@@ -47,7 +47,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 
 ## Fase 10 — Calidad final
 
-- [ ] 10.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita (crearla en la agenda, cobrarla).
+- [x] 10.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita (crearla en la agenda, cobrarla).
 - [ ] 10.2 Auditoría de accesibilidad (axe/Lighthouse, `web-design-guidelines`, teclado, lector de pantalla) y corrección de lo que salga.
 - [ ] 10.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
 - [ ] 10.4 Detalles menores: repasar que `README.md` (ya en UTF-8 desde la Fase 6, con la guía de arranque) siga al día. Pendientes de la Fase 7: cambiar las fotos de prueba de `components/inicio/Instagram.jsx` por las elegidas del Instagram del salón; conseguir el logo con las líneas oscuras o en vectorial (`DISENO.md`, "Logo"); las anclas de los tipos de Servicios (`anclaDe`) pueden coincidir entre dos tipos que solo difieren en acentos o signos, o quedar vacías con un nombre sin letras (caso improbable, encontrado en el `/code-review`).

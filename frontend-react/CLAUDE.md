@@ -49,5 +49,13 @@ Complementa el `CLAUDE.md` de la raíz (peligros, comandos, skills, convenciones
 - Usa los providers reales (`AuthProvider`, `createMemoryRouter`) en vez de hacer mocks de hooks como `useAuth`.
 - Comprueba que cada test nuevo puede fallar: rompe temporalmente el código, mira el test en rojo y restaura.
 - Las skills `front-end-testing` y `react-testing` recomiendan Vitest Browser Mode. **En este proyecto se usa jsdom**: sigue sus patrones de la variante Testing Library (en `resources/*-legacy.md`) y su filosofía (consultas por rol/label, interacciones de usuario reales, nada de detalles de implementación).
-- Playwright E2E queda para más adelante, solo para los flujos críticos (registro → login → reservar cita; admin gestiona una cita).
 - Los tests van junto al componente: `Componente.test.jsx`.
+
+## Tests E2E — Playwright (desde la Fase 10)
+
+- Solo los flujos críticos, contra la web de verdad (Vite + backend + MySQL): `e2e/clienta.spec.js` (en el móvil: registro → cerrar sesión → login → reservar el primer hueco libre → verla en sus citas) y `e2e/administracion.spec.js` (en el ordenador: la agenda lleva al login → dar una cita a Laura con Ana desde un hueco → cobrarla con tarjeta → sale en la caja). Lo demás se prueba con Vitest: un E2E no repite lo que ya prueba un test de componente.
+- `npm run test:e2e`. `playwright.config.js` arranca todo con `webServer`: `e2e/arrancar-backend.js` recrea el MySQL `db-e2e` (perfil `e2e` de `docker-compose.yml`, en memoria) y arranca el backend con `DATOS_DE_EJEMPLO=true`; Vite redirige `/api` a ese backend (`API_PROXY_TARGET`). Los puertos están en `e2e/puertos.js`. Al terminar, `e2e/parar-bd.js` quita el contenedor.
+- Corren de uno en uno (`workers: 1`): comparten la base de datos. Cada test tiene que poder repetirse sobre lo que dejó el anterior (email único con `randomUUID`, la primera hora libre en vez de una fija, la cita propia buscada por su hora): compruébalo con `npx playwright test --repeat-each 3`.
+- Las acciones las hace el navegador, como la usuaria (`getByRole`, `getByLabel`, clics y teclado); nada de `page.request` para hacer lo que el test dice que hace la usuaria. `waitForResponse` solo para observar (los días tachados de la reserva llegan del backend). Navegador y zona del salón: `locale: es-ES`, `timezoneId: Europe/Madrid`.
+- Dependen de los datos de ejemplo (`R__datos_de_ejemplo.sql`): la cuenta `admin@sindinails.local`, Laura, Sindi (la única que hace pedicura) y Ana, y sus horarios. Si cambian, revisa estos tests.
+- Si fallan, el informe (`npx playwright show-report`) guarda la traza de cada fallo (`trace: retain-on-failure`).

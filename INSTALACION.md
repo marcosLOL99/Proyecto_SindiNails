@@ -124,6 +124,7 @@ La skill `shadcn` ejecuta `npx shadcn@latest info --json` cada vez que se carga 
 # Frontend
 cd frontend-react
 npm install          # el aviso de que esbuild no ejecutó su script es normal
+npx playwright install chromium   # el navegador de los tests E2E
 cd ..
 
 # Base de datos: MySQL vacío; las tablas las crea Flyway al arrancar el backend
@@ -167,6 +168,7 @@ Cierra sesión y vuelve a entrar para que el token lleve el rol.
 ```bash
 cd backend-springboot && ./mvnw test        # con Docker abierto; tarda 1-2 minutos
 cd ../frontend-react && npm run test:run && npm run lint
+npm run test:e2e                            # con Docker abierto; levanta su propia base de datos, backend y web
 ```
 
 Todos los tests deben pasar y `npm run lint` no debe dar ningún problema.
