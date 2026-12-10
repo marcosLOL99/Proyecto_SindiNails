@@ -71,6 +71,13 @@ Fijados por `InformesApiTest` (reloj congelado; cada test usa su propio mes de 2
 - **Por trabajadora** (las que tienen turnos, citas que ocupan su hueco o cobros en el periodo, por id): `citas` y `minutosConCita` son las que ocupan su hueco (ni canceladas ni «No vino»); `minutosDeTurno`, sus turnos sin sus ausencias ni los cierres del salón (lo que se pisa no se resta dos veces); `ocupacion` = una entre otra (nula sin turnos); `cobrado`, lo cobrado de sus citas en el periodo. La `ocupacion` del equipo suma los minutos de todas.
 - **Clientas** que vinieron (cita completada y ya empezada en el periodo): **nuevas** si su primera visita cae en el periodo, **habituales** si ya habían venido antes.
 
+## Avisos del resumen del panel (`AvisosService`, Fase 9)
+
+Fijados por `AvisosApiTest` (reloj congelado). `GET /api/admin/avisos` (la portada del panel):
+
+- **Sin cerrar** (`sinCerrar`): las citas de los 30 días anteriores a hoy (`AvisosService.DIAS_ATRAS`; desde las 00:00 de hace 30 días hasta las 00:00 de hoy) que ya pasaron y siguen pendientes o confirmadas, sin cobro (ni cobradas, ni canceladas, ni «No vino»; una completada sin cobro, de antes de la Fase 8, tampoco), de la más antigua a la más nueva. Es la misma consulta que «por cobrar» de la caja (`findPorCobrar`). Las de hoy no: están en la caja del día.
+- **Sin horario** (`sinHorario`): las trabajadoras que pueden recibir citas (activas) y no tienen horario habitual, por id: no reciben turnos nuevos.
+
 ## Reglas de ausencias y bloqueos (`PeriodoNoDisponibleService`)
 
 Fijadas en la Fase 3 por `BloqueosAdminApiTest`:

@@ -87,6 +87,7 @@ class PermisosTest {
             e(HttpMethod.DELETE, "/api/admin/citas/" + ID + "/no-presentada"),
             e(HttpMethod.GET, "/api/admin/caja"),
             e(HttpMethod.GET, "/api/admin/informes"),
+            e(HttpMethod.GET, "/api/admin/avisos"),
             // administración: catálogo
             e(HttpMethod.GET, "/api/admin/servicios"),
             e(HttpMethod.POST, "/api/admin/servicios"),
@@ -180,6 +181,7 @@ class PermisosTest {
                 DELETE /api/admin/citas/999999/no-presentada            | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 GET /api/admin/caja                                     | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 GET /api/admin/informes                                 | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
+                GET /api/admin/avisos                                   | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 GET /api/admin/servicios                                | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 POST /api/admin/servicios                               | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
                 PUT /api/admin/servicios/999999                         | anónimo: bloquea 401 | USER: bloquea 403 | ADMIN: pasa
