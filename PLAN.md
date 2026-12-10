@@ -66,7 +66,8 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
   - El horario genera los turnos 8 semanas por delante (y una tarea cada noche completa la ventana); los días cambiados a mano se respetan hasta «Volver al habitual»; nada se guarda si deja fuera una cita (409 con la lista). Páginas nuevas «Horarios» (`/admin/horarios`, con la trabajadora y la semana en la dirección; `/admin/turnos` lleva aquí) y «Ausencias» (rehecha). Los turnos ya solo cambian a través del horario: se quitaron los endpoints antiguos de turnos sueltos y de la semana en lote.
 - [x] 9.4 Informes (backend: estadísticas de un rango de fechas): ingresos por día, semana y mes (lo cobrado); servicios más pedidos; ocupación y facturación por trabajadora; clientas nuevas frente a habituales; cancelaciones y no presentadas. Sin Recharts si las gráficas pueden hacerse en HTML y probarse con los tests normales (hoy no se puede probar en jsdom).
   - Decidido con el usuario el 10/12/2026: periodo de semana, mes o año; lo cobrado por el día del cobro; ocupación = horas con cita / horas de turno sin ausencias ni cierres; clientas nuevas por su primera visita. Nueva página «Informes» (`/admin/informes`), comparada con el periodo anterior (a estas alturas, si está en curso); gráficas en HTML.
-- [ ] 9.5 Resumen (la portada del panel): la agenda de hoy, lo cobrado hoy, las próximas citas y lo que requiere atención.
+- [x] 9.5 Resumen (la portada del panel): la agenda de hoy, lo cobrado hoy, las próximas citas y lo que requiere atención.
+  - Decidido con el usuario el 10/12/2026: requiere atención = citas de los últimos 30 días sin cerrar, lo que queda por cobrar hoy, trabajadoras sin horario habitual y ausencias de hoy y mañana; próximas citas = lo que queda de hoy y las de mañana; fuera el resumen antiguo (totales, gráfico semanal, `/api/admin/stats/citas-semanales` y Recharts). Nuevo `GET /api/admin/avisos`.
 - [ ] 9.6 Cierre de fase.
 
 ## Fase 10 — Calidad final
