@@ -33,6 +33,8 @@ describe("horarios", () => {
     expect(tramoSiguiente([])).toEqual({ inicio: "10:00", fin: "14:00" });
     expect(tramoSiguiente([{ inicio: "10:00", fin: "14:30" }])).toEqual({ inicio: "14:30", fin: "18:30" });
     expect(tramoSiguiente([{ inicio: "16:00", fin: "21:00" }])).toEqual({ inicio: "21:00", fin: "23:59" });
+    // Si el anterior acaba a las 23:59 ya no cabe nada después: empieza a las 10:00, como el primero.
+    expect(tramoSiguiente([{ inicio: "16:00", fin: "23:59" }])).toEqual({ inicio: "10:00", fin: "14:00" });
   });
 
   it("valida los tramos: sus dos horas, que acaben después de empezar y que no se pisen", () => {

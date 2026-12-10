@@ -34,9 +34,11 @@ export const aHorarioDeLaApi = ({ dias }) => ({
   tramos: dias.flatMap((d, i) => aTramosDeLaApi(d.tramos).map((t) => ({ dia: DIAS_DE_LA_SEMANA[i].clave, ...t }))),
 });
 
-// El tramo que se añade: empieza donde acaba el anterior (o a las 10:00) y dura 4 horas, sin pasar de las 23:59.
+// El tramo que se añade: empieza donde acaba el anterior (o a las 10:00, si no hay o si acaba a las 23:59 y ya no cabe
+// nada después) y dura 4 horas, sin pasar de las 23:59.
 export function tramoSiguiente(tramos) {
-  const inicio = tramos.length > 0 && tramos[tramos.length - 1].fin ? tramos[tramos.length - 1].fin : "10:00";
+  const finAnterior = tramos.length > 0 ? tramos[tramos.length - 1].fin : "";
+  const inicio = finAnterior && finAnterior !== "23:59" ? finAnterior : "10:00";
   const [h, m] = inicio.split(":").map(Number);
   const fin = h + 4 > 23 ? "23:59" : `${String(h + 4).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   return { inicio, fin };
