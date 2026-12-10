@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import App from '../App.jsx';
 import Home from '../pages/publico/Home.jsx';
 import PaginaNoEncontrada from '../pages/publico/PaginaNoEncontrada.jsx';
+import ErrorAlCargarLaPagina from '../pages/publico/ErrorAlCargarLaPagina.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import AdminRoute from '../context/AdminRoute.jsx';
 
@@ -33,40 +34,47 @@ export const rutas = [
     path: '/',
     element: <App />,
     children: [
-      { index: true, element: <Home /> },
-      { path: 'servicios', element: <Servicios /> },
-      { path: 'contacto', element: <Contacto /> },
-      { path: 'login', element: <Login /> },
-      { path: 'registro', element: <Registro /> },
       {
-        element: <ProtectedRoute />,
+        // Si una página no se puede descargar, lo dice dentro de la web (con la cabecera y el pie),
+        // en vez de la pantalla de error de React Router.
+        errorElement: <ErrorAlCargarLaPagina />,
         children: [
-          { path: 'dashboard', element: <Dashboard /> },
-          { path: 'reservar/:servicioId', element: <ReservarCita /> },
+          { index: true, element: <Home /> },
+          { path: 'servicios', element: <Servicios /> },
+          { path: 'contacto', element: <Contacto /> },
+          { path: 'login', element: <Login /> },
+          { path: 'registro', element: <Registro /> },
+          {
+            element: <ProtectedRoute />,
+            children: [
+              { path: 'dashboard', element: <Dashboard /> },
+              { path: 'reservar/:servicioId', element: <ReservarCita /> },
+            ],
+          },
+          {
+            path: 'admin',
+            element: <AdminRoute><AdminLayout /></AdminRoute>,
+            children: [
+              { index: true, element: <AdminResumen /> },
+              { path: 'agenda', element: <AdminAgenda /> },
+              { path: 'caja', element: <AdminCaja /> },
+              // La antigua página de citas (hasta la Fase 8).
+              { path: 'citas', element: <Navigate to="/admin/agenda" replace /> },
+              { path: 'servicios', element: <AdminServicios /> },
+              { path: 'equipo', element: <AdminEquipo /> },
+              { path: 'trabajadores', element: <Navigate to="/admin/equipo" replace /> },
+              { path: 'ausencias', element: <AdminAusencias /> },
+              { path: 'clientes', element: <AdminClientas /> },
+              { path: 'clientes/:id', element: <FichaDeClienta /> },
+              { path: 'horarios', element: <AdminHorarios /> },
+              { path: 'turnos', element: <Navigate to="/admin/horarios" replace /> },
+              { path: 'informes', element: <AdminInformes /> },
+            ],
+          },
+          // Cualquier otra dirección, con la cabecera y el pie de siempre.
+          { path: '*', element: <PaginaNoEncontrada /> },
         ],
       },
-      {
-        path: 'admin',
-        element: <AdminRoute><AdminLayout /></AdminRoute>,
-        children: [
-          { index: true, element: <AdminResumen /> },
-          { path: 'agenda', element: <AdminAgenda /> },
-          { path: 'caja', element: <AdminCaja /> },
-          // La antigua página de citas (hasta la Fase 8).
-          { path: 'citas', element: <Navigate to="/admin/agenda" replace /> },
-          { path: 'servicios', element: <AdminServicios /> },
-          { path: 'equipo', element: <AdminEquipo /> },
-          { path: 'trabajadores', element: <Navigate to="/admin/equipo" replace /> },
-          { path: 'ausencias', element: <AdminAusencias /> },
-          { path: 'clientes', element: <AdminClientas /> },
-          { path: 'clientes/:id', element: <FichaDeClienta /> },
-          { path: 'horarios', element: <AdminHorarios /> },
-          { path: 'turnos', element: <Navigate to="/admin/horarios" replace /> },
-          { path: 'informes', element: <AdminInformes /> },
-        ],
-      },
-      // Cualquier otra dirección, con la cabecera y el pie de siempre.
-      { path: '*', element: <PaginaNoEncontrada /> },
     ],
   },
 ];
