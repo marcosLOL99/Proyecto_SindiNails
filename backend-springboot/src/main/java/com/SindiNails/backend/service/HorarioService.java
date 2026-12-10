@@ -60,7 +60,10 @@ public class HorarioService {
         return HorarioDto.de(trabajadores.findById(trabajadorId).orElseThrow(() -> noExiste(trabajadorId)).getHorario());
     }
 
-    /** Sustituye el horario y rehace los turnos de la ventana, salvo los días cambiados a mano. */
+    /**
+     * Sustituye el horario y rehace los turnos de la ventana y los de más adelante que ya tengan turnos (al volver al
+     * habitual se pueden crear lejos), salvo los días cambiados a mano.
+     */
     @Transactional
     public HorarioDto guardarHorario(Long trabajadorId, HorarioDto horario) {
         horario.tramos().stream().collect(Collectors.groupingBy(TramoHabitualDto::dia))
@@ -72,7 +75,10 @@ public class HorarioService {
         horario.tramos().forEach(t -> trabajadora.getHorario().add(new TramoHabitual(t.dia(), t.horaInicio(), t.horaFin())));
 
         Map<LocalDate, List<TramoDto>> dias = new TreeMap<>();
-        ventana().filter(d -> !trabajadora.getDiasCambiados().contains(d))
+        LocalDate finDeLaVentana = LocalDate.now(clock).plusWeeks(SEMANAS);
+        java.util.stream.Stream.concat(ventana(), turnos.findByTrabajadorIdAndFechaGreaterThanEqual(trabajadorId, finDeLaVentana)
+                        .stream().map(Turno::getFecha))
+                .filter(d -> !trabajadora.getDiasCambiados().contains(d))
                 .forEach(d -> dias.put(d, tramosDelHorario(trabajadora, d)));
         rehacer(trabajadora, dias);
         return HorarioDto.de(trabajadora.getHorario());
@@ -82,6 +88,7 @@ public class HorarioService {
     @Transactional
     public DiaDeTrabajoDto cambiarDia(Long trabajadorId, LocalDate fecha, List<TramoDto> tramos) {
         validarTramos(tramos);
+        validarDiaQueSeCambia(fecha);
         Trabajador trabajadora = bloquear(trabajadorId);
         trabajadora.getDiasCambiados().add(fecha);
         rehacer(trabajadora, Map.of(fecha, tramos));
@@ -91,6 +98,7 @@ public class HorarioService {
     /** Deshace el cambio a mano de un día: vuelve a tener los tramos de su horario habitual. */
     @Transactional
     public DiaDeTrabajoDto volverAlHorarioHabitual(Long trabajadorId, LocalDate fecha) {
+        validarDiaQueSeCambia(fecha);
         Trabajador trabajadora = bloquear(trabajadorId);
         trabajadora.getDiasCambiados().remove(fecha);
         List<TramoDto> tramos = tramosDelHorario(trabajadora, fecha);
@@ -101,9 +109,14 @@ public class HorarioService {
     /** Los días de la trabajadora entre las dos fechas (las dos incluidas, como mucho 62), con sus turnos. */
     @Transactional(readOnly = true)
     public List<DiaDeTrabajoDto> getDias(Long trabajadorId, LocalDate desde, LocalDate hasta) {
+        if (hasta.isBefore(desde)) {
+            throw new PeticionNoValidaException("La fecha final no puede ser anterior a la inicial.");
+        }
         if (ChronoUnit.DAYS.between(desde, hasta) >= MAXIMO_DE_DIAS) {
             throw new PeticionNoValidaException("Como mucho " + MAXIMO_DE_DIAS + " días.");
         }
+        validarAnio(desde);
+        validarAnio(hasta);
         Trabajador trabajadora = trabajadores.findById(trabajadorId).orElseThrow(() -> noExiste(trabajadorId));
         Map<LocalDate, List<TramoDto>> porDia = turnos
                 .findByTrabajadorIdAndFechaBetweenOrderByFechaAscHoraInicioAsc(trabajadorId, desde, hasta).stream()
@@ -122,7 +135,8 @@ public class HorarioService {
     public void completarTurnos() {
         List<LocalDate> ventana = ventana().toList();
         for (Trabajador trabajadora : trabajadores.findAllBloqueando()) {
-            if (trabajadora.getHorario().isEmpty()) {
+            // Sin horario no hay de dónde sacarlos; quien no puede recibir citas no los necesita.
+            if (trabajadora.getHorario().isEmpty() || !trabajadora.isActivo()) {
                 continue;
             }
             Set<LocalDate> conTurnos = turnos.findByTrabajadorIdAndFechaBetweenOrderByFechaAscHoraInicioAsc(
@@ -201,6 +215,21 @@ public class HorarioService {
 
     private static List<TramoDto> ordenados(List<TramoDto> tramos) {
         return tramos.stream().sorted(Comparator.comparing(TramoDto::horaInicio)).toList();
+    }
+
+    /** Un día que se cambia a mano o vuelve al habitual: de un año válido y no pasado (sus turnos cuentan en los informes). */
+    private void validarDiaQueSeCambia(LocalDate fecha) {
+        validarAnio(fecha);
+        if (fecha.isBefore(LocalDate.now(clock))) {
+            throw new ReglaDeNegocioException("Los días pasados no se cambian.");
+        }
+    }
+
+    /** Las consultas de un día llegan al comienzo del siguiente, y MySQL no admite el año 10000. */
+    private static void validarAnio(LocalDate fecha) {
+        if (fecha.getYear() < 1 || fecha.getYear() > 9998) {
+            throw new PeticionNoValidaException("El año debe estar entre 1 y 9998.");
+        }
     }
 
     /** Cada tramo acaba después de empezar y no pisa otro del mismo día (contiguos sí). */

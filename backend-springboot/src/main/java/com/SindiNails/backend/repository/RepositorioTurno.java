@@ -14,4 +14,6 @@ public interface RepositorioTurno extends JpaRepository<Turno, Long> {
 
     List<Turno> findByTrabajadorIdAndFechaBetweenOrderByFechaAscHoraInicioAsc(Long trabajadorId, LocalDate desde,
                                                                               LocalDate hasta);
+
+    List<Turno> findByTrabajadorIdAndFechaGreaterThanEqual(Long trabajadorId, LocalDate desde);
 }

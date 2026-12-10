@@ -279,6 +279,93 @@ class HorarioHabitualApiTest {
         assertThat(mensaje(nadie)).isEqualTo("Trabajador no encontrado con id: 999999");
     }
 
+    @Test
+    void los_dias_se_piden_con_la_fecha_final_no_anterior_a_la_inicial() throws Exception {
+        var r = comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/%d/dias?desde=2030-01-20&hasta=2030-01-10"
+                .formatted(sindi.getId()), null);
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(mensaje(r)).isEqualTo("La fecha final no puede ser anterior a la inicial.");
+    }
+
+    /** Las consultas de un día llegan al comienzo del siguiente, y MySQL no admite el año 10000. */
+    @Test
+    void un_dia_del_anio_9999_responde_400() throws Exception {
+        String url = "/api/admin/trabajadores/%d/dias/9999-12-31".formatted(sindi.getId());
+        var cambiar = comoAdmin(HttpMethod.PUT, url, dia());
+        var volver = comoAdmin(HttpMethod.DELETE, url, null);
+        var leer = comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/%d/dias?desde=9999-12-30&hasta=9999-12-31"
+                .formatted(sindi.getId()), null);
+
+        for (var r : List.of(cambiar, volver, leer)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(mensaje(r)).isEqualTo("El año debe estar entre 1 y 9998.");
+        }
+    }
+
+    /** Lo pasado no se reescribe: sus turnos cuentan en los informes (la ocupación). */
+    @Test
+    void los_dias_pasados_no_se_cambian_ni_vuelven_al_habitual() throws Exception {
+        guardarHorario(HORARIO_PARTIDO);
+        jdbc.update("INSERT INTO turnos (trabajador_id, fecha, hora_inicio, hora_fin) VALUES (?, ?, '10:00', '14:00')",
+                sindi.getId(), HOY.minusDays(1));
+        String url = "/api/admin/trabajadores/%d/dias/%s".formatted(sindi.getId(), HOY.minusDays(1));
+
+        var cambiar = comoAdmin(HttpMethod.PUT, url, dia());
+        var volver = comoAdmin(HttpMethod.DELETE, url, null);
+
+        for (var r : List.of(cambiar, volver)) {
+            assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+            assertThat(mensaje(r)).isEqualTo("Los días pasados no se cambian.");
+        }
+        assertThat(turnosDe(HOY.minusDays(1))).isEqualTo("10:00-14:00");
+    }
+
+    /** Quien no puede recibir citas no recibe turnos nuevos (si no, bajarían la ocupación de los informes). */
+    @Test
+    void completar_los_turnos_no_da_turnos_a_quien_no_puede_recibir_citas() throws Exception {
+        guardarHorario(HORARIO_PARTIDO);
+        jdbc.update("UPDATE trabajadores SET activo = 0 WHERE id = ?", sindi.getId());
+        jdbc.update("DELETE FROM turnos WHERE trabajador_id = ? AND fecha > ?", sindi.getId(), LocalDate.of(2030, 2, 25));
+
+        horarioService.completarTurnos();
+
+        assertThat(turnosDe(ULTIMO_DIA)).isEmpty();
+    }
+
+    /**
+     * Un día más allá de las 8 semanas puede tener turnos (al volver al habitual desde la semana que se mira): un
+     * cambio de horario posterior también los rehace, salvo que estén cambiados a mano. Si no, al entrar en la
+     * ventana seguirían con el horario de antes.
+     */
+    @Test
+    void cambiar_el_horario_rehace_tambien_los_dias_con_turnos_mas_alla_de_las_8_semanas() throws Exception {
+        LocalDate lejos = HOY.plusWeeks(10);                     // martes
+        LocalDate lejosAMano = HOY.plusWeeks(11);
+        guardarHorario(HORARIO_PARTIDO);
+        comoAdmin(HttpMethod.PUT, "/api/admin/trabajadores/%d/dias/%s".formatted(sindi.getId(), lejos), dia());
+        comoAdmin(HttpMethod.DELETE, "/api/admin/trabajadores/%d/dias/%s".formatted(sindi.getId(), lejos), null);
+        comoAdmin(HttpMethod.PUT, "/api/admin/trabajadores/%d/dias/%s".formatted(sindi.getId(), lejosAMano),
+                dia("12:00 15:00"));
+        assertThat(turnosDe(lejos)).isEqualTo("10:00-14:00 16:00-20:00");
+
+        var r = guardarHorario(horario("TUESDAY 09:00 15:00"));
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(turnosDe(lejos)).isEqualTo("09:00-15:00");
+        assertThat(turnosDe(lejosAMano)).isEqualTo("12:00-15:00 (a mano)");
+    }
+
+    /** Los tramos de un día: "10:00-14:00 16:00-20:00", con " (a mano)" si está cambiado. */
+    private String turnosDe(LocalDate fecha) throws Exception {
+        JsonNode d = json.readTree(comoAdmin(HttpMethod.GET, "/api/admin/trabajadores/%d/dias?desde=%s&hasta=%s"
+                .formatted(sindi.getId(), fecha, fecha), null).getBody()).get(0);
+        List<String> tramos = new ArrayList<>();
+        d.path("tramos").forEach(t -> tramos.add(t.path("horaInicio").asText().substring(0, 5) + "-"
+                + t.path("horaFin").asText().substring(0, 5)));
+        return String.join(" ", tramos) + (d.path("cambiado").asBoolean() ? " (a mano)" : "");
+    }
+
     /**
      * Los turnos solo cambian a través del horario y de los días a mano: los endpoints antiguos (un turno suelto o la
      * semana en lote) no marcaban el día como cambiado, y el horario habitual los habría pisado sin avisar.
