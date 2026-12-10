@@ -28,7 +28,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 6 | Sistema de diseño (dirección visual y tokens) | `feat/fase-6-sistema-diseno` | ✅ Fusionada |
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ✅ Fusionada |
 | 8 | Panel de administración nuevo (I): base, agenda, cobro y clientas | `feat/fase-8-rediseno-admin` | ✅ Fusionada |
-| 9 | Panel de administración nuevo (II): equipo, catálogo e informes | `feat/fase-9-panel-equipo-informes` | 🔄 En curso |
+| 9 | Panel de administración nuevo (II): equipo, catálogo e informes | `feat/fase-9-panel-equipo-informes` | ✅ Fusionada |
 | 10 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-10-calidad` | ⏳ Pendiente |
 | 11 | Preparar la publicación | `chore/fase-11-publicacion` | ⏳ Pendiente |
 
@@ -44,31 +44,6 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [ ] Merge a `main` con un commit `Merge Fase N: …` que resuma la fase (con la aprobación del usuario).
 
 ---
-
-## Panel de administración nuevo (Fases 8 y 9): reglas comunes
-
-- Se rehace desde cero: las páginas actuales del panel (`pages/admin/`) se sustituyen por las nuevas módulo a módulo, y sus tests se reescriben con ellas. Los servicios de `src/services/` y los hooks se reutilizan donde sirvan.
-- Cada módulo: primero su backend con `tdd` (migración de Flyway nueva, DTOs, reglas en el servicio, tests con Testcontainers), después su página. Lo que cambie el flujo de las clientas (la reserva) lleva también sus tests de frontend.
-- Funciona igual de bien en móvil, tablet y ordenador (la dueña lo usará en los tres).
-- Accesibilidad pendiente de la Fase 5, a cumplir en las páginas nuevas: calendarios en español (`locale`, `labels` y `formatters`, como en `ReservarCita.jsx`); listas que se eligen con botones y teclado, no pulsando un `<li>`; campos repetidos por día que dicen de qué día son.
-- Fuera del alcance (ver "Notas e ideas fuera del plan"): recordatorios por SMS o email, pagos online, venta de productos e inventario, reseñas.
-
-## Fase 9 — Panel de administración nuevo (II): equipo, catálogo e informes
-
-- [x] 9.0 Pendientes de la Fase 8 (del `/code-review` del cierre; decididos con el usuario el 07/12/2026):
-  - [x] Una cita «No vino» deja libre su hueco: la agenda y las reservas lo ofrecen otra vez (en la agenda va en la mitad derecha de su columna). «Deshacer No vino» comprueba que el hueco no se ha ocupado (si lo está, 409).
-  - [x] En «Mis citas», una cita ya cobrada no muestra «Cancelar cita»: dice «Ya está pagada» y da el teléfono del salón, como con menos de 12 horas.
-- [x] 9.1 Servicios y categorías: crear, renombrar y ordenar categorías; ocultar un servicio sin borrarlo (la web pública y la reserva dejan de mostrarlo).
-  - Se ordenan las categorías y los servicios de cada una (botón «Ordenar» con flechas; cada movimiento se guarda). Un servicio oculto solo se oculta a las clientas: el salón puede seguir dándolo desde la agenda, marcado «(oculto)». Nueva página `/admin/servicios` (la antigua `AdminGestionServicios` se ha borrado).
-- [x] 9.2 Equipo: qué servicios hace cada trabajadora (la disponibilidad y la reserva de las clientas solo ofrecen a quien lo hace; cambia el flujo de reserva y sus tests) y un color por trabajadora para la agenda.
-  - Lo nuevo es para todas (un servicio nuevo lo hacen las activas; una trabajadora nueva, todos). El salón puede dar cita con quien no hace el servicio (la agenda la marca «(no lo hace)»). En la reserva, si solo lo hace una, ya sale elegida. Paleta fija de 8 colores (borde de las citas y punto junto al nombre). Nueva página `/admin/equipo`; la antigua queda en `/admin/ausencias` solo para ausencias y cierres, hasta el 9.3.
-- [x] 9.3 Horario semanal fijo y ausencias (sustituye la página provisional `/admin/ausencias`, la antigua de trabajadoras): un horario habitual por trabajadora que genera sus turnos (decidir cuántas semanas por delante y qué pasa con los turnos cambiados a mano); ausencias y cierres del salón.
-  - El horario genera los turnos 8 semanas por delante (y una tarea cada noche completa la ventana); los días cambiados a mano se respetan hasta «Volver al habitual»; nada se guarda si deja fuera una cita (409 con la lista). Páginas nuevas «Horarios» (`/admin/horarios`, con la trabajadora y la semana en la dirección; `/admin/turnos` lleva aquí) y «Ausencias» (rehecha). Los turnos ya solo cambian a través del horario: se quitaron los endpoints antiguos de turnos sueltos y de la semana en lote.
-- [x] 9.4 Informes (backend: estadísticas de un rango de fechas): ingresos por día, semana y mes (lo cobrado); servicios más pedidos; ocupación y facturación por trabajadora; clientas nuevas frente a habituales; cancelaciones y no presentadas. Sin Recharts si las gráficas pueden hacerse en HTML y probarse con los tests normales (hoy no se puede probar en jsdom).
-  - Decidido con el usuario el 10/12/2026: periodo de semana, mes o año; lo cobrado por el día del cobro; ocupación = horas con cita / horas de turno sin ausencias ni cierres; clientas nuevas por su primera visita. Nueva página «Informes» (`/admin/informes`), comparada con el periodo anterior (a estas alturas, si está en curso); gráficas en HTML.
-- [x] 9.5 Resumen (la portada del panel): la agenda de hoy, lo cobrado hoy, las próximas citas y lo que requiere atención.
-  - Decidido con el usuario el 10/12/2026: requiere atención = citas de los últimos 30 días sin cerrar, lo que queda por cobrar hoy, trabajadoras sin horario habitual y ausencias de hoy y mañana; próximas citas = lo que queda de hoy y las de mañana; fuera el resumen antiguo (totales, gráfico semanal, `/api/admin/stats/citas-semanales` y Recharts). Nuevo `GET /api/admin/avisos`.
-- [ ] 9.6 Cierre de fase.
 
 ## Fase 10 — Calidad final
 
