@@ -29,7 +29,7 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 | 7 | Rediseño de la parte pública y del área de clienta | `feat/fase-7-rediseno-publico` | ✅ Fusionada |
 | 8 | Panel de administración nuevo (I): base, agenda, cobro y clientas | `feat/fase-8-rediseno-admin` | ✅ Fusionada |
 | 9 | Panel de administración nuevo (II): equipo, catálogo e informes | `feat/fase-9-panel-equipo-informes` | ✅ Fusionada |
-| 10 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-10-calidad` | ⏳ Pendiente |
+| 10 | Calidad final: E2E, accesibilidad y rendimiento | `refactor/fase-10-calidad` | ✅ Fusionada |
 | 11 | Preparar la publicación | `chore/fase-11-publicacion` | ⏳ Pendiente |
 
 **Por qué este orden:** primero el backend queda fijado por tests y sin bugs conocidos (3), después se reestructura con esa red (4). Luego se hace lo mismo con la lógica del frontend (5), para que el rediseño (6–7) solo cambie la presentación y los tests de comportamiento sigan en verde. El panel de administración (8–9) no se rediseña sino que se rehace desde cero con funcionalidad nueva (decidido con el usuario el 07/12/2026, con Booksy como referencia de lo que debe poder hacer, no de su aspecto): cada módulo lleva su parte de backend (con `tdd` y migraciones de Flyway) y su página nueva. Al final vienen la calidad de extremo a extremo (10) y la publicación (11).
@@ -44,14 +44,6 @@ Las reglas de trabajo (skills, tests, commits) están en `CLAUDE.md`. Este archi
 - [ ] Merge a `main` con un commit `Merge Fase N: …` que resuma la fase (con la aprobación del usuario).
 
 ---
-
-## Fase 10 — Calidad final
-
-- [x] 10.1 Playwright E2E de los flujos críticos: registro → login → reservar cita; la administración gestiona una cita (crearla en la agenda, cobrarla).
-- [x] 10.2 Auditoría de accesibilidad (axe/Lighthouse, `web-design-guidelines`, teclado, lector de pantalla) y corrección de lo que salga. Queda para el usuario probar la web con un lector de pantalla de verdad (NVDA o TalkBack): aquí se revisó el árbol de accesibilidad.
-- [x] 10.3 Rendimiento: tamaño del bundle, carga diferida de rutas, imágenes.
-- [x] 10.4 Detalles menores: quitadas las imágenes que no usaba nadie, `framer-motion` y el `README.md` de la plantilla de Vite en `frontend-react/`; `README.md` al día (turnos de 8 semanas, tests E2E); las anclas de los tipos de Servicios ya no se repiten ni quedan vacías. Las fotos de Instagram y el logo pasan a la 11.5.
-- [ ] 10.5 Cierre de fase.
 
 ## Fase 11 — Preparar la publicación
 
