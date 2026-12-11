@@ -221,6 +221,33 @@ Abre **http://localhost:5173**. Los cambios del frontend se ven al guardar, sin 
 
 ---
 
+## 9. Demo pública con Cloudflare Quick Tunnel
+
+Para enseñar la web fuera de casa sin servidor (paso 11.2 de `PLAN.md`): todo con Docker en un ordenador encendido y un túnel de Cloudflare que le da una dirección `https://….trycloudflare.com`. Es gratis y no pide cuenta ni dominio. No hay que tocar código: nginx sirve la web y la API (`/api`) desde la misma dirección.
+
+**Una vez por equipo:** instala `cloudflared` con `winget install --id Cloudflare.cloudflared -e` y abre una terminal nueva. En el `.env`, `DATOS_DE_EJEMPLO=true` y un `JWT_SECRET_KEY` propio (paso 4).
+
+```powershell
+# 1. La web con los datos de ejemplo en http://localhost. Las fechas de los datos son relativas al día
+#    en que se crea la base de datos: con una base de datos de hace semanas, la agenda sale vacía.
+docker compose up -d --build
+
+# 2. OBLIGATORIO antes de abrir el túnel: contraseñas nuevas para las cuentas de ejemplo
+#    (la de ejemplo, "sindinails", está en el README). Las muestra al terminar: guárdalas.
+& "C:\Program Files\Git\bin\bash.exe" scripts/demo-contrasenas.sh
+
+# 3. El túnel. Escribe la dirección pública en un recuadro ("Your quick Tunnel has been created!").
+#    Funciona mientras esta ventana siga abierta; Ctrl+C lo cierra.
+cloudflared tunnel --url http://localhost:80
+```
+
+- **La dirección cambia** cada vez que se abre el túnel (también tras reiniciar el ordenador). Una fija necesita una cuenta de Cloudflare y un dominio propio.
+- **Para dejarlo días en marcha** (por ejemplo, en un portátil): que no se suspenda enchufado ni con la tapa cerrada, y que Docker Desktop arranque con Windows (los contenedores ya se reinician solos; el túnel, no).
+- **Sin datos reales de clientas:** es una demo con datos de ejemplo, sin copias de seguridad ni las garantías de producción (11.7 en `PLAN.md`).
+- **Parar:** `Ctrl+C` en el túnel y `docker compose stop`.
+
+---
+
 ## Qué no se copia entre equipos
 
 | Qué | Dónde vive | Qué hacer |
