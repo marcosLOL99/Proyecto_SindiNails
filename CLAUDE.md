@@ -22,7 +22,7 @@ El plan de todas las fases, la fase en curso y el siguiente paso están en [`PLA
 
 Frontend en JavaScript (`.jsx`), sin TypeScript.
 
-**Entorno:** de momento el proyecto **solo se usa en local**. No hay producción. El despliegue anterior en Railway está abandonado, y dónde publicarlo se decidirá al terminar el refactor. No añadas configuración específica de ningún proveedor de hosting. Todo lo que dependa del entorno (URLs, credenciales, orígenes CORS) va por variables de entorno.
+**Entorno:** de momento el proyecto **solo se usa en local**. No hay producción. El despliegue anterior en Railway está abandonado. Dónde publicarlo ya está decidido (Fase 11, paso 11.1 en `PLAN.md`): primero una demo gratuita en un portátil del usuario con Cloudflare Quick Tunnel y, solo si el salón sigue adelante, producción en Hetzner Cloud con el mismo `docker compose`. Hasta entonces, no añadas configuración específica de ningún proveedor de hosting. Todo lo que dependa del entorno (URLs, credenciales, orígenes CORS) va por variables de entorno.
 
 ## Estructura
 
